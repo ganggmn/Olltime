@@ -6,8 +6,8 @@
   - 여기서 더하는 것: OpenStreetMap에 계단(highway=steps)으로 적힌 길 둘레 3.5m 안 칸을 막아요.
     osm_exp3.txt 5곳 + osm_dome.txt 1곳(겹침). 지도에 없는 계단·턱·경사는 모르는 채예요.
 도착: 공연장 건물(OSM) 둘레 15m 안의 걷는 칸.
-  - 올림픽홀은 뺐어요: 돔 구역(dome_layer) 밖이라 cells_v3만 쓰는데, 둘레 15m 안 칠한 칸이 1개뿐이고 30m로 넓혀도
-    동2문에서 924m(지도 위 곧은 거리 약 280m)처럼 크게 돌아 나와서, 길 자료를 채우기 전에는 믿기 어려워요. KSPO DOME 75956855, 핸드볼경기장(SK올림픽핸드볼경기장) 75956853.
+  - 올림픽홀은 이 칸 자료로 계산하지 않아요: 돔 구역 밖이라 cells_v3만 쓰는데 둘레 120m 안에 길이 없어(추출본에 빠짐) 크게 돌아 나와요.
+    대신 OpenStreetMap 길 그래프로 계산한 olympichall_osm.json(osm_route.js)을 붙여요. 카카오맵 도보 '편안한길'과 비교해 적어 뒀어요. KSPO DOME 75956855, 핸드볼경기장(SK올림픽핸드볼경기장) 75956853.
 출발: 사이트 지도 좌표(src/app.js GATES·STN)
   - 차를 대는 주차장 문: 북2·동2·남2·서2문 (차에서 내리는 곳 후보)
   - 올림픽공원역(지도 표시 자리)
@@ -118,6 +118,18 @@ for v, oid in VEN.items():
         pts = [[round(float(a), 1) for a in toMap(x, y)] for x, y in line.coords]
         out[v][n] = dict(m=round(float(d1[j, i]) + off), m0=round(float(d0[j, i]) + off), snap=round(off), pts=pts)
         print(v, n, '계단 없이', out[v][n]['m'], 'm  (가장 짧은 길', out[v][n]['m0'], 'm, 붙인 거리', round(off), 'm, 점', len(pts), ')')
+
+# 올림픽홀: 5m 칸 자료에 둘레 길이 없어 OpenStreetMap 길 그래프로 따로 계산한 결과(olympichall_osm.json, osm_route.js)를 붙여요.
+import pyproj
+_T = pyproj.Transformer.from_crs(4326, 5179, always_xy=True)
+OH = json.load(open(pathlib.Path(__file__).with_name('olympichall_osm.json'), encoding='utf-8'))
+out['올림픽홀'] = {}
+for n, r in OH['routes'].items():
+    pts = [[round(float(a), 1) for a in toMap(*_T.transform(lo, la))] for la, lo in r['pts']]
+    out['올림픽홀'][n] = dict(m=r['m'], m0=r['m0'], snap=r['snap'], pts=pts, src='osm')
+    print('올림픽홀', n, r['m'], 'm (OSM 길 그래프)')
+poly = shapely.Polygon(next(r['xy'] for r in R if r['kind'] == 'B' and r['id'] == '75956846'))
+print('올림픽홀 건물 가운데(지도 좌표)', [round(float(a)) for a in toMap(poly.centroid.x, poly.centroid.y)])
 
 dst = pathlib.Path(__file__).resolve().parents[2] / 'src' / 'data' / 'stepfree.json'
 dst.write_text(json.dumps(dict(made='2026-11-29', how='analysis/access/stepfree.py', speed_mps=0.7, routes=out), ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')

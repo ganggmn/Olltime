@@ -219,10 +219,11 @@ await test('엘리베이터 서버: 키가 없으면 ok:false, 역 이름이 없
   const real = globalThis.fetch; globalThis.fetch = async () => { throw new Error('bad seoulkey'); }; r = mkRes(); await subwayFn({ query: { t: 'elv', s: '올림픽공원' } }, r); globalThis.fetch = real; ok(r.code === 502 && !JSON.stringify(r.body).includes('seoulkey'), JSON.stringify(r.body));
 });
 
-await test('교통약자 모드: 계단 없는 길 자료(KSPO DOME·핸드볼경기장, 주차장 문 4곳·올림픽공원역)가 있고 길이가 그럴듯함', () => {
+await test('교통약자 모드: 계단 없는 길 자료(KSPO DOME·핸드볼경기장·올림픽홀, 주차장 문·올림픽공원역)가 있고 길이가 그럴듯함', () => {
   const S = JSON.parse(rd('src/data/stepfree.json')), R = S.routes;
-  ok(S.speed_mps === 0.7 && R['KSPO DOME'] && R['핸드볼경기장'] && !R['올림픽홀']);
-  for (const v of Object.keys(R)) for (const g of ['북2문', '동2문', '남2문', '서2문', '올림픽공원역']) { const r = R[v][g]; ok(r && r.m >= r.m0 && r.pts.length >= 2 && r.m < 2500, v + ' ' + g); }
+  ok(S.speed_mps === 0.7 && R['KSPO DOME'] && R['핸드볼경기장'] && R['올림픽홀']);
+  for (const v of Object.keys(R)) for (const g of v === '올림픽홀' ? ['동2문', '남2문', '올림픽공원역'] : ['북2문', '동2문', '남2문', '서2문', '올림픽공원역']) { const r = R[v][g]; ok(r && r.m >= r.m0 && r.pts.length >= 2 && r.m < 2500, v + ' ' + g); }
+  ok(R['올림픽홀']['올림픽공원역'].m > 500 && R['올림픽홀']['올림픽공원역'].m < 750, '올림픽홀 역 ' + R['올림픽홀']['올림픽공원역'].m); /* 카카오 도보 편안한길 681m */
   ok(R['KSPO DOME']['동2문'].m > 300 && R['KSPO DOME']['동2문'].m < 600, String(R['KSPO DOME']['동2문'].m));
 });
 await test('장애인콜택시 요금: 5km까지 1,500원, 5~10km 1km마다 280원, 10km 넘으면 70원, 100원 아래 버림', () => {
