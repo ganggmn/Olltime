@@ -196,5 +196,28 @@ await test('예보 적중률 API: 저장소 설정이 없으면 ok:false, 키는
   ok(code === 200 && body && body.ok === false, JSON.stringify(body));
 });
 
+const elvMod = await import(path.join(ROOT, 'api/_elv.js')), subwayFn = (await import(path.join(ROOT, 'api/subway.js'))).default;
+/* 2026-11-28 열린데이터광장 미리보기에서 본 실제 줄 */
+const ER = [
+  { STN_CD: '2556', STN_NM: '올림픽공원(5)', ELVTR_NM: '승강기)엘리베이터-올림픽공원 외부4', OPR_SEC: 'B2-1F', INSTL_PSTN: '2번 출입구', USE_YN: '사용가능', ELVTR_SE: 'EV' },
+  { STN_CD: '2556', STN_NM: '올림픽공원(5)', ELVTR_NM: '승강기)엘리베이터-올림픽공원 내부1', OPR_SEC: 'B2-B3', INSTL_PSTN: '둔촌동 방면3-2', USE_YN: '사용가능', ELVTR_SE: 'EV' },
+  { STN_CD: '2556', STN_NM: '올림픽공원(5)', ELVTR_NM: '승강기)에스컬레이터-올림픽공원 내부1', OPR_SEC: 'B3-B2', INSTL_PSTN: '둔촌동 방면6-1', USE_YN: '보수중', ELVTR_SE: 'ES' },
+  { STN_CD: '2814', STN_NM: '몽촌토성', ELVTR_NM: '승강기)엘리베이터-몽촌토성 외부 4호기', OPR_SEC: 'B1-1F', INSTL_PSTN: '대합실(B1, 4번 출입구 화장실 앞)', USE_YN: '보수중', ELVTR_SE: 'EV' },
+  { STN_CD: '0218', STN_NM: '종합운동장(2)', ELVTR_NM: '승강기)엘리베이터-종합운동장 6번 출구측 외부#1', OPR_SEC: 'B1-1F', INSTL_PSTN: '6번 출입구', USE_YN: '사용가능', ELVTR_SE: 'EV' },
+];
+await test('엘리베이터: 역 이름의 (호선)을 떼어 고르고, 출입구 번호·승강장 문 번호·보수 중을 읽고, 에스컬레이터는 뺌', async () => {
+  const P = ER.map(elvMod.pickElv);
+  ok(P[0].stn === '올림픽공원' && P[0].line === '5호선' && P[0].out && P[0].exit === '2' && P[0].ok, JSON.stringify(P[0]));
+  ok(!P[1].out && P[1].toward === '둔촌동' && P[1].door === '3-2', JSON.stringify(P[1]));
+  ok(P[3].stn === '몽촌토성' && P[3].line === '' && P[3].out && P[3].exit === '4' && !P[3].ok && P[3].state === '보수중', JSON.stringify(P[3]));
+  const real = globalThis.fetch, asked = []; globalThis.fetch = async u => { asked.push(String(u)); const a = +String(u).split('/').slice(-3)[0]; return { ok: true, text: async () => JSON.stringify({ SeoulMetroFaciInfo: { list_total_count: 2100, row: a === 1 ? ER : [] } }) }; };
+  try { const L = await elvMod.elevators('k', ['올림픽공원역', '몽촌토성']); ok(L.length === 3 && L.every(x => x.kind === 'EV') && !L.some(x => x.stn === '종합운동장'), JSON.stringify(L)); ok(asked.length === 3 && asked.some(u => u.includes('/2001/2100/')), asked.join(' ')); } finally { globalThis.fetch = real; }
+});
+await test('엘리베이터 서버: 키가 없으면 ok:false, 역 이름이 없으면 400, 오류 문구 속 키는 가림', async () => {
+  delete process.env.SEOUL_KEY; let r = mkRes(); await subwayFn({ query: { t: 'elv', s: '올림픽공원' } }, r); ok(r.code === 200 && r.body.ok === false);
+  process.env.SEOUL_KEY = 'seoulkey'; r = mkRes(); await subwayFn({ query: { t: 'elv' } }, r); ok(r.code === 400);
+  const real = globalThis.fetch; globalThis.fetch = async () => { throw new Error('bad seoulkey'); }; r = mkRes(); await subwayFn({ query: { t: 'elv', s: '올림픽공원' } }, r); globalThis.fetch = real; ok(r.code === 502 && !JSON.stringify(r.body).includes('seoulkey'), JSON.stringify(r.body));
+});
+
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }

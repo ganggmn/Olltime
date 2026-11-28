@@ -4,8 +4,27 @@
    9호선은 '올림픽공원', 5호선은 '올림픽공원(한국체대)'로 따로 잡혀서 두 이름을 함께 물어요.
    화면에서는 서울시가 정보를 만든 시각부터 지난 시간을 빼고, 이미 지나간 열차는 지워요. */
 import { STATIONS, ask } from './_subway.js';
+import { elevators } from './_elv.js';
+
+/* GET /api/subway?t=elv&s=강남,올림픽공원 : 그 역들의 엘리베이터·휠체어리프트 가동 상태(서울교통공사, 서울 열린데이터광장).
+   Vercel 무료 요금제의 함수 12개 한도 때문에 새 함수 대신 여기에 붙였어요. 키는 SEOUL_KEY, 5분 동안 CDN에 저장해요. */
+async function elv(req, res) {
+  const key = process.env.SEOUL_KEY;
+  const names = String(req.query?.s || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 8);
+  if (!key) { res.setHeader('Cache-Control', 's-maxage=300'); return res.status(200).json({ ok: false, note: '키 없음' }); }
+  if (!names.length) return res.status(400).json({ ok: false, note: '역 이름(s)이 없어요' });
+  try {
+    const list = await elevators(key, names);
+    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=300');
+    return res.status(200).json({ ok: true, fetchedAt: new Date().toISOString(), list });
+  } catch (e) {
+    res.setHeader('Cache-Control', 's-maxage=60');
+    return res.status(502).json({ ok: false, error: String(e && e.message || e).split(key).join('***') });
+  }
+}
 
 export default async function handler(req, res) {
+  if (req.query?.t === 'elv') return elv(req, res);
   const key = process.env.SEOUL_SUBWAY_KEY;
   if (!key) {
     res.setHeader('Cache-Control', 's-maxage=300');
