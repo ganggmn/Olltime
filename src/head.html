@@ -19,7 +19,7 @@
    LAYOUT 머리글 5:7(왼쪽 상태, 오른쪽 지도), 아래 구역은 4:8(왼쪽 제목 고정), 폰은 한 열 */
 @font-face{font-family:"Pretendard";src:url("/fonts/Pretendard-Regular.subset.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Pretendard";src:url("/fonts/Pretendard-SemiBold.subset.woff2") format("woff2");font-weight:600;font-display:swap}
-:root{color-scheme:light;--bg:#FAFAFA;--surface:#FFFFFF;--surface-2:#F4F4F5;--ink:#0A0A0A;--ink-2:#6B6B74;--ink-3:#A1A1AA;--line:#D4D4D8;--line-weak:#E5E5E5;--ok:#15803D;--bad:#B91C1C;--warn:#8F6300;--warn-fill:#FFD64D;--bad-fill:#E76767;--pad:36px;--hd:65px;--l5:#996CAC;--l8:#E6186C;--l9:#BDB092}
+:root{color-scheme:light;--bg:#FAFAFA;--surface:#FFFFFF;--surface-2:#F4F4F5;--ink:#0A0A0A;--ink-2:#6B6B74;--ink-3:#A1A1AA;--line:#D4D4D8;--line-weak:#E5E5E5;--ok:#15803D;--bad:#B91C1C;--warn:#8F6300;--warn-fill:#FFD64D;--bad-fill:#E76767;--pad:36px;--hd:65px;--l5:#8F62A3;--l8:#E6186C;--l9:#BDB092}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:calc(var(--hd) + 24px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.75;font-weight:400;word-break:keep-all;overflow-x:clip;-webkit-font-smoothing:antialiased;caret-color:var(--ink)}
@@ -585,7 +585,7 @@ html:not(.only-story) #story{display:none}
 .pmd .pmn{display:inline-flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}
 .pmd .ic{width:20px;height:20px}
 .pmd .pmt{font-size:15px;white-space:nowrap}
-.pmd.x .pmt{color:var(--ink-3)}
+.pmd.x .pmt{color:var(--ink-2);text-decoration:line-through}
 .pmd:hover{color:var(--ink)}
 .pmd[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .pmd[aria-pressed=true] .pmn,.pmd[aria-pressed=true] .pmt{font-weight:600}
