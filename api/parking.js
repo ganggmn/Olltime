@@ -1,8 +1,12 @@
 /* GET /api/parking: 올림픽공원 동2·남2·북2문 주차장에 지금 있는 차 대수.
-   한국체육산업개발이 누리집에 공개한 공용 키를 써요. 10분 동안 CDN에 저장해요. */
+   한국체육산업개발이 누리집에 공개한 공용 키를 써요. 10분 동안 CDN에 저장해요.
+   Vercel 무료 요금제는 서버 함수가 12개까지라, 이어진 기능을 이 함수에 같이 둬요(vercel.json에서 주소를 이어 줌).
+     /api/walk = /api/parking?view=walk  근처 주차장 ↔ KSPO DOME 도보 경로(카카오맵 도보 경로 조회, _walkApi.js) */
+import walk from './_walkApi.js';
 const URL = 'https://www.ksponco.or.kr/online/main/parkingorsApi.do?apiKey=PARKING21803504';
 
 export default async function handler(req, res) {
+  if ((req.query || {}).view === 'walk') return walk(req, res);
   try {
     const r = await fetch(URL, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);

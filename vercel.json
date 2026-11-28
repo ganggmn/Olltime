@@ -35,5 +35,11 @@
     "api/collect.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/walk",
+      "destination": "/api/parking?view=walk"
+    }
+  ]
 }
