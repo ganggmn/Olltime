@@ -236,7 +236,7 @@ const setT=t=>{T=Math.max(X0,Math.min(X1,Math.round(+t/10)*10));tr.value=T;tr.se
 $('#tnow').onclick=()=>{if(timer)stop();userT=false;setT(nowC());sayT()};
 tr.addEventListener('input',()=>{userT=true;setT(tr.value)});tr.addEventListener('change',sayT);
 $('#vsw').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;setView(b.dataset.v);userT=false;renderView(true);const f=$(`#vsw [data-v="${VIEW}"]`);f&&f.focus();sayT()});
-let timer=null;const playIcon=n=>{$('#play').innerHTML=ic(n)+(n==='play'?'하루 재생':'멈춤');$('#play').setAttribute('aria-label',n==='play'?'하루 흐름 재생':'멈춤')};
+let timer=null;const playIcon=n=>{$('#play').innerHTML=ic(n)+(n==='play'?'하루 재생':'멈춤')};
 const stop=()=>{clearInterval(timer);timer=null;playIcon('play');sayT()};
 $('#play').onclick=()=>{if(timer)return stop();userT=true;if(T>=X1)setT(X0);playIcon('pause');timer=setInterval(()=>{if(T>=X1)return stop();setT(T+10)},110)};
 
@@ -338,7 +338,7 @@ const compare=(dest,hour,hol,show)=>{const o=P.org,t=TR.transit(o,dest),c=TR.car
  /* 장애인콜택시는 가입한 중증보행장애인만 탈 수 있어 먼저 고르지 않아요(유아차·어르신도 이 모드를 써요) */
  const rec=M.filter(m=>m.ok&&m.k!=='taxi').sort((a,b)=>score(a)-score(b))[0]||M[0];
  return{M,rec,t,c,b,w,back,late}};
-const modeRows=(M,sel)=>`<div class="pmodes" role="group" aria-label="교통수단">${M.map(m=>{const mm=m.min>=999?'없음':dur(m.min);return`<button type="button" class="pmd${m.ok?'':' x'}" data-m="${m.k}" aria-pressed="${m.k===sel}" aria-label="${MODE[m.k][0]}, ${mm}, ${esc(m.txt)}"><span class="pmn">${ic(MODE[m.k][1])}<span>${MODE[m.k][0]}</span></span><span class="pmt">${mm}</span></button>`}).join('')}</div>`;
+const modeRows=(M,sel)=>`<div class="pmodes" role="group" aria-label="교통수단">${M.map(m=>{const mm=m.min>=999?'없음':dur(m.min);return`<button type="button" class="pmd${m.ok?'':' x'}" data-m="${m.k}" aria-pressed="${m.k===sel}"><span class="pmn">${ic(MODE[m.k][1])}<span>${MODE[m.k][0]}</span></span><span class="sr">, </span><span class="pmt">${mm}</span><span class="sr">, ${esc(m.txt)}</span></button>`}).join('')}</div>`;
 $('#pass').addEventListener('click',e=>{const b=e.target.closest('.pmd');if(!b)return;P.mode=b.dataset.m;renderPass(true)});
 
 /* 시간표: [시각, 할 일, 덧붙일 말, 종류]. 종류 'wk'는 걷는 구간(발자국 아이콘 + 점선), 덧붙일 말은 산책·운동에서만 보여요 */
@@ -435,14 +435,14 @@ const renderPass=say=>{let cap,title,sub,bigT,bigS,bigH='',msg='',msgH='',why=''
    if(target==='now'){bigT=hm(Math.ceil(nowC()/5)*5);bigS='지금 한산'}else if(target!==null){bigT=hm(target);bigS=later}else{bigT='언제든';bigS='공연 없음'}}}
  const kakao=org?`https://map.kakao.com/link/from/${encodeURIComponent(org)},${TR.ll(P.org).join(',')}/to/${encodeURIComponent(destName)},${dest.join(',')}`:`https://map.kakao.com/link/search/${encodeURIComponent(destName)}`;
  const a=document.activeElement,km=a&&a.closest&&a.closest('#pass .pmd')?a.dataset.m:null;
- $('#pass').innerHTML=`${cap?`<p class="cap">${cap}</p>`:''}<p class="psec">도착 정보</p><div class="pbig"><div class="pbl"><b>${bigT}</b>${msg?`<p class="pmsg${org?'':' hint'}">${msgH||esc(msg)}</p>`:''}</div>${bigH||bigS?`<span class="rt">${bigH||`<span>${esc(bigS)}</span>`}</span>`:''}</div>${cmpHtml}${route?`<p class="prt">${route}</p>`:''}${ptl(rows,!sh)}${P.acc?`<div class="pcall"><p>${ACC_IC}<span>장애인콜택시</span><a href="tel:1588-4388">1588-4388</a></p><p>${ACC_IC}<span>휠체어 무료 대여 <small>만남의광장 안내센터 · 09~19시 · 신분증 · 3시간</small></span><a href="tel:02-2180-3566">02-2180-3566</a></p></div>`:''}`;
- if(!org)$('#pass').innerHTML=`<p class="psec">도착 정보</p><p class="pmsg pask">출발지를 정해 주세요</p><label class="psearch pfind"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="org2" type="text" placeholder="역 이름 (예: 개봉)" autocomplete="off" aria-label="출발역 찾기"></label><div class="pfl" id="org2List"></div>`;
- else if(P.auto)$('#pass').innerHTML=`<p class="psec">도착 정보</p><p class="pmsg pask">일정을 정해 주세요</p>`;
+ $('#pass').innerHTML=`${cap?`<p class="cap">${cap}</p>`:''}<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b>${bigT}</b>${msg?`<p class="pmsg${org?'':' hint'}">${msgH||esc(msg)}</p>`:''}</div>${bigH||bigS?`<span class="rt">${bigH||`<span>${esc(bigS)}</span>`}</span>`:''}</div>${cmpHtml}${route?`<p class="prt">${route}</p>`:''}${ptl(rows,!sh)}${P.acc?`<div class="pcall"><p>${ACC_IC}<span>장애인콜택시</span><a href="tel:1588-4388">1588-4388</a></p><p>${ACC_IC}<span>휠체어 무료 대여 <small>만남의광장 안내센터 · 09~19시 · 신분증 · 3시간</small></span><a href="tel:02-2180-3566">02-2180-3566</a></p></div>`:''}`;
+ if(!org)$('#pass').innerHTML=`<p class="psec" role="heading" aria-level="3">도착 정보</p><p class="pmsg pask">출발지를 정해 주세요</p><label class="psearch pfind"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="org2" type="text" placeholder="역 이름 (예: 개봉)" autocomplete="off" aria-label="출발역 찾기"></label><div class="pfl" id="org2List"></div>`;
+ else if(P.auto)$('#pass').innerHTML=`<p class="psec" role="heading" aria-level="3">도착 정보</p><p class="pmsg pask">일정을 정해 주세요</p>`;
  if(km){const el=$(`#pass .pmd[data-m="${km}"]`);el&&el.focus()}
  /* 왼쪽: 공연 정보 */
- if(P.auto){$('#pshow').innerHTML=`<p class="psec">공연 정보</p><div class="psl"><div class="psi">${schedList()}</div></div>`;{const el=$('#pshow .psi'),f=()=>el.parentNode.classList.toggle('end',el.scrollHeight-el.scrollTop-el.clientHeight<4);el.addEventListener('scroll',f,{passive:true});f()}fitPmap()}else{const p=sh&&pred(sh),[ti,by]=sh?showHead(sh):[title,sub],key=sh?`${sh.d}|${sh.venue}|${sh.t}`:'';
+ if(P.auto){$('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><div class="psl"><div class="psi">${schedList()}</div></div>`;{const el=$('#pshow .psi'),f=()=>el.parentNode.classList.toggle('end',el.scrollHeight-el.scrollTop-el.clientHeight<4);el.addEventListener('scroll',f,{passive:true});f()}fitPmap()}else{const p=sh&&pred(sh),[ti,by]=sh?showHead(sh):[title,sub],key=sh?`${sh.d}|${sh.venue}|${sh.t}`:'';
   const dl=sh?[['공연 날짜',sh.day.replace(/\s?(.)요일$/,' ($1)')],['공연 시각',p.assumed?`${sh.t} ~`:`${sh.t} ~ ${hm(p.end)}`],['장소',sh.venue]]:[['날짜',P.day==='none'?'공연 없는 날':dayShort(P.day).replace(/\s(.)$/,' ($1)')],['장소','올림픽공원']];
-  $('#pshow').innerHTML=`<p class="psec">공연 정보</p><h3 id="passH" tabindex="-1">${esc(ti)}</h3>${by?`<p class="pby">${esc(by)}</p>`:''}<div class="ppos" id="ppos" data-k="${esc(key)}"><span>${esc(destName)}</span></div><dl class="pdl">${dl.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;fitPmap();
+  $('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><h3 id="passH" tabindex="-1">${esc(ti)}</h3>${by?`<p class="pby">${esc(by)}</p>`:''}<div class="ppos" id="ppos" data-k="${esc(key)}"><span>${esc(destName)}</span></div><dl class="pdl">${dl.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;fitPmap();
   if(sh)posterOf(sh).then(u=>{const b=$('#ppos');if(!u||!b||b.dataset.k!==key)return;const im=new Image();im.alt=`${sh.name} 포스터`;im.referrerPolicy='no-referrer';im.onload=()=>{if(b.isConnected&&b.dataset.k===key){b.textContent='';b.appendChild(im);b.classList.add('has')}};im.src=u})}
  /* 오른쪽: 공연장 지도와 길찾기 */
  PMS=P.auto?{}:{venue:sh?sh.venue:'',sub:sh?`${sh.t} ${sh.short}`:'',st:pst,walk:pwk,path:ppath,wtxt:pwt};drawPmap();
