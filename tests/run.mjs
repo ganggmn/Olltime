@@ -219,5 +219,16 @@ await test('엘리베이터 서버: 키가 없으면 ok:false, 역 이름이 없
   const real = globalThis.fetch; globalThis.fetch = async () => { throw new Error('bad seoulkey'); }; r = mkRes(); await subwayFn({ query: { t: 'elv', s: '올림픽공원' } }, r); globalThis.fetch = real; ok(r.code === 502 && !JSON.stringify(r.body).includes('seoulkey'), JSON.stringify(r.body));
 });
 
+await test('교통약자 모드: 계단 없는 길 자료(KSPO DOME·핸드볼경기장, 주차장 문 4곳·올림픽공원역)가 있고 길이가 그럴듯함', () => {
+  const S = JSON.parse(rd('src/data/stepfree.json')), R = S.routes;
+  ok(S.speed_mps === 0.7 && R['KSPO DOME'] && R['핸드볼경기장'] && !R['올림픽홀']);
+  for (const v of Object.keys(R)) for (const g of ['북2문', '동2문', '남2문', '서2문', '올림픽공원역']) { const r = R[v][g]; ok(r && r.m >= r.m0 && r.pts.length >= 2 && r.m < 2500, v + ' ' + g); }
+  ok(R['KSPO DOME']['동2문'].m > 300 && R['KSPO DOME']['동2문'].m < 600, String(R['KSPO DOME']['동2문'].m));
+});
+await test('장애인콜택시 요금: 5km까지 1,500원, 5~10km 1km마다 280원, 10km 넘으면 70원, 100원 아래 버림', () => {
+  const src = rd('src/app.js'), m = /const fareOf=(km=>[^;]+);/.exec(src); ok(m, 'fareOf 없음'); const f = eval(m[1]);
+  ok(f(3) === 1500 && f(5) === 1500 && f(8) === 2300 && f(10) === 2900 && f(12) === 3000 && f(30) === 4300, [f(3), f(8), f(10), f(12), f(30)].join(','));
+});
+
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }
