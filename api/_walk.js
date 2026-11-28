@@ -35,19 +35,25 @@ export function walkUrl(from, to, mode) {
   return 'https://dapi.kakao.com/v2/routing/walk?' + q.toString();
 }
 
-/* 응답 → 화면에 필요한 것만: 거리·시간·단계 안내·카카오맵 주소 */
+/* 응답 → 화면에 필요한 것만: 거리·시간·단계 안내·경로 좌표([경도, 위도], 그려 주기만 하고 저장하지 않음)·카카오맵 주소 */
 export function parseWalk(body) {
   const status = body && body.status;
   if (status !== 'OK' || !body.route) return { ok: false, status: status || null, note: STATUS[status] || '경로 없음' };
   const p = body.route.properties || {};
-  const steps = [];
+  const steps = [], path = [];
   for (const leg of body.route.legs || []) for (const s of leg.steps || []) {
     const q = s.properties || {};
     if (q.guidance) steps.push({ text: String(q.guidance), m: Number(q.distance) || 0, s: Number(q.time) || 0 });
+    for (const pt of (s.path && s.path.points) || []) {
+      const x = Math.round(Number(pt[0]) * 1e6) / 1e6, y = Math.round(Number(pt[1]) * 1e6) / 1e6;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const last = path[path.length - 1];
+      if (!last || last[0] !== x || last[1] !== y) path.push([x, y]);
+    }
   }
   const m = Number(p.totalDistance), sec = Number(p.totalTime);
   if (!Number.isFinite(m) || !Number.isFinite(sec)) return { ok: false, status, note: '값이 비어 있음' };
-  return { ok: true, m: Math.round(m), min: Math.ceil(sec / 60), steps, landing: p.landingUrl || null };
+  return { ok: true, m: Math.round(m), min: Math.ceil(sec / 60), steps, path, landing: p.landingUrl || null };
 }
 
 export async function kakaoWalk(key, from, to, mode, ms = 7000) {
