@@ -10,6 +10,11 @@ def dist(a, b):
     return math.hypot(x, y)
 base = [l.rstrip('\n').split('|') for l in open('base.txt', encoding='utf-8') if l.strip()]
 EX = json.load(open('extra.json', encoding='utf-8'))
+WR = {r['code']: r for r in json.load(open('walk_routes.json', encoding='utf-8'))['rows']}
+WP = {}
+for _l in open('walk_osm.txt', encoding='utf-8'):
+    _l = _l.strip()
+    if _l: _i, _p = _l[:-1].split(';', 1); WP[int(_i)] = _p
 det = {r[0]: r for r in (l.rstrip('\n').split('|') for l in open('detail.txt', encoding='utf-8') if l.strip())}
 def hm(s):
     s = s.strip()
@@ -73,6 +78,11 @@ for b in base:
     o['fee4'] = fee4
     ang = math.degrees(math.atan2((lo - D0[1]) * math.cos(math.radians(D0[0])), la - D0[0])) % 360
     o['side'] = '북' if ang >= 315 or ang < 45 else '동' if ang < 135 else '남' if ang < 225 else '서'
+    wr = WR.get(code)
+    if wr:
+        o.update(walk_m=wr['walk_m'], walk_min=wr['walk_min'], walk_src='route', kakao_min=wr['kakao_min'], kakao_short=wr['kakao_short'], route=WP[wr['i']], overlap=min(wr['k_in_o'], wr['o_in_k']))
+    else:
+        o.update(walk_m=round(dist((la, lo), D0) * 1.3), walk_src='est')
     o['ok'] = not reasons and not late
     o['note'] = [f'{k} {e // 60:02d}:{e % 60:02d}까지' for k, (a, e) in hrs.items() if e is not None and 22 * 60 <= e < 23 * 60]
     o['close'] = {k: (None if e is None or e >= 1440 else f'{(e // 60) % 24:02d}:{e % 60:02d}') for k, (a, e) in hrs.items()}
