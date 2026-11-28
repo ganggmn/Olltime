@@ -9,6 +9,7 @@ def dist(a, b):
     x = (b[1] - a[1]) * math.pi / 180 * math.cos(a[0] * math.pi / 180) * 6371000; y = (b[0] - a[0]) * math.pi / 180 * 6371000
     return math.hypot(x, y)
 base = [l.rstrip('\n').split('|') for l in open('base.txt', encoding='utf-8') if l.strip()]
+EX = json.load(open('extra.json', encoding='utf-8'))
 det = {r[0]: r for r in (l.rstrip('\n').split('|') for l in open('detail.txt', encoding='utf-8') if l.strip())}
 def hm(s):
     s = s.strip()
@@ -42,7 +43,10 @@ for b in base:
         if k in name and why not in reasons: reasons.append(why)
     if not has_rate and typ in ('BS', 'NP') and code != '3214497': reasons.append('요금·운영 정보 없음(누구나 쓸 수 있는지 모름)')
     hrs = {}
-    for k, rng in (('평일', wkd), ('주말', wke)):
+    std = EX['std'].get(name)
+    if std:  # 공영은 표준데이터(2026-04) 운영시간을 우선
+        wkd, wke, hol = (std[k].replace(':', '').replace('2359', '2400') for k in ('wkd', 'sat', 'hol'))
+    for k, rng in (('평일', wkd), ('토', wke), ('일·공휴일', hol)):
         a, e = closes(rng); hrs[k] = (a, e)
     late = []
     for k, (a, e) in hrs.items():
@@ -55,7 +59,11 @@ for b in base:
     o = dict(code=code, name=name, type=TYPE.get(typ, typ), typ=typ, cap=cap, lat=la, lon=lo, X=round(X, 1), Y=round(Y, 1), addr=addr,
              dome_m=round(dist((la, lo), D0)), walk_min=round(dist((la, lo), D0) * 1.3 / 75), gate=g, gate_m=round(dist((la, lo), GATE[g])),
              stn=s, stn_m=round(dist((la, lo), STN[s])), wkd=wkd, wke=wke, rate=(f'{base_m}분 {int(base_c):,}원, 이후 {add_m}분당 {int(add_c):,}원' if has_rate and add_c not in ('', '0') and base_m not in ('', '0') else (f'{base_m}분 {int(base_c):,}원' if has_rate and base_m not in ('', '0') else ('무료' if free else '정보 없음'))),
-             daymax=(f'{int(daymax):,}원' if daymax not in ('', '0') else ''), phone=phone, sync=sync, npos=npos, why=reasons, hours=late)
+             daymax=(int(daymax) if daymax not in ('', '0') else None), phone=phone, sync=sync, npos=npos, why=reasons, hours=late,
+             hol=hol, fee=dict(bm=int(base_m) if base_m not in ('', '0') else None, bc=int(base_c) if base_c not in ('',) else None,
+                               am=int(add_m) if add_m not in ('', '0') else None, ac=int(add_c) if add_c not in ('',) else None) if has_rate else None,
+             free=free, rt=EX['rt'].get(code), di=(EX['di'].get(code) or (('있음' if std['di'] == 'Y' else '없음') if std else None)),
+             pay=(std['pay'] or None) if std else None, std=std['no'] if std else None)
     fee4 = None
     if has_rate and base_m not in ('', '0') and base_c != '':
         bm, bc = int(base_m), int(base_c); am, ac = (int(add_m), int(add_c)) if add_m not in ('', '0') and add_c != '' else (bm, bc)
@@ -67,6 +75,7 @@ for b in base:
     o['side'] = '북' if ang >= 315 or ang < 45 else '동' if ang < 135 else '남' if ang < 225 else '서'
     o['ok'] = not reasons and not late
     o['note'] = [f'{k} {e // 60:02d}:{e % 60:02d}까지' for k, (a, e) in hrs.items() if e is not None and 22 * 60 <= e < 23 * 60]
+    o['close'] = {k: (None if e is None or e >= 1440 else f'{(e // 60) % 24:02d}:{e % 60:02d}') for k, (a, e) in hrs.items()}
     out.append(o)
 ok = [o for o in out if o['ok']]
 ok.sort(key=lambda o: o['dome_m'])

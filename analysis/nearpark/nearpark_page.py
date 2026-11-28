@@ -35,90 +35,119 @@ lots = []
 for l in L['lots']:
     if l['code'] == '3229278': continue
     x, y = P(l['X'], l['Y'])
-    lots.append([l['name'], l['cap'], f(x), f(y), l['dome_m'], l['walk_min'], l['side'], l['type'], l['wkd'], l['wke'], l['rate'], l['fee4'],
-                 l['gate'], l['stn'], l['stn_m'], 1 if l['ok'] else 0, l['why'] + l['hours'], l['note'], l['addr']])
-lots.sort(key=lambda r: (-r[15], r[4]))
+    lots.append(dict(n=l['name'].strip(), cap=l['cap'], x=f(x), y=f(y), m=l['dome_m'], w=l['walk_min'], side=l['side'], t=l['type'],
+                     h=[l['wkd'], l['wke'], l['hol']], fee=l['fee'], free=l['free'], dmax=l['daymax'], rate=l['rate'], gate=l['gate'],
+                     stn=l['stn'], stn_m=l['stn_m'], ok=1 if l['ok'] else 0, why=l['why'] + l['hours'], addr=l['addr'], rt=l['rt'],
+                     di=l['di'], pay=l['pay'], std=l['std'], sync=l['sync']))
+lots.sort(key=lambda r: (-r['ok'], r['m']))
 STN = [('몽촌토성역', 37.517533, 127.112670), ('방이역', 37.508643, 127.126039), ('한성백제역', 37.516670, 127.116213), ('올림픽공원역', 37.516148, 127.130930),
        ('둔촌오륜역', 37.519841, 127.138418), ('둔촌동역', 37.527802, 127.136243), ('강동구청역', 37.530694, 127.120623)]
 GATE = [('북2문', 37.523703, 127.127884), ('동2문', 37.515869, 127.130401), ('남2문', 37.514249, 127.122817), ('서2문', 37.522195, 127.115862)]
 D = dict(lots=lots, dome=[f(dome[0]), f(dome[1])], m2u=m2u,
          stn=[[n, *map(f, P(*TR.transform(lo, la)))] for n, la, lo in STN], gate=[[n, *map(f, P(*TR.transform(lo, la)))] for n, la, lo in GATE])
-nok = sum(r[15] for r in lots); capok = sum(r[1] for r in lots if r[15])
+nok = sum(r['ok'] for r in lots); capok = sum(r['cap'] for r in lots if r['ok'])
 
 css = '''
-main{max-width:1360px}
+main{max-width:1400px}
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--ink)}
-.seg{display:flex;gap:20px;flex-wrap:wrap;margin:16px 0 0;align-items:center;font-size:15px}
+.seg{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 0;align-items:center;font-size:15px}
 .seg b{font-weight:600;margin-right:2px}
-.seg button{all:unset;cursor:pointer;height:36px;padding:0 2px;color:var(--ink-2);border-bottom:2px solid transparent;font-variant-numeric:tabular-nums}
+.seg button{all:unset;cursor:pointer;height:34px;padding:0 2px;color:var(--ink-2);border-bottom:2px solid transparent;font-variant-numeric:tabular-nums}
 .seg button[aria-pressed=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
 .seg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:28px;margin-top:8px}
-.box{height:76vh;margin:8px 0 8px}
-.pane{padding-top:8px;max-height:calc(76vh + 40px);overflow:auto}
+.seg .sep{width:1px;height:16px;background:var(--line)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 600px;gap:28px;margin-top:8px}
+.box{height:70vh;margin:8px 0 8px}
+.pane{padding-top:8px;max-height:calc(70vh + 30px);overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:8px 6px 8px 0;border-bottom:1px solid var(--line-weak);vertical-align:top}
-th{font-weight:600;font-size:13px;color:var(--ink-2);border-bottom-color:var(--line);position:sticky;top:0;background:var(--bg)}
-td.n,th.n{text-align:right}td.k{width:26px;font-weight:600}td.n,th,td:nth-child(5),td:nth-child(7){white-space:nowrap}
+th,td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line-weak);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--ink-2);border-bottom-color:var(--line);position:sticky;top:0;background:var(--bg);white-space:nowrap}
+td.n,th.n{text-align:right}td.k{width:24px;font-weight:600}td.n,td.nw{white-space:nowrap}
 td small{display:block;color:var(--ink-2);font-size:12.5px}
 tr[data-i]{cursor:pointer}tr[data-i]:hover td,tr.on td{background:#F0F0F2}
 tr.off td{color:var(--ink-2)}
-.hint{font-size:13px;color:var(--ink-2);margin-top:6px;min-height:40px}
+.det{margin-top:6px;border-top:1px solid var(--line-weak);min-height:120px}
+.det h2{font-size:16px;font-weight:600;margin:12px 0 2px}.det p{margin:0 0 6px;color:var(--ink-2);font-size:13px}
+.det dl{margin:6px 0 0;display:grid;grid-template-columns:1fr 1fr;column-gap:28px;border-top:0}
+.det dl div{grid-template-columns:110px 1fr;padding:7px 0}.det dd small{display:block;color:var(--ink-2);font-size:12.5px}
 .mk{cursor:pointer}
-@media(max-width:1100px){.grid2{grid-template-columns:1fr}.box{height:62vh}.pane{max-height:none}}
+@media(max-width:1180px){.grid2{grid-template-columns:1fr}.box{height:60vh}.pane{max-height:none}.det dl{grid-template-columns:1fr}}
 '''
 page = head + css + '''</style></head><body><main>
 <div class="top"><div><h1>올공 만차 때 근처 주차장 · 시안</h1>
 <p class="sub">서울시 주차정보안내시스템에 올라 있는 송파·강동 주차장 중 KSPO DOME 1.6km 안 70곳에서 골랐어요 · 분석용 미리보기</p></div></div>
-<div class="seg" role="group" aria-label="보기"><b>보기</b><button type="button" id="vA" aria-pressed="true">누구나 쓸 수 있는 곳 ''' + str(nok) + '''곳</button><button type="button" id="vB" aria-pressed="false">조건부까지 모두</button></div>
+<div class="seg" role="group" aria-label="보기">
+<b>보기</b><button type="button" id="vA" aria-pressed="true">누구나 쓸 수 있는 곳 ''' + str(nok) + '''곳</button><button type="button" id="vB" aria-pressed="false">조건부까지 모두</button>
+<span class="sep"></span><b>요일</b><span id="sD" style="display:flex;gap:14px"></span>
+<span class="sep"></span><b>머무는 시간</b><span id="sH" style="display:flex;gap:14px"></span></div>
 <div class="grid2"><div>
 <div class="box" id="box"><div class="ctl"><button type="button" id="zin" aria-label="확대">+</button><button type="button" id="zout" aria-label="축소">−</button><button type="button" id="zr" aria-label="처음 크기" style="font-size:13px">전체</button></div>
 ''' + svg + '''</div>
 <p class="lg"><span><i style="background:#0A0A0A;border-radius:50%"></i>누구나 쓸 수 있는 곳(번호 = 걸어서 가까운 순, 크기 = 면 수)</span><span><i style="background:#fff;border:1px solid #A1A1AA;border-radius:50%"></i>조건부</span><span><i class="g"></i>KSPO DOME에서 직선 500m · 1km · 1.5km</span></p>
-<p class="hint" id="hint">지도 점이나 오른쪽 줄에 마우스를 올리면 그 주차장 정보가 보여요.</p>
+<div class="det" id="det"><p style="margin-top:12px">지도 점이나 오른쪽 줄에 마우스를 올리면 그 주차장 정보가 보여요.</p></div>
 </div><div class="pane">
-<table><thead><tr><th></th><th>주차장</th><th class="n">면</th><th class="n">걸어서</th><th>쪽</th><th class="n">4시간</th><th>운영</th></tr></thead><tbody id="tb"></tbody></table>
+<table><thead><tr><th></th><th>주차장</th><th class="n">걸어서</th><th>운영</th><th class="n" id="thF">요금</th><th>실시간</th></tr></thead><tbody id="tb"></tbody></table>
 </div></div>
 <dl>
 <div><dt>무엇</dt><dd>공원 주차장(동2·남2·북2문)이 만차일 때 안내할 근처 주차장 후보예요. 공원 밖이거나 실시간 합계에 안 잡히는 공원 둘레 주차장이에요.</dd></div>
-<div><dt>누구나 쓸 수 있는 곳</dt><dd>요금이 공개돼 있고, 평일·주말 모두 22시 이후까지 열고, 30면 이상인 곳이에요. 고객 전용·병원·거주자 우선·가게 손님 우선으로 보이는 곳, 요금이나 운영시간 정보가 없는 곳은 조건부로 뺐어요.</dd></div>
+<div><dt>누구나 쓸 수 있는 곳</dt><dd>요금이 공개돼 있고, 평일·토·일·공휴일 모두 22시 이후까지 열고, 30면 이상인 곳이에요. 고객 전용·병원·거주자 우선·가게 손님 우선으로 보이는 곳, 요금이나 운영시간 정보가 없는 곳은 조건부로 뺐어요.</dd></div>
 <div><dt>걸어서</dt><dd>KSPO DOME 가운데까지 직선거리 × 1.3을 분당 75m로 나눈 어림이에요. 실제 길로 잰 값이 아니에요.</dd></div>
-<div><dt>4시간</dt><dd>공연 2시간과 앞뒤를 합쳐 4시간 세워 둘 때 요금이에요(하루 최대 요금이 있으면 그 안에서). 감면은 넣지 않았어요.</dd></div>
-<div><dt>한계</dt><dd>빈자리 실시간 정보가 거의 없어요. 공연 날 이 주차장들도 차는지는 자료가 없어요. 서울시 목록의 갱신일이 2019~2026년으로 섞여 있고, 현장 확인은 안 했어요. 남3문·회관·한성백제박물관 주차장은 22~23시에 닫아요.</dd></div>
+<div><dt>요금</dt><dd>고른 시간만큼 세워 둘 때 기본·추가 요금으로 셈한 값이에요(하루 최대 요금이 있으면 그 안에서). 감면은 넣지 않았어요.</dd></div>
+<div><dt>실시간</dt><dd>빈자리를 실시간으로 주는 곳만 조회 시각과 찬 정도를 적었어요. 이 시안의 값은 2026-11-29 0시 46분에 한 번 조회한 값이에요.</dd></div>
+<div><dt>한계</dt><dd>공연 날 이 주차장들도 차는지는 자료가 없어요. 서울시 목록의 갱신일이 2019~2026년으로 섞여 있고, 현장 확인은 안 했어요.</dd></div>
 </dl>
-<p class="sub" style="margin-top:14px">주차장: 서울특별시 주차정보안내시스템(2026-11-29 조회) · 지도 © OpenStreetMap 기여자</p>
+<p class="sub" style="margin-top:14px">주차장: 서울특별시 주차정보안내시스템(2026-11-29 조회), 공공데이터포털 전국주차장정보표준데이터(공영, 2026-04 기준) · 지도 © OpenStreetMap 기여자</p>
 </main>
 <script>
 const D=''' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ''';
 const f=v=>Math.round(v*100)/100,NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
 const svg=$('svg');const SZ=[];const sc=()=>{const r=svg.getBoundingClientRect();return Math.max(V[2]/(r.width||1),V[3]/(r.height||1))};
 const setV=()=>{svg.setAttribute('viewBox',V.map(f).join(' '));const k=sc();SZ.forEach(([e,a])=>{for(const n in a)e.setAttribute(n,f(typeof a[n]==='function'?a[n](k):a[n]*k))})};
-const xs=D.lots.filter(r=>r[15]).map(r=>r[2]).concat(D.dome[0]),ys=D.lots.filter(r=>r[15]).map(r=>r[3]).concat(D.dome[1]);
+const OK=D.lots.filter(r=>r.ok);const xs=OK.map(r=>r.x).concat(D.dome[0]),ys=OK.map(r=>r.y).concat(D.dome[1]);
 const V0=[Math.min(...xs)-70,Math.min(...ys)-60,Math.max(...xs)-Math.min(...xs)+140,Math.max(...ys)-Math.min(...ys)+120];let V=V0.slice();
 const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||$('dyn')).appendChild(e);return e};
 const T=(x,y,s,o)=>{o=o||{};const fs=o.fs||12,dx=o.dx||0,dy=o.dy||0;const t=el('text',{'font-family':'Pretendard,system-ui,sans-serif','paint-order':'stroke',stroke:'#fff','stroke-linejoin':'round',fill:o.fill||'#0A0A0A','font-weight':o.fw||400,'text-anchor':o.a||'start'},o.p);t.textContent=s;SZ.push([t,{'font-size':fs,'stroke-width':3,x:k=>x+dx*k,y:k=>y+dy*k}]);return t};
-let ALL=false,ON=-1;const ok=D.lots.filter(r=>r[15]).length;
-// 거리 고리
+let ALL=false,DAY=1,HR=4,ON=-1;
 const [dx,dy]=D.dome;[[500,'500m'],[1000,'1km'],[1500,'1.5km']].forEach(([m,s])=>{const c=el('circle',{cx:dx,cy:dy,r:f(m*D.m2u),fill:'none',stroke:'#0A0A0A',opacity:.5});SZ.push([c,{'stroke-width':1,'stroke-dasharray':k=>`${f(6*k)} ${f(5*k)}`}]);T(dx+m*D.m2u*.7071,dy-m*D.m2u*.7071,s,{fs:12,fill:'#6B6B74',dx:4,dy:-4})});
 {const c=el('circle',{cx:dx,cy:dy,fill:'#0A0A0A'});SZ.push([c,{r:4}]);T(dx,dy,'KSPO DOME',{fs:13,fw:600,a:'middle',dy:-10})}
 D.gate.forEach(([n,x,y])=>{const r=el('rect',{fill:'#6B6B74'});SZ.push([r,{x:k=>x-3*k,y:k=>y-3*k,width:6,height:6}]);T(x,y,n,{fs:12,fill:'#6B6B74',dx:6,dy:14})});
 D.stn.forEach(([n,x,y])=>{const r=el('rect',{fill:'#fff',stroke:'#0A0A0A'});SZ.push([r,{x:k=>x-5*k,y:k=>y-5*k,width:10,height:10,'stroke-width':1.5}]);T(x,y,n,{fs:12.5,fw:600,dx:9,dy:5})});
 const G=el('g',{});const mk=[];
-D.lots.forEach((r,i)=>{const g=el('g',{class:'mk','data-i':i},G);const rad=r[15]?8+Math.sqrt(r[1])/2.2:4.5;
- const c=el('circle',{cx:r[2],cy:r[3],fill:r[15]?'#0A0A0A':'#fff'},g);const m={g,c,rad,w:r[15]?1.5:1.3,col:r[15]?'#fff':'#A1A1AA'};m.a={r:k=>m.cr*k,'stroke-width':k=>m.cw*k};m.cr=rad;m.cw=m.w;c.setAttribute('stroke',m.col);SZ.push([c,m.a]);
- if(r[15]){const t=el('text',{x:r[2],'font-weight':600,'text-anchor':'middle',fill:'#fff','font-family':'Pretendard,system-ui,sans-serif','pointer-events':'none'},g);t.textContent=i+1;m.t=t;SZ.push([t,{'font-size':11.5,y:k=>r[3]+4*k}])}
+D.lots.forEach((r,i)=>{const g=el('g',{class:'mk','data-i':i},G);const rad=r.ok?8+Math.sqrt(r.cap)/2.2:4.5;
+ const c=el('circle',{cx:r.x,cy:r.y,fill:r.ok?'#0A0A0A':'#fff'},g);const m={g,c,rad,w:r.ok?1.5:1.3,col:r.ok?'#fff':'#A1A1AA'};m.cr=rad;m.cw=m.w;c.setAttribute('stroke',m.col);SZ.push([c,{r:k=>m.cr*k,'stroke-width':k=>m.cw*k}]);
+ if(r.ok){const t=el('text',{x:r.x,'font-weight':600,'text-anchor':'middle',fill:'#fff','font-family':'Pretendard,system-ui,sans-serif','pointer-events':'none'},g);t.textContent=i+1;m.t=t;SZ.push([t,{'font-size':11.5,y:k=>r.y+4*k}])}
  mk.push(m)});
-const hrs=s=>{const [a,b]=s.split('-');if(a==='0000'&&(b==='2400'||b==='2359'))return '24시간';if(a==='0000'&&b==='0000')return '정보 없음';return `${+a.slice(0,2)}~${+b.slice(0,2)}시`};
-const won=v=>v==null?'—':v===0?'무료':v.toLocaleString('ko-KR')+'원';
-function info(i){const r=D.lots[i];return `${r[15]?(i+1)+'. ':''}${r[0]} · ${r[1]}면 · ${r[7]} · 걸어서 약 ${r[5]}분(직선 ${r[4].toLocaleString('ko-KR')}m) · 가까운 문 ${r[12]} · ${r[13]} ${r[14].toLocaleString('ko-KR')}m · 평일 ${hrs(r[8])}, 주말 ${hrs(r[9])} · ${r[10]}`+(r[16].length?` · 조건부: ${r[16].join(', ')}`:'')+` · ${r[18]}`}
-function hl(i){ON=i;mk.forEach((m,k)=>{const on=k===i,okk=D.lots[k][15];m.c.setAttribute('stroke',on?'#0A0A0A':m.col);m.c.setAttribute('fill',okk&&!on?'#0A0A0A':'#fff');if(m.t)m.t.setAttribute('fill',on?'#0A0A0A':'#fff');m.cw=on?2.5:m.w;m.cr=on&&!okk?6.5:m.rad;if(on)m.g.parentNode.appendChild(m.g)});setV();
- document.querySelectorAll('#tb tr').forEach(tr=>tr.classList.toggle('on',+tr.dataset.i===i));$('hint').textContent=i<0?'지도 점이나 오른쪽 줄에 마우스를 올리면 그 주차장 정보가 보여요.':info(i)}
-function draw(){mk.forEach((m,k)=>{m.g.style.display=(ALL||D.lots[k][15])?'':'none'});
- $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r[15])?'':`<tr data-i="${i}" class="${r[15]?'':'off'}"><td class="k">${r[15]?i+1:''}</td><td>${r[0]}<small>${r[15]?(r[17].length?r[17].join(' · '):r[7]):r[16].join(' · ')}</small></td><td class="n">${r[1]}</td><td class="n">${r[5]}분</td><td>${r[6]}</td><td class="n">${won(r[11])}</td><td>${r[8]===r[9]?hrs(r[8]):'평일 '+hrs(r[8])+'<small>주말 '+hrs(r[9])+'</small>'}</td></tr>`).join('');
- $('vA').setAttribute('aria-pressed',String(!ALL));$('vB').setAttribute('aria-pressed',String(ALL));hl(-1)}
-$('vA').onclick=()=>{ALL=false;draw()};$('vB').onclick=()=>{ALL=true;draw()};
+const DAYS=['평일','토','일·공휴일'];
+const hm=s=>s.slice(0,2)+':'+s.slice(2);
+const hrs=s=>{const [a,b]=s.split('-');if(!a||!b||a==='-')return '정보 없음';if(a==='0000'&&(b==='2400'||b==='2359'))return '24시간';if(a==='0000'&&b==='0000')return '정보 없음';return `${hm(a)}~${hm(b)}`};
+const close=s=>{const [a,b]=s.split('-');if(!a||!b||a==='-'||(a==='0000'&&b==='0000'))return '정보 없음';if(a==='0000'&&(b==='2400'||b==='2359'))return '없음(24시간)';return hm(b==='2400'?'0000':b)};
+const fee=(r,h)=>{if(r.free)return 0;if(!r.fee||r.fee.bm==null||r.fee.bc==null)return null;const t=h*60,F=r.fee,am=F.am||F.bm,ac=F.ac==null?F.bc:F.ac;let v=F.bc+Math.max(0,Math.ceil((t-F.bm)/am))*ac;if(r.dmax)v=Math.min(v,r.dmax);return v};
+const won=v=>v==null?'정보 없음':v===0?'무료':v.toLocaleString('ko-KR')+'원';
+const rtx=r=>r.rt?`${Math.round(r.rt.cur/r.cap*100)}% 참`:'무';
+const rts=r=>r.rt?`${r.rt.cur}/${r.cap}면 · ${r.rt.at.slice(11)}`:'';
+function detail(i){const r=D.lots[i],dn=DAYS[DAY];
+ const rows=[['위치',`${r.addr} · ${r.side}쪽<small>가까운 문 ${r.gate} · ${r.stn} ${r.stn_m.toLocaleString('ko-KR')}m</small>`],
+  ['걸어서',`약 ${r.w}분 · 약 ${(Math.round(r.m*1.3/10)*10).toLocaleString('ko-KR')}m<small>KSPO DOME까지 직선 ${r.m.toLocaleString('ko-KR')}m × 1.3 어림</small>`],
+  ['운영시간',`평일 ${hrs(r.h[0])} · 토 ${hrs(r.h[1])} · 일·공휴일 ${hrs(r.h[2])}`],
+  ['출차 마감',`${dn} ${close(r.h[DAY])}`],
+  ['요금',`${r.rate}${r.dmax?` · 하루 최대 ${r.dmax.toLocaleString('ko-KR')}원`:''}`],
+  [`${HR}시간 예상`,won(fee(r,HR))],
+  ['실시간',r.rt?`있음 · ${r.rt.at} 조회 · ${r.rt.cur}/${r.cap}면(${Math.round(r.rt.cur/r.cap*100)}%)${r.rt.cur/r.cap>=.7?' · 70% 넘음':''}`:'실시간 무'],
+  ['장애인 구역',r.di||'정보 없음'],['결제 방법',r.pay||'정보 없음'],['높이·기계식','정보 없음'],['예약','정보 없음'],
+  ['면 수',`${r.cap}면 · ${r.t}`]];
+ $('det').innerHTML=`<h2>${r.ok?(i+1)+'. ':''}${r.n}</h2>${r.why.length?`<p>조건부: ${r.why.join(', ')}</p>`:''}<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
+function hl(i){ON=i;mk.forEach((m,k)=>{const on=k===i,okk=D.lots[k].ok;m.c.setAttribute('stroke',on?'#0A0A0A':m.col);m.c.setAttribute('fill',okk&&!on?'#0A0A0A':'#fff');if(m.t)m.t.setAttribute('fill',on?'#0A0A0A':'#fff');m.cw=on?2.5:m.w;m.cr=on&&!okk?6.5:m.rad;if(on)m.g.parentNode.appendChild(m.g)});setV();
+ document.querySelectorAll('#tb tr').forEach(tr=>tr.classList.toggle('on',+tr.dataset.i===i));if(i>=0)detail(i)}
+function draw(){mk.forEach((m,k)=>{m.g.style.display=(ALL||D.lots[k].ok)?'':'none'});$('thF').textContent=`${HR}시간 요금`;
+ $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r.ok)?'':`<tr data-i="${i}" class="${r.ok?'':'off'}"><td class="k">${r.ok?i+1:''}</td><td>${r.n}<small>${r.ok?r.addr:r.why.join(' · ')}</small></td><td class="n">${r.w}분<small>${(Math.round(r.m*1.3/10)*10).toLocaleString('ko-KR')}m</small></td><td class="nw">${hrs(r.h[DAY])}</td><td class="n">${won(fee(r,HR))}</td><td class="nw">${r.rt?`<b>${rtx(r)}</b><small>${rts(r)}</small>`:'무'}</td></tr>`).join('');
+ $('vA').setAttribute('aria-pressed',String(!ALL));$('vB').setAttribute('aria-pressed',String(ALL));
+ document.querySelectorAll('#sD button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===DAY)));document.querySelectorAll('#sH button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===HR)));
+ if(ON>=0)hl(ON)}
+DAYS.forEach((d,k)=>{const b=document.createElement('button');b.type='button';b.dataset.d=k;b.textContent=d;b.onclick=()=>{DAY=k;draw()};$('sD').appendChild(b)});
+[2,3,4,5,6].forEach(h=>{const b=document.createElement('button');b.type='button';b.dataset.h=h;b.textContent=h+'시간';b.onclick=()=>{HR=h;draw()};$('sH').appendChild(b)});
+$('vA').onclick=()=>{ALL=false;if(ON>=0&&!D.lots[ON].ok)ON=-1;draw()};$('vB').onclick=()=>{ALL=true;draw()};
 $('tb').addEventListener('mouseover',e=>{const tr=e.target.closest('tr[data-i]');if(tr)hl(+tr.dataset.i)});
-$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const r=D.lots[+tr.dataset.i];V=[r[2]-V[2]/2,r[3]-V[3]/2,V[2],V[3]];setV()});
+$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const r=D.lots[+tr.dataset.i];V=[r.x-V[2]/2,r.y-V[3]/2,V[2],V[3]];setV()});
 G.addEventListener('mouseover',e=>{const g=e.target.closest('.mk');if(g){hl(+g.dataset.i);const tr=document.querySelector(`#tb tr[data-i="${g.dataset.i}"]`);if(tr)tr.scrollIntoView({block:'nearest'})}});
 let drag=null;const box=$('box');
 const zoom=(s,cx,cy)=>{V=[cx-(cx-V[0])*s,cy-(cy-V[1])*s,V[2]*s,V[3]*s];setV()};
