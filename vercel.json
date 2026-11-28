@@ -44,6 +44,10 @@
     {
       "source": "/api/agency",
       "destination": "/api/parking?view=agency"
+    },
+    {
+      "source": "/api/walk",
+      "destination": "/api/parking?view=walk"
     }
   ]
 }
