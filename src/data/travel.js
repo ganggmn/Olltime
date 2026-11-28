@@ -40,5 +40,8 @@ const mkTravel=(R,plain)=>{
   return{min:Math.round(gen/vg*60+exp/ve*60+8),km:Math.round(km),v:Math.round(vg),park:parkSpd(hour),night:Math.floor(hour)>Math.max(...hours)}};
  const bike=(o,dest)=>{const km=hav(ST[o][1],ST[o][2],dest[0],dest[1])*1.3;return{min:Math.round(km/13*60+6),km:Math.round(km*10)/10}};
  const walk=(o,dest)=>{const km=hav(ST[o][1],ST[o][2],dest[0],dest[1])*1.25;return{min:Math.round(km/4.5*60),km:Math.round(km*10)/10}};
- return{find,linesOf,transit,car,bike,walk,name:i=>ST[i][0],ll:i=>[ST[i][1],ST[i][2]],bikes:R.bike.reduce((a,b)=>a+b[1],0)}};
+ /* 그 역과 같은 노선으로 바로 이어진 역들(내리는 방면 = 다음 역을 고를 때 씀) */
+ const nbOf=(n,line)=>[...new Set(R.e.filter(e=>LN[e[2]]===line&&(ST[e[0]][0]===n||ST[e[1]][0]===n)).map(e=>ST[e[0]][0]===n?e[1]:e[0]))].map(i=>[ST[i][0],ST[i][1],ST[i][2]]);
+ const llOf=n=>{const i=ST.findIndex(x=>x[0]===n);return i<0?null:[ST[i][1],ST[i][2]]};
+ return{nbOf,llOf,find,linesOf,transit,car,bike,walk,name:i=>ST[i][0],ll:i=>[ST[i][1],ST[i][2]],bikes:R.bike.reduce((a,b)=>a+b[1],0)}};
 const TR=mkTravel(ROUTE);

@@ -230,5 +230,15 @@ await test('장애인콜택시 요금: 5km까지 1,500원, 5~10km 1km마다 280�
   ok(f(3) === 1500 && f(5) === 1500 && f(8) === 2300 && f(10) === 2900 && f(12) === 3000 && f(30) === 4300, [f(3), f(8), f(10), f(12), f(30)].join(','));
 });
 
+await test('빠른하차정보: 1,000건씩 끝까지 받고, 그 역의 엘리베이터 쪽 문만 골라 방면(다음 역)과 함께 돌려줌. 키는 응답에 안 남김', async () => {
+  const doorMod = await import(path.join(ROOT, 'api/_door.js'));
+  const I = [{ stnNm: '올림픽공원', lineNm: '9호선', upbdnbSe: '하행', drtnInfo: '둔촌오륜', qckgffVhclDoorNo: '3-3', plfmCmgFac: '엘리베이터', facPstnNm: '대합실' },
+    { stnNm: '올림픽공원', lineNm: '9호선', upbdnbSe: '하행', drtnInfo: '둔촌오륜', qckgffVhclDoorNo: '1-1', plfmCmgFac: '계단', facPstnNm: '1번 출구' },
+    { stnNm: '강남', lineNm: '2호선', upbdnbSe: '내선', drtnInfo: '역삼', qckgffVhclDoorNo: '5-1', plfmCmgFac: '엘리베이터', facPstnNm: '' }];
+  const real = globalThis.fetch, asked = []; globalThis.fetch = async u => { asked.push(String(u)); const p = +/pageNo=(\d+)/.exec(String(u))[1]; return { ok: true, text: async () => JSON.stringify({ response: { header: { resultCode: '00' }, body: { totalCount: 1500, items: { item: p === 1 ? I : [] } } } }) }; };
+  try { const L = await doorMod.doors('dk', ['올림픽공원역']); ok(L.length === 1 && L[0].door === '3-3' && L[0].toward === '둔촌오륜', JSON.stringify(L)); ok(asked.length === 2 && asked.every(u => u.includes('getFstExit')), asked.join(' ')); } finally { globalThis.fetch = real; }
+  delete process.env.DATA_GO_KR_KEY; const r = mkRes(); await subwayFn({ query: { t: 'door', s: '올림픽공원' } }, r); ok(r.code === 200 && r.body.ok === false);
+});
+
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }

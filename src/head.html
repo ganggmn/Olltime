@@ -527,7 +527,10 @@ html:not(.only-story) #story{display:none}
 .xp.bad{color:var(--bad)}
 .pstl em.acc{display:block;margin:4px 0 0;text-align:center;color:var(--ink)}
 .pstl em.acc.bad{color:var(--bad)}
-.pcall{display:flex;align-items:center;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line-weak);font-size:16px;color:var(--ink-2)}
+.pcall{display:grid;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line-weak);font-size:16px;color:var(--ink-2)}
+.pcall p{display:flex;align-items:center;gap:8px}
+.pcall small{display:block;font-size:13px;color:var(--ink-2)}
+.pcall span{min-width:0}
 .pcall .ic{width:20px;height:20px;color:var(--ink)}
 .pcall a{margin-left:auto;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .pgrid{display:grid;grid-template-columns:minmax(0,3.7fr) minmax(0,4.9fr) minmax(0,3.4fr);margin-top:40px}
