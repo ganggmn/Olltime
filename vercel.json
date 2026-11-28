@@ -35,5 +35,15 @@
     "api/collect.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/nearby",
+      "destination": "/api/parking?view=nearby"
+    },
+    {
+      "source": "/api/agency",
+      "destination": "/api/parking?view=agency"
+    }
+  ]
 }

@@ -1,4 +1,4 @@
-/* GET /api/agency: 한국체육산업개발 개방 데이터만으로 지금 상황을 알려 줘요(대체 모드).
+/* GET /api/agency (= /api/parking?view=agency): 한국체육산업개발 개방 데이터만으로 지금 상황을 알려 줘요(대체 모드).
    서울시 실시간 인구(/api/now)나 생활인구 자료를 못 받을 때 화면이 이 값으로 넘어가요. 서울시·KT 키가 없어도 돌아요.
    사람 수는 내지 않아요: 주차 대수에 계수를 곱해 사람 수를 세지 않는다는 원칙 그대로, 차는 차로, 공연은 공연으로만 알려요.
      park   : 올림픽공원 동2·남2·북2문 주차장에 지금 있는 차 대수(실시간 주차현황, 공공데이터포털 15168686)
@@ -6,7 +6,7 @@
    응답은 5분 동안 CDN에 저장해요. */
 import { kspoParking, why } from './_nearby.js';
 import { fetchShows, monthsFrom, overlapByDay, venueOf } from './_shows.js';
-import { SOURCE as SHOWS_SOURCE } from './shows.js';
+import { SOURCE as SHOWS_SOURCE } from './_showsSource.js';
 
 export default async function handler(req, res) {
   const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);

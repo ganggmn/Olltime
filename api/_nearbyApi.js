@@ -1,4 +1,4 @@
-/* GET /api/nearby: 올림픽공원 주차장(동2·남2·북2문)에 지금 있는 차 대수 + 근처 공영주차장의 빈자리.
+/* GET /api/nearby (= /api/parking?view=nearby): 올림픽공원 주차장(동2·남2·북2문)에 지금 있는 차 대수 + 근처 공영주차장의 빈자리.
    공원 주차장이 몇 대일 때 '만차 안내'를 띄울지는 이 함수가 정하지 않아요(화면·운영자가 정함).
    응답은 5분 동안 CDN에 저장해요. 서울시 키는 응답과 오류 문구 어디에도 넣지 않아요. */
 import { parseNearby, kspoParking, seoulLots, why } from './_nearby.js';

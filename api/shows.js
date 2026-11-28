@@ -6,7 +6,7 @@
    GET /api/shows?all=1      작은 공연장까지 모두 + 날짜별로 겹치는 행사(overlap)
    못 읽은 공연은 skipped에, 못 받은 달은 failed에 이유와 함께 남겨요. 한 달도 못 받으면 502. */
 import { fetchShows, monthsFrom, overlapByDay } from './_shows.js';
-export const SOURCE = '한국체육산업개발 올림픽공원 누리집 일정안내(공공데이터포털 15015212 「올림픽공원 대관정보」 LINK형 원본)';
+import { SOURCE } from './_showsSource.js';
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   const q = req.query || {}, today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
