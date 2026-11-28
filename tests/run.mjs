@@ -227,6 +227,8 @@ await test('교통약자 모드: 계단 없는 길 자료(KSPO DOME·핸드볼�
   ok(R['올림픽홀']['남2문'].m > 400 && R['올림픽홀']['남2문'].m < 560, '올림픽홀 남2문 ' + R['올림픽홀']['남2문'].m); /* 카카오 도보 편안한길 471m */
   for (const g of ['동2문', '남2문', '올림픽공원역']) { const e = R['올림픽홀'][g].pts.at(-1); ok(e[0] < 756, '올림픽홀 ' + g + ' 끝점이 서쪽 광장 쪽 로비가 아님 ' + e); } /* 건물 가운데 지도 x 766, 무대는 남동쪽 */
   ok(R['KSPO DOME']['동2문'].m > 300 && R['KSPO DOME']['동2문'].m < 600, String(R['KSPO DOME']['동2문'].m));
+  const C = { 'KSPO DOME': [760, 402, 105, 255], '핸드볼경기장': [708, 517, 255, 105] }; /* 관람객 출입구 쪽 방위각(공식 좌석배치도) */
+  for (const [v, [x, y, lo, hi]] of Object.entries(C)) for (const [g, r] of Object.entries(R[v])) { const e = r.pts.at(-1), b = (Math.atan2(e[0] - x, -(e[1] - y)) * 180 / Math.PI + 360) % 360; ok(lo < hi ? b >= lo && b <= hi : b >= lo || b <= hi, `${v} ${g} 끝점 방위 ${Math.round(b)}°가 관람객 출입구 쪽이 아님`); }
 });
 await test('장애인콜택시 요금: 5km까지 1,500원, 5~10km 1km마다 280원, 10km 넘으면 70원, 100원 아래 버림', () => {
   const src = rd('src/app.js'), m = /const fareOf=(km=>[^;]+);/.exec(src); ok(m, 'fareOf 없음'); const f = eval(m[1]);

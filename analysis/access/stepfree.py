@@ -5,7 +5,7 @@
   - dome_barriers.json 선(울타리·난간)을 가로지르는 이동은 막아요.
   - 여기서 더하는 것: OpenStreetMap에 계단(highway=steps)으로 적힌 길 둘레 3.5m 안 칸을 막아요.
     osm_exp3.txt 5곳 + osm_dome.txt 1곳(겹침). 지도에 없는 계단·턱·경사는 모르는 채예요.
-도착: 공연장 건물(OSM) 둘레 15m 안의 걷는 칸.
+도착: 공연장 건물(OSM) 둘레 15m 안의 걷는 칸 가운데 관람객 출입구가 있는 쪽(GATE_ARC)만.
   - 올림픽홀은 이 칸 자료로 계산하지 않아요: 돔 구역 밖이라 cells_v3만 쓰는데 둘레 120m 안에 길이 없어(추출본에 빠짐) 크게 돌아 나와요.
     대신 OpenStreetMap 길 그래프로 계산한 olympichall_osm.json(osm_route.js)을 붙여요. 카카오맵 도보 '편안한길'과 비교해 적어 뒀어요. KSPO DOME 75956855, 핸드볼경기장(SK올림픽핸드볼경기장) 75956853.
 출발: 사이트 지도 좌표(src/app.js GATES·STN)
@@ -88,6 +88,11 @@ def mapXY(mx, my):
 
 
 VEN = {'KSPO DOME': '75956855', '핸드볼경기장': '75956853'}
+# 관람객 출입구가 있는 쪽(건물 가운데에서 본 방위각, 북 0°·동 90°). 한국체육산업개발 공연장안내 좌석배치도의 출입구 설명으로 잡음.
+#  KSPO DOME: 관람객 출입구 GATE 2-1·2-2·2-3(배치도 위쪽 C블록 쪽, C블록 뒤 장애인석). 장비 반입구 1-3이 북쪽 배달존 쪽이라 배치도 위쪽 = 남쪽(한얼광장 쪽).
+#  핸드볼경기장: 2-1(9시)~2-5(3시)가 관람객 출입구, 1-1~1-5(4~8시)는 VIP·선수·단체. 구역 이름이 N·E·S·W라 배치도 위쪽 = 북쪽(한얼광장 쪽).
+GATE_ARC = {'KSPO DOME': (105, 255), '핸드볼경기장': (255, 105)}
+inarc = lambda b, lo, hi: lo <= b <= hi if lo < hi else (b >= lo or b <= hi)
 ORG = {'북2문': (780, 129), '동2문': (902, 607), '남2문': (534, 706), '서2문': (196, 221), '올림픽공원역': (925, 590)}
 
 
@@ -103,7 +108,9 @@ out = {}
 for v, oid in VEN.items():
     poly = shapely.Polygon(next(r['xy'] for r in R if r['kind'] == 'B' and r['id'] == oid))
     ring = poly.buffer(15)
-    dest = [(j, i) for j, i in np.argwhere(walk) if ring.contains(Point(cx(i), cy(j)))]
+    c = poly.centroid
+    brg = lambda j, i: float(np.degrees(np.arctan2(cx(i) - c.x, cy(j) - c.y)) % 360)
+    dest = [(j, i) for j, i in np.argwhere(walk) if ring.contains(Point(cx(i), cy(j))) and inarc(brg(j, i), *GATE_ARC[v])]
     d0, _ = dijkstra(walk, dest)
     d1, n1 = dijkstra(nostep, dest)
     out[v] = {}
