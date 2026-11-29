@@ -6,7 +6,8 @@
 @font-face{font-family:Pretendard;src:url(/fonts/Pretendard-SemiBold.subset.woff2) format("woff2");font-weight:600;font-display:swap}
 *{box-sizing:border-box}body{margin:0;font-family:Pretendard,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
 ::selection{background:var(--ink);color:var(--bg)}
-main{max-width:1320px;margin:0 auto;padding:20px 20px 48px}.em main{padding:0}.em .top{display:none}
+main{max-width:1320px;margin:0 auto;padding:20px 20px 48px}
+.em .top,.em h1,.em h1+.sub{display:none!important}.em body{background:transparent}.em main{max-width:none;margin:0;padding:0 0 8px}.em .g{margin-top:0}
 h1{font-size:22px;font-weight:600;margin:0 0 4px}.sub{margin:0;color:var(--ink-2);font-size:14px}
 h2{font-size:17px;font-weight:600;margin:32px 0 8px}h2:first-child{margin-top:0}
 h2.gh{font-size:14px;font-weight:600;margin:24px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}h2.gh:first-child{margin-top:0}
@@ -122,7 +123,7 @@ let st={day:'2026-11-29',mode:'all',base:'pattern',shows:[]},REAL={},busy=0;
 const firstReal='2026-11-23';
 /* 공연: 그날 적힌 일정(누리집과 맞춘 model.js 일정)에서 출발 */
 const loadShows=d=>{st.shows=(O.EVT[d]||[]).filter(e=>P.VENS.includes(e[0])).map(([v,s,run,nm])=>({v,s,e:s+(run||P.DUR),a:P.CAP[v],nm:nm||''}))};
-function drawShows(){$('#shows').innerHTML=st.shows.map((x,i)=>`<div class="show"><div class="row"><label>공연장<select data-i="${i}" data-f="v">${P.VENS.map(v=>`<option${v===x.v?' selected':''}>${v}</option>`).join('')}</select></label><label>이름<input data-i="${i}" data-f="nm" value="${(x.nm||'').replace(/"/g,'&quot;')}"></label></div><div class="row3"><label>시작<input type="time" step="600" data-i="${i}" data-f="s" value="${hm(x.s)}"></label><label>끝<input type="time" step="600" data-i="${i}" data-f="e" value="${hm(x.e)}"></label><label>관객 (명)<input type="number" min="500" max="60000" step="500" data-i="${i}" data-f="a" value="${x.a}" inputmode="numeric"></label></div><button type="button" class="lnk" data-del="${i}">이 공연 빼기</button></div>`).join('')||'<p class="note">공연 없음</p>'}
+function drawShows(){$('#shows').innerHTML=st.shows.map((x,i)=>`<div class="show"><div class="row"><label>공연장<select data-i="${i}" data-f="v">${P.VENS.map(v=>`<option${v===x.v?' selected':''}>${v}</option>`).join('')}</select></label><label>관객 (명)<input type="number" min="500" max="60000" step="500" data-i="${i}" data-f="a" value="${x.a}" inputmode="numeric"></label></div><label>이름<input data-i="${i}" data-f="nm" value="${(x.nm||'').replace(/"/g,'&quot;')}"></label><div class="row"><label>시작<input type="time" step="600" data-i="${i}" data-f="s" value="${hm(x.s)}"></label><label>끝<input type="time" step="600" data-i="${i}" data-f="e" value="${hm(x.e)}"></label></div><button type="button" class="lnk" data-del="${i}">이 공연 빼기</button></div>`).join('')||'<p class="note">공연 없음</p>'}
 function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===st[key])))}
 const rulesIn=()=>{const q={};['win','dn','dp','k','stale','gap','dens'].forEach(k=>{const v=$('#r_'+k).value;if(v!=='')q[k]=v});return O.cleanRules(q)};
 try{const r=JSON.parse(localStorage.getItem('olltime_rules')||'{}');['win','dn','dp','k','stale','gap','dens'].forEach(k=>{if(r[k]!=null)$('#r_'+k).value=r[k]})}catch(e){}
