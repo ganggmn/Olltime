@@ -189,7 +189,7 @@ let ALL=false,DAY=1,HR=4,ON=-1;const KW={},KWL=new Set();
 /* 메인에 끼울 때: 요일은 오늘(서울 시각, 토·일만 주말로), 표는 걸어서 빠른 5곳 + 더 보기 */
 const EM=document.documentElement.classList.contains('em');let MORE=!EM;const LIM0=EM?8:5;
 const DM=v=>EM&&v>=1000?(v/1000).toFixed(1)+'km':v.toLocaleString('ko-KR')+'m';
-if(EM){const wd=new Date(Date.now()+9*36e5).getUTCDay();DAY=wd===0?2:wd===6?1:0;{const h=$('det').querySelector('p');if(h)h.remove()}$('src').textContent='출처: 서울시 주차정보안내시스템 · 공공데이터포털 · 지도 © OpenStreetMap 기여자'} /* 끼울 때 주차장 상세는 표 아래(오른쪽)로 */
+if(EM){const wd=new Date(Date.now()+9*36e5).getUTCDay();DAY=wd===0?2:wd===6?1:0;{const h=$('det').querySelector('p');if(h)h.remove()}} /* 끼울 때 주차장 상세는 표 아래(오른쪽)로 */
 const kakao=i=>{const r=D.lots[i];if(r.ws!=='route'||KW[r.code]||KWL.has(r.code))return;KWL.add(r.code);detail(i);
  fetch((location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk?lot='+encodeURIComponent(r.code),{cache:'no-store'}).then(x=>x.json().catch(()=>({ok:false,note:'응답 형식이 다름'}))).catch(()=>({ok:false,note:'서버에 닿지 못함'})).then(j=>{KW[r.code]=j;KWL.delete(r.code);draw();if(ON===i)hl(i)})};
 /* 표의 도보 시간: 처음엔 미리 잰 어림값('약 N분'), 곧 카카오 값으로 바꿔요. 카카오는 한 번에 길 하나라서
@@ -246,7 +246,7 @@ function draw(){mk.forEach((m,k)=>{m.g.style.display=(ALL||D.lots[k].ok)?'':'non
  let nshow=0;const LIM=MORE?1e9:LIM0,NOK=D.lots.filter(r=>r.ok).length;
  $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r.ok)||(r.ok&&++nshow>LIM)?'':`<tr data-i="${i}" class="${r.ok?'':'off'}"><td class="k">${r.ok?i+1:''}</td><td>${r.n}<small>${r.ok?`${r.addr}${EM?'':` · 직선 ${r.m.toLocaleString('ko-KR')}m`}`:r.why.join(' · ')}</small></td><td class="n">${(k=>k&&k.ok?`${k.min}분<small>${DM(k.m)}</small>`:KB[r.code]?`${KB[r.code].min}분<small>${DM(KB[r.code].m)}</small>`:`약 ${r.w}분<small>${DM(r.wm)}</small>`)(KW[r.code])}</td><td class="nw">${hrs(r.h[DAY])}</td><td class="n">${won(fee(r,HR))}</td><td>${r.rt?`<b>${rtx(r)}</b><small>${rtsub(r)}</small>`:'무'}</td></tr>`).join('');
  $('more').hidden=MORE||NOK<=LIM0;if(EM)$('more').textContent=`${NOK-LIM0}곳 더 보기`;
- $('tbl').classList.toggle('nort',!D.lots.some(r=>r.rt));
+ $('tbl').classList.toggle('nort',!D.lots.some(r=>r.rt));if(EM)$('src').textContent='출처: 서울시 주차정보안내시스템 · 공공데이터포털'+(D.lots.some(r=>r.rt)?' · 서울특별시 공공데이터(시영주차장 실시간)':'')+' · 지도 © OpenStreetMap 기여자';
  $('vA').setAttribute('aria-pressed',String(!ALL));$('vB').setAttribute('aria-pressed',String(ALL));
  document.querySelectorAll('#sD button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===DAY)));document.querySelectorAll('#sH button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===HR)));
  if(ON>=0)hl(ON)}
