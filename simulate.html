@@ -33,6 +33,9 @@ details.grp[open]>summary h2.gh::after{top:19px;transform:rotate(-135deg)}detail
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}.two h3{font-size:15px;font-weight:600;margin:0 0 4px}.two .sub{margin-bottom:8px}.two ol.tl li{grid-template-columns:96px minmax(0,1fr)}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.two>div+div{margin-top:24px}}
 td.df{font-weight:600}
+.th{font-size:13px;color:var(--ink-2);margin:0;padding:0 0 6px}.err{font-size:13px;color:var(--bad);margin:4px 0 0}
+.skip{position:absolute;left:-9999px}.skip:focus{position:static;display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;margin-bottom:8px}
+.out:focus{outline:none}
 svg[tabindex]{cursor:crosshair}svg[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .note{font-size:13px;color:var(--ink-2);margin-top:8px}
 .now{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line)}
@@ -60,11 +63,13 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}.ax{font-size:12px;f
 <p class="sub">사이트와 같은 계산으로 하루를 5분씩 돌려요 · 이용자에게 보이는 값 · 알림 · 공연 날 체크 목록</p>
 <div class="g">
 <form class="in" id="f" onsubmit="return false">
+  <a class="skip" href="#res" id="skip">결과 바로가기</a>
   <h2 class="gh">날짜와 자료</h2>
   <div class="stack">
     <label>날짜<input type="date" id="day" min="2026-01-01" max="2026-12-31"></label>
     <div><p class="sub" id="lbMode" style="font-size:13px;margin-bottom:4px">자료 범위</p><div class="seg" id="mode" role="group" aria-labelledby="lbMode"><button type="button" data-v="agency">한국체육산업개발 자료만</button><button type="button" data-v="all">기관 + 서울시·서울교통공사</button></div></div>
     <div><p class="sub" id="lbBase" style="font-size:13px;margin-bottom:4px">하루의 바탕</p><div class="seg" id="base" role="group" aria-labelledby="lbBase"><button type="button" data-v="pattern">2025 같은 종류 날 모양</button><button type="button" data-v="real">그날 저장 기록</button></div></div>
+    <p class="note" id="realrange"></p>
     <p class="note" id="basenote"></p>
   </div>
   <h2 class="gh">공연</h2>
@@ -100,9 +105,9 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}.ax{font-size:12px;f
   </div>
   <p class="note">운영자 화면에 저장한 기준을 처음 값으로 불러와요 · 여기서 바꾼 값은 저장하지 않아요</p></details>
 </form>
-<div class="out">
+<div class="out" id="res" tabindex="-1">
   <div class="now"><b>시각</b><input type="range" id="now" min="0" max="1435" step="5" aria-label="시각"><output id="nowv" for="now"></output></div>
-  <div class="acts"><button type="button" class="btn" id="reset">처음 값으로</button><button type="button" class="btn" id="copy">이 설정 주소 복사</button><button type="button" class="btn" id="dl">5분 표 내려받기 (CSV)</button><button type="button" class="btn" id="pin">이 설정을 A로 두고 비교</button></div>
+  <div class="acts"><button type="button" class="btn" id="reset">초기화</button><button type="button" class="btn" id="copy">링크 복사</button><button type="button" class="btn" id="dl">CSV 다운로드</button><button type="button" class="btn" id="pin">시나리오 비교</button></div>
   <p class="note" id="urlnote" hidden></p>
   <p class="ln" id="vsline" hidden></p>
   <p class="ln" id="cmp" hidden></p>
@@ -110,15 +115,15 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}.ax{font-size:12px;f
   <p class="ln" id="chg" hidden></p>
   <p class="sr" id="live" aria-live="polite"></p>
   <h2>이용자에게 보이는 값</h2>
-  <table><thead id="vhead"><tr><th>화면</th><th>값</th><th>자료</th></tr></thead><tbody id="view"></tbody></table>
+  <table><thead id="vhead"><tr><th>화면</th><th>값</th><th>출처</th></tr></thead><tbody id="view"></tbody></table>
   <h2>주차 대수</h2>
   <svg id="c1" viewBox="0 0 720 240" tabindex="0" role="img" aria-label="주차 대수: 실측, 2시간 앞 예상, 지금부터 예상"></svg>
-  <div class="lg"><span id="lgCar"><i style="width:22px;border-top:2px solid var(--ink)"></i>실측</span><span><i style="width:22px;border-top:2px dashed var(--ink-2)"></i>2시간 앞 예상</span><span><i style="width:22px;border-top:2px dotted var(--ink)"></i>지금부터 예상</span><span><i style="width:22px;border-top:1px dashed var(--bad)"></i>만차 90% (1,980대)</span><span class="lgA" hidden><i style="width:22px;border-top:2px solid var(--ink-3)"></i>A (고정한 설정)</span></div>
+  <div class="lg"><span id="lgCar"><i style="width:22px;border-top:2px solid var(--ink)"></i>실측</span><span><i style="width:22px;border-top:2px dashed var(--ink-2)"></i>2시간 앞 예상</span><span><i style="width:22px;border-top:2px dotted var(--ink)"></i>지금부터 예상</span><span><i style="width:22px;border-top:1px dashed var(--bad)"></i>만차 90% (1,980대)</span><span class="lgA" hidden><i style="width:22px;border-top:2px solid var(--ink-3)"></i>시나리오 A</span><span><i style="width:22px;border-top:1px dashed var(--ink-3)"></i>공연 시작</span></div>
   <p class="tip" id="t1" aria-live="polite"></p>
-  <p class="note" id="agnote" hidden>기관 자료만: 사람 수 그래프와 체크 3항목(입장 몰림·동2문·보도 밀도) 빠짐</p>
+  <p class="note" id="agnote" hidden>기관 데이터 모드: 인원 그래프, 체크 항목 3건(입장 몰림·동2문·보도 밀도) 제외</p>
   <div id="pplbox"><h2>공원 안 사람 수</h2>
   <svg id="c2" viewBox="0 0 720 240" tabindex="0" role="img" aria-label="공원 안 사람 수: 서울시 범위, 올타임 추정, 2시간 앞 예상, 지금부터 예상"></svg>
-  <div class="lg"><span id="lgPpl"><i style="width:12px;height:12px;background:var(--line)"></i>서울시 범위</span><span><i style="width:22px;border-top:2px solid var(--ink)"></i>올타임 추정</span><span><i style="width:22px;border-top:2px dashed var(--ink-2)"></i>2시간 앞 예상</span><span><i style="width:22px;border-top:2px dotted var(--ink)"></i>지금부터 예상</span><span class="lgA" hidden><i style="width:22px;border-top:2px solid var(--ink-3)"></i>A (고정한 설정)</span></div>
+  <div class="lg"><span id="lgPpl"><i style="width:12px;height:12px;background:var(--line)"></i>서울시 범위</span><span><i style="width:22px;border-top:2px solid var(--ink)"></i>올타임 추정</span><span><i style="width:22px;border-top:2px dashed var(--ink-2)"></i>2시간 앞 예상</span><span><i style="width:22px;border-top:2px dotted var(--ink)"></i>지금부터 예상</span><span class="lgA" hidden><i style="width:22px;border-top:2px solid var(--ink-3)"></i>시나리오 A</span><span><i style="width:22px;border-top:1px dashed var(--ink-3)"></i>공연 시작</span></div>
   <p class="tip" id="t2" aria-live="polite"></p></div>
   <h2>알림 · 문제 · 특이사항</h2>
   <div id="alarea"></div>
@@ -163,7 +168,7 @@ const syncOpen=()=>{$('#gFault').open=VK.some(k=>!['carK','carAdd','pplK','pplAd
 function setVals(v,r){VK.forEach(k=>{const x=v&&v[k]!=null?v[k]:OSIM.DEFV[k];if(isChk(k))$('#'+k).checked=x==='1';else $('#'+k).value=x});OSIM.RK.forEach(k=>{$('#r_'+k).value=r&&r[k]!=null?r[k]:''});syncOpen()}
 function applyQ(q){const D=OSIM.dec(q),d=D.day||lastShowDay();st.day=d;$('#day').value=d;st.mode=D.mode||'all';
   const real=d>=firstReal&&d<=TODAY;st.base=D.base?D.base:real?'real':'pattern';if(!real)st.base='pattern';$('#base').querySelector('[data-v=real]').disabled=!real;
-  if(D.shows)st.shows=D.shows;else loadShows(d);drawShows();setVals(D.v,Object.keys(D.r).length?D.r:savedRules());
+  if(D.shows)st.shows=D.shows;else loadShows(d);drawShows();setVals(D.v,Object.keys(D.r).length?D.r:savedRules());if(typeof checkPairs==='function')checkPairs();
   PIN=null;if(D.vs){const A=OSIM.dec(D.vs);if(A.day)PIN={...A,shows:A.shows||OSIM.showsOf(A.day)}}
   $('#now').value=D.now!=null?D.now:d===TODAY?NOWM:1260;seg('#mode','mode');seg('#base','base');LASTQ=null;go()}
 /* 그래프 */
@@ -187,9 +192,9 @@ function hover(svg,tipEl,say){const cur=document.createElementNS(NS,'line');cur.
     e.preventDefault();show(Math.max(0,Math.min(1435,m)))};
   if(document.activeElement===svg&&svg._m!=null)show(svg._m)}
 const near=(arr,m,k='v')=>{let b=null,bd=1e9;for(const p of arr||[]){const d=Math.abs(p.m-m);if(d<bd){bd=d;b=p}}return bd<=10&&b?b[k]:null};
-function draw(r,o,A){const S=r.series,now=r.now,mock=o.base!=='real',MK='모의 값 (2025 같은 종류 날 모양)',SA=A?A.r.series:null;
+function draw(r,o,A){const S=r.series,now=r.now,mock=o.base!=='real',MK='모의 데이터 (2025년 동일 유형일 기준)',SA=A?A.r.series:null;
   $('#lgCar').lastChild.textContent=mock?MK:'실측';$('#lgPpl').lastChild.textContent=mock?MK:'서울시 범위';document.querySelectorAll('.lgA').forEach(x=>{x.hidden=!A});
-  $('#c1').setAttribute('aria-label',`주차 대수: ${mock?'모의 값':'실측'}, 2시간 앞 예상, 지금부터 예상${A?', A (고정한 설정)':''}`);$('#c2').setAttribute('aria-label',`공원 안 사람 수: ${mock?'모의 값':'서울시 범위'}, 올타임 추정, 2시간 앞 예상, 지금부터 예상${A?', A (고정한 설정)':''}`);
+  $('#c1').setAttribute('aria-label',`주차 대수: ${mock?'모의 데이터':'실측'}, 2시간 앞 예상, 지금부터 예상${A?', 시나리오 A':''}`);$('#c2').setAttribute('aria-label',`공원 안 사람 수: ${mock?'모의 데이터':'서울시 범위'}, 올타임 추정, 2시간 앞 예상, 지금부터 예상${A?', 시나리오 A':''}`);
   {const top=Math.max(2600,...S.car.map(p=>p.v),...S.carFut.map(p=>p.v),...(SA?SA.car.map(p=>p.v).concat(SA.carFut.map(p=>p.v)):[])),ym=Math.ceil(top/1000)*1000,{El,y}=chart($('#c1'),240,ym,num);
    El('line',{x1:X0,x2:X1,y1:y(O.OPS.full),y2:y(O.OPS.full),stroke:'#B91C1C','stroke-dasharray':'3 4'});
    o.shows.forEach(x=>El('line',{x1:xs(x.s),x2:xs(x.s),y1:8,y2:216,stroke:'#A1A1AA','stroke-dasharray':'2 4'}));
@@ -198,7 +203,7 @@ function draw(r,o,A){const S=r.series,now=r.now,mock=o.base!=='real',MK='모의 
    El('path',{d:gapPath(S.car,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-linejoin':'round'});
    El('path',{d:path(S.carFut,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-dasharray':'1 4','stroke-linecap':'round'});
    El('line',{x1:xs(now),x2:xs(now),y1:8,y2:216,stroke:'#0A0A0A'});
-   hover($('#c1'),$('#t1'),m=>{const a=m<=now?near(S.car,m):null,p=near(S.carPast,m),f=m>now?near(S.carFut,m):null,aa=SA?(m<=now?near(SA.car,m):near(SA.carFut,m)):null;return `<b>${hm(m)}</b> · ${mock?'모의 값':'실측'} ${a!=null?num(a)+'대':'-'} · 2시간 앞 예상 ${p!=null?num(p)+'대':'-'}`+(f!=null?` · 지금부터 예상 ${num(f)}대`:'')+(SA?` · A ${aa!=null?num(Math.round(aa))+'대':'-'}`:'')})}
+   hover($('#c1'),$('#t1'),m=>{const a=m<=now?near(S.car,m):null,p=near(S.carPast,m),f=m>now?near(S.carFut,m):null,aa=SA?(m<=now?near(SA.car,m):near(SA.carFut,m)):null;return `<b>${hm(m)}</b> · ${mock?'모의':'실측'} ${a!=null?num(a)+'대':'-'} · 2시간 앞 예상 ${p!=null?num(p)+'대':'-'}`+(f!=null?` · 지금부터 예상 ${num(f)}대`:'')+(SA?` · A ${aa!=null?num(Math.round(aa))+'대':'-'}`:'')})}
   $('#pplbox').hidden=o.mode==='agency';$('#agnote').hidden=o.mode!=='agency';if(o.mode==='agency')return;
   {const SP=SA&&A.o.mode!=='agency'?SA:null,top=Math.max(8000,...S.ppl.map(p=>p.hi),...S.pFut.map(p=>p.v),...(SP?SP.pe.map(p=>p.v).concat(SP.pFut.map(p=>p.v)):[])),ym=Math.ceil(top/4000)*4000,{El,y}=chart($('#c2'),240,ym,num);
    S.ppl.forEach(p=>El('rect',{x:xs(p.m),y:y(p.hi),width:Math.max(1,xs(5)-xs(0)),height:Math.max(1,y(p.lo)-y(p.hi)),fill:'#E5E5E5'}));
@@ -208,16 +213,19 @@ function draw(r,o,A){const S=r.series,now=r.now,mock=o.base!=='real',MK='모의 
    El('path',{d:path(S.pe,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-linejoin':'round'});
    El('path',{d:path(S.pFut,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-dasharray':'1 4','stroke-linecap':'round'});
    El('line',{x1:xs(now),x2:xs(now),y1:8,y2:216,stroke:'#0A0A0A'});
-   hover($('#c2'),$('#t2'),m=>{const b=m<=now?S.ppl.find(p=>p.m===m):null,e=m<=now?near(S.pe,m):null,p=near(S.pPast,m),f=m>now?near(S.pFut,m):null,aa=SP?(m<=now?near(SP.pe,m):near(SP.pFut,m)):null;return `<b>${hm(m)}</b> · ${mock?'모의 값':'서울시'} ${b?num(b.lo)+'~'+num(b.hi)+'명':'-'} · 추정 ${e!=null?num(Math.round(e/100)*100)+'명':'-'} · 2시간 앞 예상 ${p!=null?num(Math.round(p/100)*100)+'명':'-'}`+(f!=null?` · 지금부터 예상 ${num(Math.round(f/100)*100)}명`:'')+(SP?` · A ${aa!=null?num(Math.round(aa/100)*100)+'명':'-'}`:'')})}}
+   hover($('#c2'),$('#t2'),m=>{const b=m<=now?S.ppl.find(p=>p.m===m):null,e=m<=now?near(S.pe,m):null,p=near(S.pPast,m),f=m>now?near(S.pFut,m):null,aa=SP?(m<=now?near(SP.pe,m):near(SP.pFut,m)):null;return `<b>${hm(m)}</b> · ${mock?'모의':'서울시'} ${b?num(b.lo)+'~'+num(b.hi)+'명':'-'} · 추정 ${e!=null?num(Math.round(e/100)*100)+'명':'-'} · 2시간 앞 예상 ${p!=null?num(Math.round(p/100)*100)+'명':'-'}`+(f!=null?` · 지금부터 예상 ${num(Math.round(f/100)*100)}명`:'')+(SP?` · A ${aa!=null?num(Math.round(aa/100)*100)+'명':'-'}`:'')})}}
 /* 목록 그리기 */
-const alSum=(r,o)=>{const nA=r.alerts.filter(a=>a.lv==='hot').length,nW=r.alerts.filter(a=>a.lv==='warn').length;return `${hm(0)}~${hm(r.now)} · 급함 ${nA} · 주의 ${nW} · 전체 ${r.alerts.length}`+(o.base==='real'?` · 2시간 앞 예상 오차: 주차 ${r.score.car.mae==null?'-':num(r.score.car.mae)+'대'}`+(o.mode==='all'?` · 인원 ${r.score.ppl.mae==null?'-':num(r.score.ppl.mae)+'명'}`:''):'')};
-const alList=list=>`<ol class="tl">${list.map(a=>`<li class="${a.lv}"><time>${a.from}${a.to!==a.from?'~'+a.to:''}</time><div>${a.kind&&a.kind!=='알림'?`<b>${a.kind}</b> `:''}${a.text}</div></li>`).join('')||'<li><time></time><div>알림 0</div></li>'}</ol>`;
+/* 요약 줄: 단계별 건수, 저장 기록이면 예측 오차(2시간 전까지 값으로 낸 예측과 실측의 평균 절대 오차, 검증 #17과 같은 식) */
+const alSum=(r,o)=>{const nA=r.alerts.filter(a=>a.lv==='hot').length,nW=r.alerts.filter(a=>a.lv==='warn').length,C=r.score.car,Q=r.score.ppl,all=o.mode==='all',sameN=!all||C.n===Q.n;
+  return `${hm(0)}~${hm(r.now)} · 긴급 ${nA} · 주의 ${nW} · 전체 ${r.alerts.length}`+(o.base==='real'?` · 예측 오차(MAE, 2시간 전 기준${sameN?`, n=${C.n}`:''}): 주차 ${C.mae==null?'-':num(C.mae)+'대'}${sameN?'':` (n=${C.n})`}`+(all?` · 인원 ${Q.mae==null?'-':num(Q.mae)+'명'}${sameN?'':` (n=${Q.n})`}`:'')+' · <a href="/hub#verify/v17" target="_top">검증 #17</a>':'')};
+const LVN={hot:'긴급',warn:'주의'};
+const alList=list=>`<p class="th">발생~종료 시각</p><ol class="tl">${list.map(a=>{const head=[LVN[a.lv],a.kind&&a.kind!=='알림'?a.kind:''].filter(Boolean).join(' · ');return `<li class="${a.lv}"><time>${a.from}${a.to!==a.from?'~'+a.to:''}</time><div>${head?`<b>${head}</b> · `:''}${a.text}</div></li>`}).join('')||'<li><time></time><div>알림 0</div></li>'}</ol>`;
 const ckList=list=>`<ol class="tl">${list.map(c=>`<li class="${c.lv}"><time>${c.time}</time><div><b>${c.where}</b> · ${c.what}<span>${c.why}</span></div></li>`).join('')||'<li><time></time><div>공연 없음</div></li>'}</ol>`;
 const col=(h,body)=>`<div><h3>${h}</h3>${body}</div>`;
 const MODE={agency:'한국체육산업개발 자료만',all:'기관 + 서울시·서울교통공사'},BASE={pattern:'2025 같은 종류 날 모양',real:'그날 저장 기록'};
 const descr=(o,ch)=>`${+o.day.slice(5,7)}/${+o.day.slice(8)} · ${MODE[o.mode]} · ${BASE[o.base]}`+(ch.length?' · '+ch.join(' · '):'');
 let LT=null;const say=t=>{clearTimeout(LT);LT=setTimeout(()=>{$('#live').textContent=t},800)};
-async function go(){const my=++busy,S=curS();$('#nowv').textContent=hm(S.now);$('#now').setAttribute('aria-valuetext',hm(S.now));$('#pin').textContent=PIN?'비교 끝내기':'이 설정을 A로 두고 비교';
+async function go(){const my=++busy,S=curS();$('#nowv').textContent=hm(S.now);$('#now').setAttribute('aria-valuetext',hm(S.now));$('#pin').textContent=PIN?'비교 종료':'시나리오 비교';
   const dB=await dataOf(S);if(my!==busy)return;
   const o=OSIM.optsFrom(dB.ok?S:{...S,base:'pattern'},dB);
   if(S.base==='real'&&!dB.ok)$('#basenote').textContent='그날 저장 기록을 받지 못했어요 → 2025 같은 종류 날 모양으로 돌려요';
@@ -227,29 +235,29 @@ async function go(){const my=++busy,S=curS();$('#nowv').textContent=hm(S.now);$(
   const r=OSIM.simulate(o),ch=OSIM.changes(o),r0=ch.length?OSIM.simulate(OSIM.plain(o)):r,ck=OSIM.siteCheck(o,r0),rc=dB.rec?OSIM.recCompare(o,dB.rec,S.now):null;LAST=r;
   /* 머리 줄 */
   $('#vsline').hidden=!A;
-  $('#chg').hidden=!ch.length;$('#chg').innerHTML=ch.length?`<b>바꾼 값 ${ch.length}개:</b> ${ch.join(' · ')}`:'';
-  $('#cmp').hidden=!ck;$('#cmp').innerHTML=ck?`<b>이 시각 사이트 계산과 대조:</b> ${ck.same?'같음':'다름 · '+ck.diff.join(' · ')}`+(ch.length?' (바꾸기 전 값)':''):'';
+  $('#chg').hidden=!ch.length;$('#chg').innerHTML=ch.length?`<b>변경 항목 ${ch.length}건:</b> ${ch.join(' · ')}`:'';
+  $('#cmp').hidden=!ck;$('#cmp').innerHTML=ck?`<b>사이트 계산 대조:</b> ${ck.same?'일치':'불일치 · '+ck.diff.join(' · ')}`+(ch.length?' (변경 전 기준)':''):'';
   const recShow=o.base==='real';$('#recln').hidden=!recShow;
-  $('#recln').innerHTML=!recShow?'':!rc?'<b>그때 기록된 알림:</b> 없음 (2026-11-30 02:20부터 저장)':rc.from>S.now?`<b>그때 기록된 알림:</b> 이 시각엔 없음 (${hm(rc.from)}부터 저장)`:`<b>그때 기록된 알림과 대조 (${hm(rc.from)}~${hm(S.now)}, 5분 칸 ${rc.n}개):</b> ${rc.all?'같음':`다름 · 다른 칸 ${rc.diff.length}개 (${rc.diff.slice(0,3).map(hm).join(', ')}${rc.diff.length>3?' …':''})`}`+(rc.miss.length?` · 기록 빠진 칸 ${rc.miss.length}개`:'')+(ch.length?' (바꾸기 전 값)':'');
+  $('#recln').innerHTML=!recShow?'':!rc?'<b>실제 기록:</b> 없음 (2026.11.30 02:20부터 수집)':rc.from>S.now?`<b>실제 기록:</b> 없음 (${hm(rc.from)}부터 수집)`:`<b>실제 기록 대조 (${hm(rc.from)}~${hm(S.now)}, ${rc.n}건):</b> `+[rc.all?'일치':rc.diff.length?`불일치 ${rc.diff.length}건 (${rc.diff.slice(0,3).map(hm).join(', ')}${rc.diff.length>3?' …':''})`:'',rc.miss.length?`기록 누락 ${rc.miss.length}건`:''].filter(Boolean).join(' · ')+(ch.length?' (변경 전 기준)':'');
   /* 이용자에게 보이는 값 */
   if(A){const mA=new Map(A.r.view.map(v=>[v[0],v[1]])),mB=new Map(r.view.map(v=>[v[0],v])),keys=[...new Set(r.view.map(v=>v[0]).concat(A.r.view.map(v=>v[0])))];let nd=0;
-    $('#vhead').innerHTML='<tr><th>화면</th><th>A</th><th>B</th><th>자료 (B)</th></tr>';
+    $('#vhead').innerHTML='<tr><th>화면</th><th>시나리오 A</th><th>시나리오 B</th><th>출처</th></tr>';
     $('#view').innerHTML=keys.map(k=>{const b=mB.get(k),a=mA.get(k),df=(a||'')!==(b?b[1]:'');if(df)nd++;return `<tr><td>${k}</td><td>${a==null?'-':a}</td><td class="${b&&b[3]||''}${df?' df':''}">${b?b[1]:'-'}</td><td class="src">${b?b[2]:''}</td></tr>`}).join('');
-    $('#vsline').innerHTML=`<b>A (고정):</b> ${descr(A.o,A.ch)}<br><b>B (지금):</b> ${descr(o,ch)} · 다른 값 ${nd}줄`}
-  else{$('#vhead').innerHTML='<tr><th>화면</th><th>값</th><th>자료</th></tr>';$('#view').innerHTML=(ch.length?OSIM.diffView(r0.view,r.view):r.view).map(([k,v,src,c])=>`<tr><td>${k}</td><td class="${c||''}">${v}</td><td class="src">${src}</td></tr>`).join('')}
+    $('#vsline').innerHTML=`<b>시나리오 A (기준):</b> ${descr(A.o,A.ch)}<br><b>시나리오 B (현재):</b> ${descr(o,ch)} · 차이 ${nd}건`}
+  else{$('#vhead').innerHTML='<tr><th>화면</th><th>값</th><th>출처</th></tr>';$('#view').innerHTML=(ch.length?OSIM.diffView(r0.view,r.view):r.view).map(([k,v,src,c])=>`<tr><td>${k}</td><td class="${c||''}">${v}</td><td class="src">${src}</td></tr>`).join('')}
   /* 알림 · 체크 목록 */
-  if(A)$('#alarea').innerHTML=`<div class="two">${col('A (고정한 설정)',`<p class="sub">${alSum(A.r,A.o)}</p>${alList(A.r.alerts)}`)}${col('B (지금 설정)',`<p class="sub">${alSum(r,o)}</p>${alList(r.alerts)}`)}</div>`;
-  else if(rc&&rc.from<=S.now)$('#alarea').innerHTML=`<div class="two">${col('이 시뮬레이션',`<p class="sub">${alSum(r,o)}</p>${alList(r.alerts)}`)}${col('그때 기록 (5분마다 저장한 운영판 알림)',`<p class="sub">${hm(rc.from)}~${hm(S.now)} · 전체 ${rc.rec.length}</p>${alList(rc.rec)}`)}</div>`;
+  if(A)$('#alarea').innerHTML=`<div class="two">${col('시나리오 A',`<p class="sub">${alSum(A.r,A.o)}</p>${alList(A.r.alerts)}`)}${col('시나리오 B',`<p class="sub">${alSum(r,o)}</p>${alList(r.alerts)}`)}</div>`;
+  else if(rc&&rc.from<=S.now)$('#alarea').innerHTML=`<div class="two">${col('시뮬레이션 결과',`<p class="sub">${alSum(r,o)}</p>${alList(r.alerts)}`)}${col('실제 기록 (5분 단위)',`<p class="sub">${hm(rc.from)}~${hm(S.now)} · 전체 ${rc.rec.length}</p>${alList(rc.rec)}`)}</div>`;
   else $('#alarea').innerHTML=`<p class="sub" style="margin-bottom:8px">${alSum(r,o)}</p>${alList(r.alerts)}`;
-  $('#ckarea').innerHTML=A?`<div class="two">${col('A (고정한 설정)',ckList(A.r.check))}${col('B (지금 설정)',ckList(r.check))}</div>`:ckList(r.check);
-  $('#srcline').textContent='출처: 한국체육산업개발(주) 실시간 주차현황 · 2025 입출차 · 공연 일정'+(o.mode==='all'?' · 서울특별시 공공데이터(실시간 도시데이터 · 서울 생활인구) · 서울교통공사(역별 승하차)':'')+' · 계산 model.js · ops_model.js · sim_engine.js'+(rc?' · 그때 기록 forecast_log(/api/score?view=alerts)':'');
+  $('#ckarea').innerHTML=A?`<div class="two">${col('시나리오 A',ckList(A.r.check))}${col('시나리오 B',ckList(r.check))}</div>`:ckList(r.check);
+  $('#srcline').textContent='출처: 한국체육산업개발(주) 실시간 주차현황 · 2025 입출차 · 공연 일정'+(o.mode==='all'?' · 서울특별시 공공데이터(실시간 도시데이터 · 서울 생활인구) · 서울교통공사(역별 승하차)':'')+' · 계산 model.js · ops_model.js · sim_engine.js'+(rc?' · 실제 기록 forecast_log(/api/score?view=alerts)':'');
   draw(r,o,A);putQ();
-  say(`${hm(S.now)} · ${alSum(r,o)}`+(ck?` · ${$('#cmp').textContent}`:''))}
+  say(`${hm(S.now)} · ${alSum(r,o).replace(/<[^>]+>/g,'')}`+(ck?` · ${$('#cmp').textContent}`:''))}
 let T=null;const later=()=>{clearTimeout(T);T=setTimeout(go,120)};
-$('#reset').onclick=()=>{loadShows(st.day);drawShows();setVals({},savedRules());go()};
+$('#reset').onclick=()=>{loadShows(st.day);drawShows();setVals({},savedRules());checkPairs();go()};
 $('#pin').onclick=()=>{if(PIN)PIN=null;else{const S=curS();PIN={...S,shows:S.shows.map(x=>({...x})),vs:undefined}}go()};
 $('#copy').onclick=e=>{const b=e.currentTarget,u=host.location.href;$('#urlnote').hidden=true;
-  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{b.textContent='복사했어요';setTimeout(()=>{b.textContent='이 설정 주소 복사'},2000)},()=>{$('#urlnote').textContent=u;$('#urlnote').hidden=false})};
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{b.textContent='복사됨';setTimeout(()=>{b.textContent='링크 복사'},2000)},()=>{$('#urlnote').textContent=u;$('#urlnote').hidden=false})};
 $('#dl').onclick=()=>{if(!LAST)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+OSIM.csv(LAST)],{type:'text/csv;charset=utf-8'}));a.download=`올타임_시뮬레이션_${st.day}_${hm(LAST.now).replace(':','')}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 try{host.addEventListener('hashchange',()=>{const q=getQ();if(q&&q!==LASTQ)applyQ(q)})}catch(e){}
 function setDay(d){st.day=d;$('#day').value=d;loadShows(d);drawShows();const real=d>=firstReal&&d<=TODAY;if(!real&&st.base==='real')st.base='pattern';$('#base').querySelector('[data-v=real]').disabled=!real;seg('#base','base');$('#now').value=d===TODAY?NOWM:1260;go()}
@@ -261,5 +269,13 @@ $('#shows').addEventListener('input',e=>{const t=e.target,i=t.dataset.i;if(i==nu
 $('#shows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){st.shows.splice(+b.dataset.del,1);drawShows();go()}});
 $('#f').addEventListener('input',e=>{if(!e.target.closest('#shows')&&e.target.id!=='day')later()});
 $('#now').addEventListener('input',later);
-applyQ(getQ());
+/* 시작·종료 칸: 종료가 시작보다 빠르면 칸 바로 아래에 알림(그 값은 계산에 안 씀) */
+function checkPairs(){[['pg0','pg1'],['cg0','cg1'],['st0','st1']].forEach(([a,b])=>{const x=toM($('#'+a).value),y=toM($('#'+b).value),row=$('#'+a).closest('.row');let n=row.nextElementSibling;const bad=x!=null&&y!=null&&y<x;
+  if(bad&&!(n&&n.classList.contains('err'))){n=document.createElement('p');n.className='err';n.setAttribute('role','alert');n.textContent='종료 시각이 시작 시각보다 빠름';row.after(n)}else if(!bad&&n&&n.classList.contains('err'))n.remove()});
+  document.querySelectorAll('#shows .show').forEach((el,i)=>{const x=st.shows[i];if(!x)return;const row=el.querySelector('[data-f=s]').closest('.row');let n=row.nextElementSibling;const bad=x.e<=x.s;
+  if(bad&&!(n&&n.classList.contains('err'))){n=document.createElement('p');n.className='err';n.setAttribute('role','alert');n.textContent='종료 시각이 시작 시각보다 빠름';row.after(n)}else if(!bad&&n&&n.classList.contains('err'))n.remove()})}
+$('#f').addEventListener('input',checkPairs);
+$('#skip').onclick=e=>{e.preventDefault();$('#res').focus()};
+$('#realrange').textContent=`실측 데이터: ${firstReal.replace(/-/g,'.')} ~ 오늘`;
+applyQ(getQ());checkPairs();
 </script></body></html>

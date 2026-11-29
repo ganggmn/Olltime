@@ -29,7 +29,7 @@ function build(o){const day=o.day,A=o.adj||{},F=o.faults||{},carK=A.carK==null?1
     if(inR(F.stale,m)){if(staleV==null)staleV=car;car=staleV}else staleV=null;
     const cg=inR(F.carGap,m),pg=inR(F.pplGap,m);
     if(cg)car=null;if(pg){lo=null;hi=null;lvl='';pt=null}
-    if((cg||pg)&&F.reason)log.push({m,city:pg?'넣은 사건':'ok',parking:cg?'넣은 사건':'ok'});
+    if((cg||pg)&&F.reason)log.push({m,city:pg?'가상 장애':'ok',parking:cg?'가상 장애':'ok'});
     list.push([m,car==null?null:car,lo==null?null:lo,hi==null?null:hi,lvl,pt])}
   /* 저장 기록이면 그날 실제 수집 기록(값을 못 받은 이유)도 함께 써서 운영판 '오류'와 같게 */
   if(real&&Array.isArray(o.reallog)){const own=new Set(log.map(l=>l.m));o.reallog.forEach(l=>{if(l&&Number.isFinite(l.m)&&!own.has(l.m))log.push({m:l.m,city:l.city,parking:l.parking})});log.sort((a,b)=>a.m-b.m)}
@@ -50,12 +50,12 @@ function view(S,o,now){const agency=o.mode==='agency',isReal=o.base==='real'&&Ar
   const fb=O.fbStage({sum:lastCar&&now-lastCar.m<=15?lastCar.v:null,m:now,shows:fbShows(o.shows)}),pe=S.R.pe[S.R.pe.length-1];
   const car2=at(S.R.carFut,now+120),ppl2=at(S.R.pFut,now+120),out=[];
   /* 첫 화면과 같은 글: 서울시 단계 이름은 첫 화면처럼 바꿔 씀(붐빔→혼잡), 공연 시간대 줄은 첫 화면처럼 대체 모드일 때만 */
-  out.push(['첫 화면 · 공원 혼잡',cityOk?`지금 ${NLV(lastRow[4])||(isReal?'단계 기록 없음':'단계 없음(모의 값)')} · ${num(lastRow[2])}~${num(lastRow[3])}명 (${lastRow[5]!=null?`서울시 ${hm((lastRow[5]+1440)%1440)} 측정`:isReal?`${hm(lastRow[0])} 저장`:`${hm(lastRow[0])} 모의 값`})`:'대체 모드: 서울시 인구 값 없음 → 주차·공연 시간대로 안내',!cityOk?(isReal?'한국체육산업개발 실시간 주차현황 · 공연 일정':'2025 입출차 모양 (모의) · 공연 일정'):isReal?'서울특별시 공공데이터':'2025 생활인구 모양 (모의)',cityOk?'':'warn']);
-  out.push(['첫 화면 · 주차',fb.car?`${fb.car.lvl} · ${num(fb.car.sum)} / ${num(fb.car.cap)}대`:'주차 값 없음',isReal?'한국체육산업개발 실시간 주차현황':'2025 입출차 모양 (모의)',!fb.car?'bad':fb.car.lvl==='만차'?'bad':fb.car.lvl==='약간 혼잡'?'warn':'']);
+  out.push(['첫 화면 · 공원 혼잡',cityOk?`지금 ${NLV(lastRow[4])||(isReal?'단계 기록 없음':'단계 미제공 (모의 데이터)')} · ${num(lastRow[2])}~${num(lastRow[3])}명 (${lastRow[5]!=null?`서울시 ${hm((lastRow[5]+1440)%1440)} 측정`:isReal?`${hm(lastRow[0])} 저장`:`${hm(lastRow[0])} 모의`})`:'대체 모드: 서울시 인구 값 없음 → 주차·공연 시간대로 안내',!cityOk?(isReal?'한국체육산업개발 실시간 주차현황 · 공연 일정':'모의 (2025 입출차 기준) · 공연 일정'):isReal?'서울특별시 공공데이터':'모의 (2025 생활인구 기준)',cityOk?'':'warn']);
+  out.push(['첫 화면 · 주차',fb.car?`${fb.car.lvl} · ${num(fb.car.sum)} / ${num(fb.car.cap)}대`:'주차 값 없음',(isReal?'한국체육산업개발 실시간 주차현황':'모의 (2025 입출차 기준)')+(fb.car&&fb.car.sum>fb.car.cap?' · 장기 주차 약 1,000대 포함':''),!fb.car?'bad':fb.car.lvl==='만차'?'bad':fb.car.lvl==='약간 혼잡'?'warn':'']);
   if(!cityOk)out.push(['첫 화면 · 공연 시간대',fb.show?`${fb.show.venue} ${fb.show.phase} · ~${fb.show.to}`:'큰 공연장 공연 시간대 아님','한국체육산업개발 공연 일정 · 2025 입출차','']);
-  if(!agency)out.push(['추이 · 올타임 추정 인원',cityOk&&pe?`${num(Math.round(pe.v/100)*100)}명 (서울시 범위 안)`:'없음',isReal?'서울특별시 공공데이터(생활인구 모양)':'2025 생활인구 모양 (모의)','']);
-  if(!agency)out.push(['추이 · 2시간 뒤 인원(예상)',ppl2!=null?`${num(Math.round(ppl2/100)*100)}명`+(S.R.carry?' · 전날 보정':''):'없음',isReal?'서울특별시 공공데이터(생활인구)':'2025 생활인구 모양 (모의)','']);
-  out.push(['추이 · 2시간 뒤 주차(예상)',car2!=null?`${num(car2)}대`:'없음',isReal?'한국체육산업개발 2025 입출차 · 실시간 주차':'2025 입출차 모양 (모의)','']);
+  if(!agency)out.push(['추이 · 올타임 추정 인원',cityOk&&pe?`${num(Math.round(pe.v/100)*100)}명 (서울시 범위 안)`:'없음',isReal?'서울특별시 공공데이터(생활인구 모양)':'모의 (2025 생활인구 기준)','']);
+  if(!agency)out.push(['추이 · 2시간 뒤 인원(예상)',ppl2!=null?`${num(Math.round(ppl2/100)*100)}명`+(S.R.carry?' · 전날 보정':''):'없음',isReal?'서울특별시 공공데이터(생활인구)':'모의 (2025 생활인구 기준)','']);
+  out.push(['추이 · 2시간 뒤 주차(예상)',car2!=null?`${num(car2)}대`:'없음',isReal?'한국체육산업개발 2025 입출차 · 실시간 주차':'모의 (2025 입출차 기준)','']);
   (o.shows||[]).forEach(x=>out.push([`방문 계획 · ${x.nm?x.nm+' ':''}${x.v}`,`시작 ${hm(x.s)} · 끝 ${hm(x.e)} · 퇴장 시작 예상 ${hm(x.e+P.LAG)}`,'한국체육산업개발 공연 일정 · 2025 입출차','']));
   return out}
 /* ④ 하루 알림(그 시각까지 5분마다 운영판이 냈을 알림 + 알림판 경고·오류·미확인 + 출차 혼잡 시작) */
@@ -79,7 +79,7 @@ function checklist(list,log,o,now,S){const out=[],shows=o.shows||[],agency=o.mod
   const pts=S.L.filter(r=>r[1]!=null).map(r=>({m:r[0],v:r[1],f:0})).concat((S.R.carFut||[]).slice(1).map(p=>({m:p.m,v:Math.round(p.v),f:1}))),fr=pts.filter(p=>p.v>=O.OPS.full);
   if(fr.length){const mx=fr.reduce((a,p)=>p.v>a.v?p:a);out.push({t:fr[0].m,to:fr[fr.length-1].m,where:'공원 주차장(북2·동2·남2문)',what:'만차 안내 · 근처 공영주차장 안내',why:`2,200 × 90% = ${num(O.OPS.full)}대 넘음 · 최대 ${hm(mx.m)} ${num(mx.v)}대${mx.f?' (예상)':''}`,lv:'hot'})}
   const vs=[...new Set(shows.map(x=>x.v))];if(vs.length>1)out.push({t:Math.min(...shows.map(x=>x.s)),to:null,where:'공원 전체',what:`같은 날 공연 ${vs.length}곳 · 동선 겹침 확인`,why:shows.map(x=>`${x.v} ${hm(x.s)}~${hm(x.e)}`).join(' · '),lv:'warn'});
-  if(o.elev)out.push({t:Math.min(...shows.map(x=>x.s))-180,to:null,where:'올림픽공원역 3번 출구 엘리베이터',what:'보수 중 → 교통약자 몽촌토성역(8호선 4번 출구) 안내',why:'방문 계획 교통약자 모드와 같은 규칙',lv:'warn'});
+  if(o.elev)out.push({t:Math.min(...shows.map(x=>x.s))-180,to:null,where:'올림픽공원역 3번 출구 엘리베이터',what:'보수 중 → 교통약자 몽촌토성역(8호선 4번 출구) 안내',why:'첫 공연 3시간 전부터 적용 · 방문 계획 교통약자 모드와 같은 규칙',lv:'warn'});
   const F=o.faults||{};if(!agency&&F.pplGap&&F.pplGap[0]!=null)out.push({t:F.pplGap[0],to:F.pplGap[1],where:'첫 화면',what:'서울시 값 끊김 → 대체 모드 안내 확인',why:'주차·공연 시간대만 안내, 사람 수는 안 냄',lv:'warn'});
   if(F.carGap&&F.carGap[0]!=null)out.push({t:F.carGap[0],to:F.carGap[1],where:'주차장 입구',what:'주차 값 끊김 → 현장 만차 판단',why:'실시간 주차현황 값 없음',lv:'hot'});
   return out.sort((a,b)=>a.t-b.t).map(x=>({...x,time:hm(x.t)+(x.to!=null&&x.to!==x.t?'~'+(x.to>=1440?'24:00':hm(x.to)):'')}))}
@@ -101,10 +101,10 @@ function changes(o){const A=o.adj||{},F=o.faults||{},all=o.mode!=='agency',out=[
   if(all&&A.pplK!=null&&A.pplK!==1)out.push(`인원 ×${k(A.pplK)}%`);if(all&&+A.pplAdd)out.push(`인원 ${sgn(+A.pplAdd,'명')}`);
   if(all&&o.base!=='real'&&o.dawn!=null&&+o.dawn!==4000)out.push(`새벽 인원 ${num(+o.dawn)}명`);
   if(all&&F.pplGap)out.push(`서울시 끊김 ${hm(F.pplGap[0])}~${hm(F.pplGap[1])}`);if(F.carGap)out.push(`주차 끊김 ${hm(F.carGap[0])}~${hm(F.carGap[1])}`);
-  if(((all&&F.pplGap)||F.carGap)&&!F.reason)out.push('끊긴 이유 안 남김');
+  if(((all&&F.pplGap)||F.carGap)&&!F.reason)out.push('끊김 사유 미기록');
   if(all&&F.jump)out.push(`인원 급변 ${hm(F.jump.m)} ${sgn(+F.jump.d,'명')}`);if(F.stale)out.push(`주차 값 멈춤 ${hm(F.stale[0])}~${hm(F.stale[1])}`);
-  if(+F.late)out.push(`공연 끝 ${+F.late}분 늦어짐`);if(o.elev)out.push('엘리베이터 보수');
-  if(showKey(o.shows)!==showKey(showsOf(o.day)))out.push('공연 일정 바꿈');
+  if(+F.late)out.push(`공연 종료 ${+F.late}분 지연`);if(o.elev)out.push('엘리베이터 보수');
+  if(showKey(o.shows)!==showKey(showsOf(o.day)))out.push('공연 일정 변경');
   return out}
 /* 아무것도 안 바꾼 그날(그날 일정, 값·사건 없음). 알림 기준은 그대로 */
 const plain=o=>({...o,shows:showsOf(o.day),adj:{carK:1,carAdd:0,pplK:1,pplAdd:0},dawn:4000,faults:{},elev:false});
