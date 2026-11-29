@@ -63,6 +63,9 @@ tr.off td{color:var(--ink-2)}
 .em.r .box{height:460px}
 .em.r .pane{height:460px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;-webkit-mask-image:linear-gradient(#000 calc(100% - 48px),transparent);mask-image:linear-gradient(#000 calc(100% - 48px),transparent)}
 .em.r .pane.end{-webkit-mask-image:none;mask-image:none}
+.em.r{--dh:600px}.em.r .pane{height:calc(476px + var(--dh))}
+.em.r .det{height:var(--dh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;-webkit-mask-image:linear-gradient(#000 calc(100% - 48px),transparent);mask-image:linear-gradient(#000 calc(100% - 48px),transparent)}
+.em.r .det.end{-webkit-mask-image:none;mask-image:none}
 @media(max-width:1180px){.em .grid2,.em.r .grid2{grid-template-columns:1fr}.em .box,.em.r .box{height:60vh}.em.r .grid2>div:first-child{padding-left:0;border-left:0;margin-top:16px}.em.r .pane{padding-right:0}}
 .ctl{left:12px;top:12px;border-radius:8px;overflow:hidden}
 .ctl button{width:40px;height:40px;display:grid;place-items:center;font:inherit}
@@ -221,7 +224,7 @@ function detail(i){const r=D.lots[i],dn=DAYS[DAY];
   ['장애인 구역',r.di||'정보 없음'],['결제 방법',r.pay||'정보 없음'],['높이·기계식','정보 없음'],['예약','정보 없음'],
   ['면 수',`${r.cap}면 · ${r.t}`]];
  const kw=KW[r.code],IC='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
- $('det').innerHTML=`<h2>${r.ok?(i+1)+'. ':''}${r.n}</h2>${r.why.length?`<p>조건부: ${r.why.join(', ')}</p>`:''}<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><div class="pacts"><a class="btn" href="${(kw&&kw.link)||r.kl}" target="_blank" rel="noopener">카카오맵 길찾기${IC}<span class="sr">, 새 창</span></a></div>`}
+ $('det').innerHTML=`<h2>${r.ok?(i+1)+'. ':''}${r.n}</h2>${r.why.length?`<p>조건부: ${r.why.join(', ')}</p>`:''}<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><div class="pacts"><a class="btn" href="${(kw&&kw.link)||r.kl}" target="_blank" rel="noopener">카카오맵 길찾기${IC}<span class="sr">, 새 창</span></a></div>`;{const d=$('det');d.scrollTop=0;d.classList.toggle('end',d.scrollHeight-d.clientHeight<4)}}
 function hl(i){const kw=i>=0?KW[D.lots[i].code]:null,kp=kw&&kw.ok&&kw.path&&kw.path.length>1;
  rts.forEach((q,k)=>{if(!q)return;const on=k===i&&!kp;q.p.setAttribute('stroke',on?'#0A0A0A':'#71717A');q.p.setAttribute('opacity',on?1:(i>=0?.18:.35));q.a['stroke-width']=on?3:2;if(on)DOTS.add(q.p);else{DOTS.delete(q.p);q.p.removeAttribute('stroke-dasharray')}if(on)RG.appendChild(q.p)});
  if(kp){KL.setAttribute('d','M'+kw.path.map(([lo,la])=>LL(lo,la).map(f).join(' ')).join(' L'));KL.setAttribute('display','');G.parentNode.insertBefore(KL,G)}else KL.setAttribute('display','none');
@@ -253,6 +256,8 @@ box.addEventListener('pointerdown',e=>{if(e.target.closest('.ctl')||e.target.clo
 box.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),s=Math.max(V[2]/r.width,V[3]/r.height);V[0]=drag[2]-(e.clientX-drag[0])*s;V[1]=drag[3]-(e.clientY-drag[1])*s;setV()});
 box.addEventListener('pointerup',()=>{drag=null});
 setV();draw();batch(shown());
+/* 끼울 때는 정보 칸 높이를 처음부터 잡아 두고, 걸어서 가장 빠른 곳을 골라 둬요 */
+if(EM){$('det').addEventListener('scroll',e=>{const d=e.currentTarget;d.classList.toggle('end',d.scrollHeight-d.scrollTop-d.clientHeight<4)},{passive:true});const f=shown()[0];if(f)hl(D.lots.indexOf(f))}
 /* 실시간 빈자리: 처음에 한 번, 열어 둔 동안 5분마다(화면이 보일 때만). 서울시가 실시간을 주는 곳의 값만 바꿔요 */
 const loadRt=()=>fetch('/api/nearrt',{cache:'no-store'}).then(x=>x.json()).then(j=>{if(!j||!j.ok)throw 0;D.lots.forEach(r=>{const v=j.lots&&j.lots[r.code];r.rt=v?{cur:Math.min(v.cur,Math.max(v.cap,r.cap)),at:v.at}:null;if(v&&v.cap&&v.cap!==r.cap)r.cap=v.cap});RT=1}).catch(()=>{RT=RT===1?1:-1}).then(()=>{draw();if(ON>=0)detail(ON)});
 loadRt();setInterval(()=>{if(document.visibilityState==='visible')loadRt()},300000);
