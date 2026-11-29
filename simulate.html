@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{margin:0;font-family:Pretendard,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
 ::selection{background:var(--ink);color:var(--bg)}
 main{max-width:1320px;margin:0 auto;padding:20px 20px 48px}
-.em .top,.em h1,.em h1+.sub{display:none!important}.em body{background:transparent}.em main{max-width:none;margin:0;padding:0 0 8px}.em .g{margin-top:0}
+.em .top,.em h1+.sub{display:none!important}.em h1,.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0;padding:0}.em body{background:transparent}.em main{max-width:none;margin:0;padding:0 0 8px}.em .g{margin-top:0}
 h1{font-size:22px;font-weight:600;margin:0 0 4px}.sub{margin:0;color:var(--ink-2);font-size:14px}
 h2{font-size:17px;font-weight:600;margin:32px 0 8px}h2:first-child{margin-top:0}
 h2.gh{font-size:14px;font-weight:600;margin:24px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}h2.gh:first-child{margin-top:0}
@@ -20,16 +20,24 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 12px}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink-3);border-radius:8px;overflow:hidden}
 .seg button{font:inherit;font-size:14px;line-height:1.35;border:0;background:var(--surface);color:var(--ink-2);min-height:44px;padding:8px 10px;cursor:pointer}.seg button+button{border-left:1px solid var(--ink-3)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}.seg button:disabled{color:var(--ink-3);cursor:not-allowed}
+.seg button:focus-visible{outline-offset:-4px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}.seg button:disabled{color:var(--ink-3);cursor:not-allowed}
 .stack{display:grid;gap:12px}
 .chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);min-height:44px}.chk input{width:20px;min-height:20px;height:20px;accent-color:var(--ink)}
 .show{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--line-weak)}
 .btn{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);cursor:pointer}.btn:hover{background:var(--surface-2)}
-.lnk{font:inherit;font-size:13px;background:none;border:0;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0;justify-self:start}
+.lnk{font:inherit;font-size:13px;background:none;border:0;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0;min-height:44px;justify-self:start}
+b{font-weight:600}
+details.grp>summary{list-style:none;cursor:pointer}details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary h2.gh{position:relative;padding:12px 28px 12px 0}details.grp>summary h2.gh::after{content:'';position:absolute;right:6px;top:15px;width:7px;height:7px;border-right:1.5px solid var(--ink-2);border-bottom:1.5px solid var(--ink-2);transform:rotate(45deg)}
+details.grp[open]>summary h2.gh::after{top:19px;transform:rotate(-135deg)}details.grp>summary:hover h2.gh{color:var(--ink-2)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}.two h3{font-size:15px;font-weight:600;margin:0 0 4px}.two .sub{margin-bottom:8px}.two ol.tl li{grid-template-columns:96px minmax(0,1fr)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.two>div+div{margin-top:24px}}
+td.df{font-weight:600}
+svg[tabindex]{cursor:crosshair}svg[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .note{font-size:13px;color:var(--ink-2);margin-top:8px}
 .now{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line)}
 .now b{font-size:15px}.now output{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;min-width:4ch}
-.now input{min-height:28px;padding:0;border:0;background:none;accent-color:var(--ink)}
+.now input{min-height:44px;padding:0;border:0;background:none;accent-color:var(--ink)}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line-weak);vertical-align:baseline}
 th{font-size:13px;font-weight:400;color:var(--ink-2);border-bottom:1px solid var(--line)}td:first-child{color:var(--ink-2);white-space:nowrap;width:1%}td.src{font-size:13px;color:var(--ink-2)}
 td.warn{color:var(--warn);font-weight:600}td.bad{color:var(--bad);font-weight:600}
@@ -55,8 +63,8 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}.ax{font-size:12px;f
   <h2 class="gh">날짜와 자료</h2>
   <div class="stack">
     <label>날짜<input type="date" id="day" min="2026-01-01" max="2026-12-31"></label>
-    <div><p class="sub" style="font-size:13px;margin-bottom:4px">자료 범위</p><div class="seg" id="mode"><button type="button" data-v="agency">한국체육산업개발 자료만</button><button type="button" data-v="all">기관 + 서울시·서울교통공사</button></div></div>
-    <div><p class="sub" style="font-size:13px;margin-bottom:4px">하루의 바탕</p><div class="seg" id="base"><button type="button" data-v="pattern">2025 같은 종류 날 모양</button><button type="button" data-v="real">그날 저장 기록</button></div></div>
+    <div><p class="sub" id="lbMode" style="font-size:13px;margin-bottom:4px">자료 범위</p><div class="seg" id="mode" role="group" aria-labelledby="lbMode"><button type="button" data-v="agency">한국체육산업개발 자료만</button><button type="button" data-v="all">기관 + 서울시·서울교통공사</button></div></div>
+    <div><p class="sub" id="lbBase" style="font-size:13px;margin-bottom:4px">하루의 바탕</p><div class="seg" id="base" role="group" aria-labelledby="lbBase"><button type="button" data-v="pattern">2025 같은 종류 날 모양</button><button type="button" data-v="real">그날 저장 기록</button></div></div>
     <p class="note" id="basenote"></p>
   </div>
   <h2 class="gh">공연</h2>
@@ -70,7 +78,7 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}.ax{font-size:12px;f
     <label>인원 + (명)<input type="number" id="pplAdd" value="0" step="500" inputmode="numeric"></label>
     <label>새벽 인원 (명)<input type="number" id="dawn" value="4000" min="0" step="500" inputmode="numeric"></label>
   </div>
-  <h2 class="gh">고장·사건 넣기</h2>
+  <details class="grp" id="gFault"><summary><h2 class="gh">고장·사건 넣기</h2></summary>
   <div class="stack">
     <div class="row"><label>서울시 값 끊김 시작<input type="time" id="pg0" step="300"></label><label>끝<input type="time" id="pg1" step="300"></label></div>
     <div class="row"><label>주차 값 끊김 시작<input type="time" id="cg0" step="300"></label><label>끝<input type="time" id="cg1" step="300"></label></div>
@@ -79,8 +87,8 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}.ax{font-size:12px;f
     <div class="row"><label>주차 값 멈춤 시작<input type="time" id="st0" step="300"></label><label>끝<input type="time" id="st1" step="300"></label></div>
     <label>공연 끝 늦어짐 (분)<input type="number" id="late" value="0" min="0" max="180" step="5" inputmode="numeric"></label>
     <label class="chk"><input type="checkbox" id="elev">올림픽공원역 3번 출구 엘리베이터 보수</label>
-  </div>
-  <h2 class="gh">알림 기준 (운영자)</h2>
+  </div></details>
+  <details class="grp" id="gRule"><summary><h2 class="gh">알림 기준 (운영자)</h2></summary>
   <div class="row">
     <label>구간 (분)<input type="number" id="r_win" min="5" max="180" step="5" placeholder="예: 10" inputmode="numeric"></label>
     <label>인원 변화 ≥ (명)<input type="number" id="r_dn" min="1" step="100" placeholder="예: 2000" inputmode="numeric"></label>
@@ -90,31 +98,33 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}.ax{font-size:12px;f
     <label>값 없음 ≥ (분)<input type="number" id="r_gap" min="10" max="720" step="5" placeholder="예: 20" inputmode="numeric"></label>
     <label>역 앞 보도 밀도 ≥ (명/㎡)<input type="number" id="r_dens" min="0.1" max="6" step="0.1" placeholder="예: 1.1" inputmode="decimal"></label>
   </div>
-  <p class="note">운영자 화면에 저장한 기준을 처음 값으로 불러와요 · 여기서 바꾼 값은 저장하지 않아요</p>
+  <p class="note">운영자 화면에 저장한 기준을 처음 값으로 불러와요 · 여기서 바꾼 값은 저장하지 않아요</p></details>
 </form>
 <div class="out">
   <div class="now"><b>시각</b><input type="range" id="now" min="0" max="1435" step="5" aria-label="시각"><output id="nowv" for="now"></output></div>
-  <div class="acts"><button type="button" class="btn" id="reset">처음 값으로</button><button type="button" class="btn" id="copy">이 설정 주소 복사</button><button type="button" class="btn" id="dl">5분 표 내려받기 (CSV)</button></div>
+  <div class="acts"><button type="button" class="btn" id="reset">처음 값으로</button><button type="button" class="btn" id="copy">이 설정 주소 복사</button><button type="button" class="btn" id="dl">5분 표 내려받기 (CSV)</button><button type="button" class="btn" id="pin">이 설정을 A로 두고 비교</button></div>
   <p class="note" id="urlnote" hidden></p>
+  <p class="ln" id="vsline" hidden></p>
   <p class="ln" id="cmp" hidden></p>
+  <p class="ln" id="recln" hidden></p>
   <p class="ln" id="chg" hidden></p>
+  <p class="sr" id="live" aria-live="polite"></p>
   <h2>이용자에게 보이는 값</h2>
-  <table><thead><tr><th>화면</th><th>값</th><th>자료</th></tr></thead><tbody id="view"></tbody></table>
+  <table><thead id="vhead"><tr><th>화면</th><th>값</th><th>자료</th></tr></thead><tbody id="view"></tbody></table>
   <h2>주차 대수</h2>
-  <svg id="c1" viewBox="0 0 720 240" role="img" aria-label="주차 대수: 실측, 2시간 앞 예상, 지금부터 예상"></svg>
-  <div class="lg"><span id="lgCar"><i style="width:22px;border-top:2px solid var(--ink)"></i>실측</span><span><i style="width:22px;border-top:2px dashed var(--ink-2)"></i>2시간 앞 예상</span><span><i style="width:22px;border-top:2px dotted var(--ink)"></i>지금부터 예상</span><span><i style="width:22px;border-top:1px dashed var(--bad)"></i>만차 90% (1,980대)</span></div>
-  <p class="tip" id="t1"></p>
+  <svg id="c1" viewBox="0 0 720 240" tabindex="0" role="img" aria-label="주차 대수: 실측, 2시간 앞 예상, 지금부터 예상"></svg>
+  <div class="lg"><span id="lgCar"><i style="width:22px;border-top:2px solid var(--ink)"></i>실측</span><span><i style="width:22px;border-top:2px dashed var(--ink-2)"></i>2시간 앞 예상</span><span><i style="width:22px;border-top:2px dotted var(--ink)"></i>지금부터 예상</span><span><i style="width:22px;border-top:1px dashed var(--bad)"></i>만차 90% (1,980대)</span><span class="lgA" hidden><i style="width:22px;border-top:2px solid var(--ink-3)"></i>A (고정한 설정)</span></div>
+  <p class="tip" id="t1" aria-live="polite"></p>
   <p class="note" id="agnote" hidden>기관 자료만: 사람 수 그래프와 체크 3항목(입장 몰림·동2문·보도 밀도) 빠짐</p>
   <div id="pplbox"><h2>공원 안 사람 수</h2>
-  <svg id="c2" viewBox="0 0 720 240" role="img" aria-label="공원 안 사람 수: 서울시 범위, 올타임 추정, 2시간 앞 예상, 지금부터 예상"></svg>
-  <div class="lg"><span id="lgPpl"><i style="width:12px;height:12px;background:var(--line)"></i>서울시 범위</span><span><i style="width:22px;border-top:2px solid var(--ink)"></i>올타임 추정</span><span><i style="width:22px;border-top:2px dashed var(--ink-2)"></i>2시간 앞 예상</span><span><i style="width:22px;border-top:2px dotted var(--ink)"></i>지금부터 예상</span></div>
-  <p class="tip" id="t2"></p></div>
+  <svg id="c2" viewBox="0 0 720 240" tabindex="0" role="img" aria-label="공원 안 사람 수: 서울시 범위, 올타임 추정, 2시간 앞 예상, 지금부터 예상"></svg>
+  <div class="lg"><span id="lgPpl"><i style="width:12px;height:12px;background:var(--line)"></i>서울시 범위</span><span><i style="width:22px;border-top:2px solid var(--ink)"></i>올타임 추정</span><span><i style="width:22px;border-top:2px dashed var(--ink-2)"></i>2시간 앞 예상</span><span><i style="width:22px;border-top:2px dotted var(--ink)"></i>지금부터 예상</span><span class="lgA" hidden><i style="width:22px;border-top:2px solid var(--ink-3)"></i>A (고정한 설정)</span></div>
+  <p class="tip" id="t2" aria-live="polite"></p></div>
   <h2>알림 · 문제 · 특이사항</h2>
-  <p class="sub" id="alsum" style="margin-bottom:8px"></p>
-  <ol class="tl" id="al"></ol>
+  <div id="alarea"></div>
   <h2>공연 날 체크 목록</h2>
   <p class="sub" style="margin-bottom:8px">인력 배치 위치와 시각 · 운영자 화면 시간표와 같은 계산</p>
-  <ol class="tl" id="ck"></ol>
+  <div id="ckarea"></div>
   <p class="src" id="srcline"></p>
 </div>
 </div>
@@ -124,90 +134,124 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}.ax{font-size:12px;f
 <script src="/ops_model.js"></script>
 <script src="/sim_engine.js"></script>
 <script>
-const $=s=>document.querySelector(s),O=OLL,P=OPSM,hm=O.hm,num=O.num,NS='http://www.w3.org/2000/svg';
-const toM=v=>{if(!v)return null;const[a,b]=v.split(':').map(Number);return a*60+b},toT=m=>m==null?'':hm(m);
+const $=s=>document.querySelector(s),O=OLL,P=OPSM,hm=O.hm,num=O.num,NS='http://www.w3.org/2000/svg',esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const toM=v=>{if(!v)return null;const[a,b]=v.split(':').map(Number);return a*60+b};
 const KST=new Date(Date.now()+9*3600e3),TODAY=KST.toISOString().slice(0,10),NOWM=Math.floor((KST.getUTCHours()*60+KST.getUTCMinutes())/5)*5;
 const firstReal='2026-11-23';
 /* 처음 화면: 저장 기록이 있는 가장 최근 공연 날을 그날 저장 기록으로 */
 const lastShowDay=()=>Object.keys(O.EVT).filter(d=>d>=firstReal&&d<=TODAY&&O.EVT[d].some(e=>P.VENS.includes(e[0]))).sort().pop()||TODAY;
-let st={day:lastShowDay(),mode:'all',base:'real',shows:[]},REAL={},busy=0,LAST=null;
-/* 공연: 그날 적힌 일정(누리집과 맞춘 model.js 일정)에서 출발 */
-const loadShows=d=>{st.shows=(O.EVT[d]||[]).filter(e=>P.VENS.includes(e[0])).map(([v,s,run,nm])=>({v,s,e:s+(run||P.DUR),a:P.CAP[v],nm:nm||''}))};
-function drawShows(){$('#shows').innerHTML=st.shows.map((x,i)=>`<div class="show"><div class="row"><label>공연장<select data-i="${i}" data-f="v">${P.VENS.map(v=>`<option${v===x.v?' selected':''}>${v}</option>`).join('')}</select></label><label>관객 (명)<input type="number" min="500" max="60000" step="500" data-i="${i}" data-f="a" value="${x.a}" inputmode="numeric"></label></div><label>이름<input data-i="${i}" data-f="nm" value="${(x.nm||'').replace(/"/g,'&quot;')}"></label><div class="row"><label>시작<input type="time" step="600" data-i="${i}" data-f="s" value="${hm(x.s)}"></label><label>끝<input type="time" step="600" data-i="${i}" data-f="e" value="${hm(x.e)}"></label></div><button type="button" class="lnk" data-del="${i}">이 공연 빼기</button></div>`).join('')||'<p class="note">공연 없음</p>'}
+/* st = 지금 설정(B), PIN = 비교 기준으로 고정한 설정(A, 주소와 같은 모양) */
+let st={day:lastShowDay(),mode:'all',base:'real',shows:[]},REAL={},busy=0,LAST=null,PIN=null;
+const loadShows=d=>{st.shows=OSIM.showsOf(d)};
+function drawShows(){$('#shows').innerHTML=st.shows.map((x,i)=>`<div class="show"><div class="row"><label>공연장<select data-i="${i}" data-f="v">${P.VENS.map(v=>`<option${v===x.v?' selected':''}>${v}</option>`).join('')}</select></label><label>관객 (명)<input type="number" min="500" max="60000" step="500" data-i="${i}" data-f="a" value="${x.a}" inputmode="numeric"></label></div><label>이름<input data-i="${i}" data-f="nm" value="${esc(x.nm||'')}"></label><div class="row"><label>시작<input type="time" step="600" data-i="${i}" data-f="s" value="${hm(x.s)}"></label><label>끝<input type="time" step="600" data-i="${i}" data-f="e" value="${hm(x.e)}"></label></div><button type="button" class="lnk" data-del="${i}">이 공연 빼기</button></div>`).join('')||'<p class="note">공연 없음</p>'}
 function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===st[key])))}
-const rulesIn=()=>{const q={};['win','dn','dp','k','stale','gap','dens'].forEach(k=>{const v=$('#r_'+k).value;if(v!=='')q[k]=v});return O.cleanRules(q)};
-const RLOG={};async function logOf(d){if(RLOG[d]!==undefined)return RLOG[d];try{const j=await (await fetch('/api/score?view=alerts&day='+d)).json();RLOG[d]=j.ok&&Array.isArray(j.log)?j.log:[]}catch(e){RLOG[d]=[]}return RLOG[d]}
+/* 저장 기록: 5분 기록(/api/trend), 수집 기록·그때 알림(/api/score?view=alerts&raw=1) */
+const RLOG={};async function alertsOf(d){if(RLOG[d]!==undefined)return RLOG[d];try{const j=await (await fetch('/api/score?view=alerts&raw=1&day='+d)).json();RLOG[d]=j.ok?{log:Array.isArray(j.log)?j.log:[],rec:Array.isArray(j.rec)?j.rec:[]}:{log:[],rec:[]}}catch(e){RLOG[d]={log:[],rec:[]}}return RLOG[d]}
 async function realOf(d){if(REAL[d]!==undefined)return REAL[d];try{const j=await (await fetch('/api/trend?day='+d)).json();REAL[d]=j.ok&&j.list.length?j.list:null}catch(e){REAL[d]=null}return REAL[d]}
-function opts(){const g=id=>$(id).value,pair=(a,b)=>{const x=toM(g(a)),y=toM(g(b));return x!=null&&y!=null&&y>=x?[x,y]:null};
-  const jm=toM(g('#jm')),jd=+g('#jd');
-  return{day:st.day,mode:st.mode,base:st.base,shows:st.shows.map(x=>({...x,a:+x.a||P.CAP[x.v]||3000})),now:+$('#now').value,dawn:+g('#dawn')||4000,
-    adj:{carK:(+g('#carK')||0)/100,carAdd:+g('#carAdd')||0,pplK:(+g('#pplK')||0)/100,pplAdd:+g('#pplAdd')||0},
-    faults:{pplGap:pair('#pg0','#pg1'),carGap:pair('#cg0','#cg1'),reason:$('#reason').checked,jump:jm!=null&&jd?{m:jm,d:jd}:null,stale:pair('#st0','#st1'),late:+g('#late')||0},
-    elev:$('#elev').checked,rules:rulesIn()}}
-/* 그래프 */
-const X0=46,X1=708,xs=m=>X0+(X1-X0)*m/1440;
-function chart(svg,H,ymax,fmt){svg.innerHTML='';const El=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e};const y=v=>H-24-(H-36)*v/ymax;
-  [0,.5,1].forEach(f=>{El('line',{x1:X0,x2:X1,y1:y(ymax*f),y2:y(ymax*f),stroke:'#E5E5E5'});El('text',{x:X0-6,y:y(ymax*f)+4,'text-anchor':'end',class:'ax'},fmt(ymax*f))});
-  [0,6,12,18,24].forEach(h=>El('text',{x:xs(h*60),y:H-6,'text-anchor':h===0?'start':h===24?'end':'middle',class:'ax'},h+'시'));
-  return{El,y}}
-const path=(pts,y,k='v')=>pts.filter(p=>p[k]!=null).map((p,i)=>`${i?'L':'M'}${xs(p.m).toFixed(1)},${y(p[k]).toFixed(1)}`).join('');
-function hover(svg,tipEl,say){const cur=document.createElementNS(NS,'line');cur.setAttribute('stroke','#0A0A0A');cur.style.display='none';svg.appendChild(cur);
-  const mv=e=>{const r=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left,m=Math.max(0,Math.min(1435,Math.round(((cx/r.width*720-X0)/(X1-X0)*1440)/5)*5));const vb=svg.viewBox.baseVal;cur.setAttribute('x1',xs(m));cur.setAttribute('x2',xs(m));cur.setAttribute('y1',8);cur.setAttribute('y2',vb.height-24);cur.style.display='';tipEl.innerHTML=say(m)};
-  svg.onmousemove=mv;svg.ontouchstart=mv;svg.ontouchmove=mv;svg.onmouseleave=()=>{cur.style.display='none';tipEl.textContent=''}}
-const near=(arr,m,k='v')=>{let b=null,bd=1e9;for(const p of arr||[]){const d=Math.abs(p.m-m);if(d<bd){bd=d;b=p}}return bd<=10&&b?b[k]:null};
-function draw(r,o){const S=r.series,now=r.now,mock=o.base!=='real',MK='모의 값 (2025 같은 종류 날 모양)';
-  $('#lgCar').lastChild.textContent=mock?MK:'실측';$('#lgPpl').lastChild.textContent=mock?MK:'서울시 범위';
-  $('#c1').setAttribute('aria-label',`주차 대수: ${mock?'모의 값':'실측'}, 2시간 앞 예상, 지금부터 예상`);$('#c2').setAttribute('aria-label',`공원 안 사람 수: ${mock?'모의 값':'서울시 범위'}, 올타임 추정, 2시간 앞 예상, 지금부터 예상`);
-  {const top=Math.max(2600,...S.car.map(p=>p.v),...S.carFut.map(p=>p.v)),ym=Math.ceil(top/1000)*1000,{El,y}=chart($('#c1'),240,ym,num);
-   El('line',{x1:X0,x2:X1,y1:y(O.OPS.full),y2:y(O.OPS.full),stroke:'#B91C1C','stroke-dasharray':'3 4'});
-   o.shows.forEach(x=>El('line',{x1:xs(x.s),x2:xs(x.s),y1:8,y2:216,stroke:'#A1A1AA','stroke-dasharray':'2 4'}));
-   El('path',{d:path(S.carPast,y),fill:'none',stroke:'#6B6B74','stroke-width':2,'stroke-dasharray':'5 4'});
-   {let d='';S.car.filter(p=>p.m<=now).forEach((p,i,a)=>{d+=(i&&p.m-a[i-1].m<=30?'L':'M')+xs(p.m).toFixed(1)+','+y(p.v).toFixed(1)});El('path',{d,fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-linejoin':'round'})}
-   El('path',{d:path(S.carFut,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-dasharray':'1 4','stroke-linecap':'round'});
-   El('line',{x1:xs(now),x2:xs(now),y1:8,y2:216,stroke:'#0A0A0A'});
-   hover($('#c1'),$('#t1'),m=>{const a=m<=now?near(S.car,m):null,p=near(S.carPast,m),f=m>now?near(S.carFut,m):null;return `<b>${hm(m)}</b> · ${mock?'모의 값':'실측'} ${a!=null?num(a)+'대':'-'} · 2시간 앞 예상 ${p!=null?num(p)+'대':'-'}`+(f!=null?` · 지금부터 예상 ${num(f)}대`:'')})}
-  $('#pplbox').hidden=o.mode==='agency';$('#agnote').hidden=o.mode!=='agency';if(o.mode==='agency')return;
-  {const top=Math.max(8000,...S.ppl.map(p=>p.hi),...S.pFut.map(p=>p.v)),ym=Math.ceil(top/4000)*4000,{El,y}=chart($('#c2'),240,ym,num);
-   S.ppl.filter(p=>p.m<=now).forEach(p=>El('rect',{x:xs(p.m),y:y(p.hi),width:Math.max(1,xs(5)-xs(0)),height:Math.max(1,y(p.lo)-y(p.hi)),fill:'#E5E5E5'}));
-   o.shows.forEach(x=>El('line',{x1:xs(x.s),x2:xs(x.s),y1:8,y2:216,stroke:'#A1A1AA','stroke-dasharray':'2 4'}));
-   El('path',{d:path(S.pPast,y),fill:'none',stroke:'#6B6B74','stroke-width':2,'stroke-dasharray':'5 4'});
-   El('path',{d:path(S.pe.filter(p=>p.m<=now),y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-linejoin':'round'});
-   El('path',{d:path(S.pFut,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-dasharray':'1 4','stroke-linecap':'round'});
-   El('line',{x1:xs(now),x2:xs(now),y1:8,y2:216,stroke:'#0A0A0A'});
-   hover($('#c2'),$('#t2'),m=>{const b=m<=now?S.ppl.find(p=>p.m===m):null,e=m<=now?near(S.pe,m):null,p=near(S.pPast,m),f=m>now?near(S.pFut,m):null;return `<b>${hm(m)}</b> · ${mock?'모의 값':'서울시'} ${b?num(b.lo)+'~'+num(b.hi)+'명':'-'} · 추정 ${e!=null?num(Math.round(e/100)*100)+'명':'-'} · 2시간 앞 예상 ${p!=null?num(Math.round(p/100)*100)+'명':'-'}`+(f!=null?` · 지금부터 예상 ${num(Math.round(f/100)*100)}명`:'')})}}
-async function go(){const my=++busy;const o=opts();$('#nowv').textContent=hm(o.now);
-  if(o.base==='real'){const L=await realOf(o.day);if(my!==busy)return;if(!L){$('#basenote').textContent='그날 저장 기록을 받지 못했어요 → 2025 같은 종류 날 모양으로 돌려요';o.base='pattern'}else{o.real=L;o.reallog=await logOf(o.day);if(my!==busy)return;const pd=O.carryPrev(o.day);if(pd)o.prev=await realOf(pd);if(my!==busy)return;$('#basenote').textContent=`올타임 저장 기록 ${L.length}칸 (5분, ${hm(L[0][0])}~${hm(L[L.length-1][0])})`+(o.prev?' · 전날 기록으로 전날 보정':'')}}
-  else $('#basenote').textContent='2025 입출차·생활인구의 같은 종류 날 모양 · 서울시 범위는 1만 명 미만 500명, 이상 2,000명 단위로 만듦';
-  if(my!==busy)return;
-  const r=OSIM.simulate(o),ch=OSIM.changes(o),r0=ch.length?OSIM.simulate(OSIM.plain(o)):r,ck=OSIM.siteCheck(o,r0);LAST=r;
-  $('#chg').hidden=!ch.length;$('#chg').innerHTML=ch.length?`<b>바꾼 값 ${ch.length}개:</b> ${ch.join(' · ')}`:'';
-  $('#cmp').hidden=!ck;$('#cmp').innerHTML=ck?`<b>이 시각 사이트 계산과 대조:</b> ${ck.same?'같음':'다름 · '+ck.diff.join(' · ')}`+(ch.length?' (바꾸기 전 값)':''):'';
-  $('#view').innerHTML=(ch.length?OSIM.diffView(r0.view,r.view):r.view).map(([k,v,src,c])=>`<tr><td>${k}</td><td class="${c||''}">${v}</td><td class="src">${src}</td></tr>`).join('');
-  const nA=r.alerts.filter(a=>a.lv==='hot').length,nW=r.alerts.filter(a=>a.lv==='warn').length;
-  $('#alsum').textContent=`${hm(0)}~${hm(o.now)} · 급함 ${nA} · 주의 ${nW} · 전체 ${r.alerts.length}`+(o.base==='real'?` · 2시간 앞 예상 오차: 주차 ${r.score.car.mae==null?'-':num(r.score.car.mae)+'대'}`+(o.mode==='all'?` · 인원 ${r.score.ppl.mae==null?'-':num(r.score.ppl.mae)+'명'}`:''):'');
-  $('#al').innerHTML=r.alerts.map(a=>`<li class="${a.lv}"><time>${a.from}${a.to!==a.from?'~'+a.to:''}</time><div><b>${a.kind}</b> ${a.text}</div></li>`).join('')||'<li><time></time><div>알림 0</div></li>';
-  $('#ck').innerHTML=r.check.map(c=>`<li class="${c.lv}"><time>${c.time}</time><div><b>${c.where}</b> · ${c.what}<span>${c.why}</span></div></li>`).join('')||'<li><time></time><div>공연 없음</div></li>';
-  $('#srcline').textContent='출처: 한국체육산업개발(주) 실시간 주차현황 · 2025 입출차 · 공연 일정'+(o.mode==='all'?' · 서울특별시 공공데이터(실시간 도시데이터 · 서울 생활인구) · 서울교통공사(역별 승하차)':'')+' · 계산 model.js · ops_model.js · sim_engine.js';
-  draw(r,o);putQ()}
-let T=null;const later=()=>{clearTimeout(T);T=setTimeout(go,120)};
+async function dataOf(S){if(S.base!=='real')return{ok:true};const L=await realOf(S.day);if(!L)return{ok:false};const a=await alertsOf(S.day),pd=O.carryPrev(S.day);return{ok:true,real:L,reallog:a.log,rec:a.rec,prev:pd?await realOf(pd):null}}
 /* 설정 ↔ 주소: 허브 안이면 허브 주소(#simulate/…), 따로 열면 이 화면 주소(#…). 바뀐 것만 담아요 */
 const host=(()=>{try{if(top!==self&&top.location.pathname==='/hub')return top}catch(e){}return self})();
 let LASTQ=null;
 const getQ=()=>{const h=host.location.hash;if(host===self)return h.slice(1);const m=/^#simulate\/(.*)$/.exec(h);return m?m[1]:''};
 const VK=Object.keys(OSIM.DEFV),isChk=k=>k==='reason'||k==='elev';
-const curS=()=>({day:st.day,mode:st.mode,base:st.base,now:+$('#now').value,shows:st.shows,v:Object.fromEntries(VK.map(k=>[k,isChk(k)?($('#'+k).checked?'1':'0'):$('#'+k).value])),r:Object.fromEntries(OSIM.RK.map(k=>[k,$('#r_'+k).value]))});
+const pinQ=()=>PIN?OSIM.enc({...PIN,vs:undefined}):undefined;
+const curS=()=>({day:st.day,mode:st.mode,base:st.base,now:+$('#now').value,shows:st.shows,v:Object.fromEntries(VK.map(k=>[k,isChk(k)?($('#'+k).checked?'1':'0'):$('#'+k).value])),r:Object.fromEntries(OSIM.RK.map(k=>[k,$('#r_'+k).value])),vs:pinQ()});
 function putQ(){if(host!==self&&!/^#simulate(\/|$)/.test(host.location.hash))return;const q=OSIM.enc(curS());if(q===LASTQ)return;LASTQ=q;try{host.history.replaceState(null,'',host===self?location.pathname+location.search+'#'+q:'#simulate/'+q)}catch(e){}}
 const savedRules=()=>{const out={};try{const r=JSON.parse(localStorage.getItem('olltime_rules')||'{}');OSIM.RK.forEach(k=>{if(r[k]!=null)out[k]=r[k]})}catch(e){}return out};
-function setVals(v,r){VK.forEach(k=>{const x=v&&v[k]!=null?v[k]:OSIM.DEFV[k];if(isChk(k))$('#'+k).checked=x==='1';else $('#'+k).value=x});OSIM.RK.forEach(k=>{$('#r_'+k).value=r&&r[k]!=null?r[k]:''})}
+/* 고장·사건과 알림 기준은 값이 있을 때만 펼쳐 둠 */
+const syncOpen=()=>{$('#gFault').open=VK.some(k=>!['carK','carAdd','pplK','pplAdd','dawn'].includes(k)&&(isChk(k)?($('#'+k).checked?'1':'0'):$('#'+k).value)!==OSIM.DEFV[k]);$('#gRule').open=OSIM.RK.some(k=>$('#r_'+k).value!=='')};
+function setVals(v,r){VK.forEach(k=>{const x=v&&v[k]!=null?v[k]:OSIM.DEFV[k];if(isChk(k))$('#'+k).checked=x==='1';else $('#'+k).value=x});OSIM.RK.forEach(k=>{$('#r_'+k).value=r&&r[k]!=null?r[k]:''});syncOpen()}
 function applyQ(q){const D=OSIM.dec(q),d=D.day||lastShowDay();st.day=d;$('#day').value=d;st.mode=D.mode||'all';
   const real=d>=firstReal&&d<=TODAY;st.base=D.base?D.base:real?'real':'pattern';if(!real)st.base='pattern';$('#base').querySelector('[data-v=real]').disabled=!real;
   if(D.shows)st.shows=D.shows;else loadShows(d);drawShows();setVals(D.v,Object.keys(D.r).length?D.r:savedRules());
+  PIN=null;if(D.vs){const A=OSIM.dec(D.vs);if(A.day)PIN={...A,shows:A.shows||OSIM.showsOf(A.day)}}
   $('#now').value=D.now!=null?D.now:d===TODAY?NOWM:1260;seg('#mode','mode');seg('#base','base');LASTQ=null;go()}
-try{host.addEventListener('hashchange',()=>{const q=getQ();if(q&&q!==LASTQ)applyQ(q)})}catch(e){}
+/* 그래프 */
+const X0=46,X1=708,xs=m=>X0+(X1-X0)*m/1440,GA='#A1A1AA';
+function chart(svg,H,ymax,fmt){svg.innerHTML='';const El=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e};const y=v=>H-24-(H-36)*v/ymax;
+  [0,.5,1].forEach(f=>{El('line',{x1:X0,x2:X1,y1:y(ymax*f),y2:y(ymax*f),stroke:'#E5E5E5'});El('text',{x:X0-6,y:y(ymax*f)+4,'text-anchor':'end',class:'ax'},fmt(ymax*f))});
+  [0,6,12,18,24].forEach(h=>El('text',{x:xs(h*60),y:H-6,'text-anchor':h===0?'start':h===24?'end':'middle',class:'ax'},h+'시'));
+  return{El,y}}
+const path=(pts,y,k='v')=>pts.filter(p=>p[k]!=null).map((p,i)=>`${i?'L':'M'}${xs(p.m).toFixed(1)},${y(p[k]).toFixed(1)}`).join('');
+const gapPath=(pts,y)=>{let d='';pts.forEach((p,i,a)=>{d+=(i&&p.m-a[i-1].m<=30?'L':'M')+xs(p.m).toFixed(1)+','+y(p.v).toFixed(1)});return d};
+/* 마우스·키보드로 시각 고르기: 올리면 그 시각 값, 누르면(Enter) 그 시각으로 옮김. ←→ 5분, Page Up/Down 1시간, Home/End */
+function hover(svg,tipEl,say){const cur=document.createElementNS(NS,'line');cur.setAttribute('stroke','#6B6B74');cur.setAttribute('stroke-dasharray','2 3');cur.style.display='none';svg.appendChild(cur);
+  const show=m=>{const vb=svg.viewBox.baseVal;svg._m=m;cur.setAttribute('x1',xs(m));cur.setAttribute('x2',xs(m));cur.setAttribute('y1',8);cur.setAttribute('y2',vb.height-24);cur.style.display='';tipEl.innerHTML=say(m)};
+  const mOf=e=>{const r=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;return Math.max(0,Math.min(1435,Math.round(((cx/r.width*720-X0)/(X1-X0)*1440)/5)*5))};
+  const mv=e=>show(mOf(e));svg.onmousemove=mv;svg.ontouchstart=mv;svg.ontouchmove=mv;svg.onmouseleave=()=>{if(document.activeElement!==svg){cur.style.display='none';tipEl.textContent=''}};
+  svg.onclick=e=>{$('#now').value=mOf(e);later()};
+  svg.onfocus=()=>show(svg._m!=null?svg._m:+$('#now').value);svg.onblur=()=>{cur.style.display='none';tipEl.textContent=''};
+  svg.onkeydown=e=>{let m=svg._m!=null?svg._m:+$('#now').value;const k=e.key;
+    if(k==='Enter'||k===' '){$('#now').value=m;later();e.preventDefault();return}
+    if(k==='ArrowLeft')m-=5;else if(k==='ArrowRight')m+=5;else if(k==='PageUp')m+=60;else if(k==='PageDown')m-=60;else if(k==='Home')m=0;else if(k==='End')m=1435;else return;
+    e.preventDefault();show(Math.max(0,Math.min(1435,m)))};
+  if(document.activeElement===svg&&svg._m!=null)show(svg._m)}
+const near=(arr,m,k='v')=>{let b=null,bd=1e9;for(const p of arr||[]){const d=Math.abs(p.m-m);if(d<bd){bd=d;b=p}}return bd<=10&&b?b[k]:null};
+function draw(r,o,A){const S=r.series,now=r.now,mock=o.base!=='real',MK='모의 값 (2025 같은 종류 날 모양)',SA=A?A.r.series:null;
+  $('#lgCar').lastChild.textContent=mock?MK:'실측';$('#lgPpl').lastChild.textContent=mock?MK:'서울시 범위';document.querySelectorAll('.lgA').forEach(x=>{x.hidden=!A});
+  $('#c1').setAttribute('aria-label',`주차 대수: ${mock?'모의 값':'실측'}, 2시간 앞 예상, 지금부터 예상${A?', A (고정한 설정)':''}`);$('#c2').setAttribute('aria-label',`공원 안 사람 수: ${mock?'모의 값':'서울시 범위'}, 올타임 추정, 2시간 앞 예상, 지금부터 예상${A?', A (고정한 설정)':''}`);
+  {const top=Math.max(2600,...S.car.map(p=>p.v),...S.carFut.map(p=>p.v),...(SA?SA.car.map(p=>p.v).concat(SA.carFut.map(p=>p.v)):[])),ym=Math.ceil(top/1000)*1000,{El,y}=chart($('#c1'),240,ym,num);
+   El('line',{x1:X0,x2:X1,y1:y(O.OPS.full),y2:y(O.OPS.full),stroke:'#B91C1C','stroke-dasharray':'3 4'});
+   o.shows.forEach(x=>El('line',{x1:xs(x.s),x2:xs(x.s),y1:8,y2:216,stroke:'#A1A1AA','stroke-dasharray':'2 4'}));
+   if(SA){El('path',{d:gapPath(SA.car,y),fill:'none',stroke:GA,'stroke-width':2,'stroke-linejoin':'round'});El('path',{d:path(SA.carFut,y),fill:'none',stroke:GA,'stroke-width':2,'stroke-dasharray':'1 4','stroke-linecap':'round'})}
+   El('path',{d:path(S.carPast,y),fill:'none',stroke:'#6B6B74','stroke-width':2,'stroke-dasharray':'5 4'});
+   El('path',{d:gapPath(S.car,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-linejoin':'round'});
+   El('path',{d:path(S.carFut,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-dasharray':'1 4','stroke-linecap':'round'});
+   El('line',{x1:xs(now),x2:xs(now),y1:8,y2:216,stroke:'#0A0A0A'});
+   hover($('#c1'),$('#t1'),m=>{const a=m<=now?near(S.car,m):null,p=near(S.carPast,m),f=m>now?near(S.carFut,m):null,aa=SA?(m<=now?near(SA.car,m):near(SA.carFut,m)):null;return `<b>${hm(m)}</b> · ${mock?'모의 값':'실측'} ${a!=null?num(a)+'대':'-'} · 2시간 앞 예상 ${p!=null?num(p)+'대':'-'}`+(f!=null?` · 지금부터 예상 ${num(f)}대`:'')+(SA?` · A ${aa!=null?num(Math.round(aa))+'대':'-'}`:'')})}
+  $('#pplbox').hidden=o.mode==='agency';$('#agnote').hidden=o.mode!=='agency';if(o.mode==='agency')return;
+  {const SP=SA&&A.o.mode!=='agency'?SA:null,top=Math.max(8000,...S.ppl.map(p=>p.hi),...S.pFut.map(p=>p.v),...(SP?SP.pe.map(p=>p.v).concat(SP.pFut.map(p=>p.v)):[])),ym=Math.ceil(top/4000)*4000,{El,y}=chart($('#c2'),240,ym,num);
+   S.ppl.forEach(p=>El('rect',{x:xs(p.m),y:y(p.hi),width:Math.max(1,xs(5)-xs(0)),height:Math.max(1,y(p.lo)-y(p.hi)),fill:'#E5E5E5'}));
+   o.shows.forEach(x=>El('line',{x1:xs(x.s),x2:xs(x.s),y1:8,y2:216,stroke:'#A1A1AA','stroke-dasharray':'2 4'}));
+   if(SP){El('path',{d:path(SP.pe,y),fill:'none',stroke:GA,'stroke-width':2,'stroke-linejoin':'round'});El('path',{d:path(SP.pFut,y),fill:'none',stroke:GA,'stroke-width':2,'stroke-dasharray':'1 4','stroke-linecap':'round'})}
+   El('path',{d:path(S.pPast,y),fill:'none',stroke:'#6B6B74','stroke-width':2,'stroke-dasharray':'5 4'});
+   El('path',{d:path(S.pe,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-linejoin':'round'});
+   El('path',{d:path(S.pFut,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-dasharray':'1 4','stroke-linecap':'round'});
+   El('line',{x1:xs(now),x2:xs(now),y1:8,y2:216,stroke:'#0A0A0A'});
+   hover($('#c2'),$('#t2'),m=>{const b=m<=now?S.ppl.find(p=>p.m===m):null,e=m<=now?near(S.pe,m):null,p=near(S.pPast,m),f=m>now?near(S.pFut,m):null,aa=SP?(m<=now?near(SP.pe,m):near(SP.pFut,m)):null;return `<b>${hm(m)}</b> · ${mock?'모의 값':'서울시'} ${b?num(b.lo)+'~'+num(b.hi)+'명':'-'} · 추정 ${e!=null?num(Math.round(e/100)*100)+'명':'-'} · 2시간 앞 예상 ${p!=null?num(Math.round(p/100)*100)+'명':'-'}`+(f!=null?` · 지금부터 예상 ${num(Math.round(f/100)*100)}명`:'')+(SP?` · A ${aa!=null?num(Math.round(aa/100)*100)+'명':'-'}`:'')})}}
+/* 목록 그리기 */
+const alSum=(r,o)=>{const nA=r.alerts.filter(a=>a.lv==='hot').length,nW=r.alerts.filter(a=>a.lv==='warn').length;return `${hm(0)}~${hm(r.now)} · 급함 ${nA} · 주의 ${nW} · 전체 ${r.alerts.length}`+(o.base==='real'?` · 2시간 앞 예상 오차: 주차 ${r.score.car.mae==null?'-':num(r.score.car.mae)+'대'}`+(o.mode==='all'?` · 인원 ${r.score.ppl.mae==null?'-':num(r.score.ppl.mae)+'명'}`:''):'')};
+const alList=list=>`<ol class="tl">${list.map(a=>`<li class="${a.lv}"><time>${a.from}${a.to!==a.from?'~'+a.to:''}</time><div>${a.kind&&a.kind!=='알림'?`<b>${a.kind}</b> `:''}${a.text}</div></li>`).join('')||'<li><time></time><div>알림 0</div></li>'}</ol>`;
+const ckList=list=>`<ol class="tl">${list.map(c=>`<li class="${c.lv}"><time>${c.time}</time><div><b>${c.where}</b> · ${c.what}<span>${c.why}</span></div></li>`).join('')||'<li><time></time><div>공연 없음</div></li>'}</ol>`;
+const col=(h,body)=>`<div><h3>${h}</h3>${body}</div>`;
+const MODE={agency:'한국체육산업개발 자료만',all:'기관 + 서울시·서울교통공사'},BASE={pattern:'2025 같은 종류 날 모양',real:'그날 저장 기록'};
+const descr=(o,ch)=>`${+o.day.slice(5,7)}/${+o.day.slice(8)} · ${MODE[o.mode]} · ${BASE[o.base]}`+(ch.length?' · '+ch.join(' · '):'');
+let LT=null;const say=t=>{clearTimeout(LT);LT=setTimeout(()=>{$('#live').textContent=t},800)};
+async function go(){const my=++busy,S=curS();$('#nowv').textContent=hm(S.now);$('#now').setAttribute('aria-valuetext',hm(S.now));$('#pin').textContent=PIN?'비교 끝내기':'이 설정을 A로 두고 비교';
+  const dB=await dataOf(S);if(my!==busy)return;
+  const o=OSIM.optsFrom(dB.ok?S:{...S,base:'pattern'},dB);
+  if(S.base==='real'&&!dB.ok)$('#basenote').textContent='그날 저장 기록을 받지 못했어요 → 2025 같은 종류 날 모양으로 돌려요';
+  else if(S.base==='real')$('#basenote').textContent=`올타임 저장 기록 ${dB.real.length}칸 (5분, ${hm(dB.real[0][0])}~${hm(dB.real[dB.real.length-1][0])})`+(dB.prev&&o.mode==='all'?' · 전날 기록으로 전날 보정':'');
+  else $('#basenote').textContent='2025 입출차·생활인구의 같은 종류 날 모양 · 서울시 범위는 1만 명 미만 500명, 이상 2,000명 단위로 만듦';
+  let A=null;if(PIN){const SA={...PIN,now:S.now,vs:undefined},dA=await dataOf(SA);if(my!==busy)return;const oA=OSIM.optsFrom(dA.ok?SA:{...SA,base:'pattern'},dA);A={o:oA,r:OSIM.simulate(oA),ch:OSIM.changes(oA)}}
+  const r=OSIM.simulate(o),ch=OSIM.changes(o),r0=ch.length?OSIM.simulate(OSIM.plain(o)):r,ck=OSIM.siteCheck(o,r0),rc=dB.rec?OSIM.recCompare(o,dB.rec,S.now):null;LAST=r;
+  /* 머리 줄 */
+  $('#vsline').hidden=!A;
+  $('#chg').hidden=!ch.length;$('#chg').innerHTML=ch.length?`<b>바꾼 값 ${ch.length}개:</b> ${ch.join(' · ')}`:'';
+  $('#cmp').hidden=!ck;$('#cmp').innerHTML=ck?`<b>이 시각 사이트 계산과 대조:</b> ${ck.same?'같음':'다름 · '+ck.diff.join(' · ')}`+(ch.length?' (바꾸기 전 값)':''):'';
+  const recShow=o.base==='real';$('#recln').hidden=!recShow;
+  $('#recln').innerHTML=!recShow?'':!rc?'<b>그때 기록된 알림:</b> 없음 (2026-11-30 02:20부터 저장)':rc.from>S.now?`<b>그때 기록된 알림:</b> 이 시각엔 없음 (${hm(rc.from)}부터 저장)`:`<b>그때 기록된 알림과 대조 (${hm(rc.from)}~${hm(S.now)}, 5분 칸 ${rc.n}개):</b> ${rc.all?'같음':`다름 · 다른 칸 ${rc.diff.length}개 (${rc.diff.slice(0,3).map(hm).join(', ')}${rc.diff.length>3?' …':''})`}`+(rc.miss.length?` · 기록 빠진 칸 ${rc.miss.length}개`:'')+(ch.length?' (바꾸기 전 값)':'');
+  /* 이용자에게 보이는 값 */
+  if(A){const mA=new Map(A.r.view.map(v=>[v[0],v[1]])),mB=new Map(r.view.map(v=>[v[0],v])),keys=[...new Set(r.view.map(v=>v[0]).concat(A.r.view.map(v=>v[0])))];let nd=0;
+    $('#vhead').innerHTML='<tr><th>화면</th><th>A</th><th>B</th><th>자료 (B)</th></tr>';
+    $('#view').innerHTML=keys.map(k=>{const b=mB.get(k),a=mA.get(k),df=(a||'')!==(b?b[1]:'');if(df)nd++;return `<tr><td>${k}</td><td>${a==null?'-':a}</td><td class="${b&&b[3]||''}${df?' df':''}">${b?b[1]:'-'}</td><td class="src">${b?b[2]:''}</td></tr>`}).join('');
+    $('#vsline').innerHTML=`<b>A (고정):</b> ${descr(A.o,A.ch)}<br><b>B (지금):</b> ${descr(o,ch)} · 다른 값 ${nd}줄`}
+  else{$('#vhead').innerHTML='<tr><th>화면</th><th>값</th><th>자료</th></tr>';$('#view').innerHTML=(ch.length?OSIM.diffView(r0.view,r.view):r.view).map(([k,v,src,c])=>`<tr><td>${k}</td><td class="${c||''}">${v}</td><td class="src">${src}</td></tr>`).join('')}
+  /* 알림 · 체크 목록 */
+  if(A)$('#alarea').innerHTML=`<div class="two">${col('A (고정한 설정)',`<p class="sub">${alSum(A.r,A.o)}</p>${alList(A.r.alerts)}`)}${col('B (지금 설정)',`<p class="sub">${alSum(r,o)}</p>${alList(r.alerts)}`)}</div>`;
+  else if(rc&&rc.from<=S.now)$('#alarea').innerHTML=`<div class="two">${col('이 시뮬레이션',`<p class="sub">${alSum(r,o)}</p>${alList(r.alerts)}`)}${col('그때 기록 (5분마다 저장한 운영판 알림)',`<p class="sub">${hm(rc.from)}~${hm(S.now)} · 전체 ${rc.rec.length}</p>${alList(rc.rec)}`)}</div>`;
+  else $('#alarea').innerHTML=`<p class="sub" style="margin-bottom:8px">${alSum(r,o)}</p>${alList(r.alerts)}`;
+  $('#ckarea').innerHTML=A?`<div class="two">${col('A (고정한 설정)',ckList(A.r.check))}${col('B (지금 설정)',ckList(r.check))}</div>`:ckList(r.check);
+  $('#srcline').textContent='출처: 한국체육산업개발(주) 실시간 주차현황 · 2025 입출차 · 공연 일정'+(o.mode==='all'?' · 서울특별시 공공데이터(실시간 도시데이터 · 서울 생활인구) · 서울교통공사(역별 승하차)':'')+' · 계산 model.js · ops_model.js · sim_engine.js'+(rc?' · 그때 기록 forecast_log(/api/score?view=alerts)':'');
+  draw(r,o,A);putQ();
+  say(`${hm(S.now)} · ${alSum(r,o)}`+(ck?` · ${$('#cmp').textContent}`:''))}
+let T=null;const later=()=>{clearTimeout(T);T=setTimeout(go,120)};
 $('#reset').onclick=()=>{loadShows(st.day);drawShows();setVals({},savedRules());go()};
+$('#pin').onclick=()=>{if(PIN)PIN=null;else{const S=curS();PIN={...S,shows:S.shows.map(x=>({...x})),vs:undefined}}go()};
 $('#copy').onclick=e=>{const b=e.currentTarget,u=host.location.href;$('#urlnote').hidden=true;
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{b.textContent='복사했어요';setTimeout(()=>{b.textContent='이 설정 주소 복사'},2000)},()=>{$('#urlnote').textContent=u;$('#urlnote').hidden=false})};
-$('#dl').onclick=()=>{if(!LAST)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+OSIM.csv(LAST)],{type:'text/csv;charset=utf-8'}));a.download=`올타임_시뮬레이션_${st.day}_${hm(LAST.now).replace(':','')}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('#dl').onclick=()=>{if(!LAST)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+OSIM.csv(LAST)],{type:'text/csv;charset=utf-8'}));a.download=`올타임_시뮬레이션_${st.day}_${hm(LAST.now).replace(':','')}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+try{host.addEventListener('hashchange',()=>{const q=getQ();if(q&&q!==LASTQ)applyQ(q)})}catch(e){}
 function setDay(d){st.day=d;$('#day').value=d;loadShows(d);drawShows();const real=d>=firstReal&&d<=TODAY;if(!real&&st.base==='real')st.base='pattern';$('#base').querySelector('[data-v=real]').disabled=!real;seg('#base','base');$('#now').value=d===TODAY?NOWM:1260;go()}
 $('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.v;seg('#mode','mode');go()};
 $('#base').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;st.base=b.dataset.v;seg('#base','base');go()};

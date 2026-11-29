@@ -61,7 +61,7 @@ function view(S,o,now){const agency=o.mode==='agency',isReal=o.base==='real'&&Ar
 /* ④ 하루 알림(그 시각까지 5분마다 운영판이 냈을 알림 + 알림판 경고·오류·미확인 + 출차 혼잡 시작) */
 function dayAlerts(list,log,o,now){const agency=o.mode==='agency',slots=[];
   for(const r of list){if(r[0]>now)break;const L=list.filter(x=>x[0]<=r[0]),Lc=agency?L.map(x=>[x[0],x[1],null,null,'']):L;slots.push([r[0],O.opsAlerts(Lc,{day:o.day,shows:o.shows||[]})])}
-  const S=step(list,log,o,now),out=O.alertRuns(slots).map(a=>({from:a.from,to:a.to,lv:a.lv,text:a.last,kind:'알림'}));
+  const S=step(list,log,o,now),out=O.alertRuns(slots).map(a=>({from:a.from,to:a.to,lv:a.lv,text:a.last,kind:'알림',ops:1}));
   if(S.n2!=null)out.push({from:hm(S.n2),to:hm(S.n2),lv:'warn',text:'출차 혼잡 시작 · 주차 10분 감소 78대 두 번 연속',kind:'알림'});
   for(const [key,lv,name] of [['error','hot','오류'],['warn','warn','경고'],['unknown','','미확인']])for(const e of S.bd[key]){const t=/^(\d\d:\d\d)(?:~(\d\d:\d\d))? /.exec(e.text);out.push({from:t?t[1]:e.from,to:t?t[2]||t[1]:e.to,lv,text:e.text.replace(/^\d\d:\d\d(~\d\d:\d\d)? /,''),kind:name})}
   return out.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0)}
@@ -129,11 +129,27 @@ function csv(r){const S=r.series,lv=new Map(r.list.map(x=>[x[0],x[4]||''])),mp=(
 function enc(s){const p=new URLSearchParams();p.set('d',s.day);p.set('m',s.mode);p.set('b',s.base);p.set('t',hm(s.now));
   if(showKey(s.shows)!==showKey(showsOf(s.day)))p.set('sh',s.shows.length?s.shows.map(x=>[x.v,hm(x.s),hm(x.e),x.a,String(x.nm||'').replace(/[|~]/g,' ')].join('~')).join('|'):'-');
   for(const k in DEFV){const v=s.v&&s.v[k]!=null?String(s.v[k]):DEFV[k];if(v!==DEFV[k])p.set(k,v)}
-  RK.forEach(k=>{const v=s.r&&s.r[k];if(v!=null&&v!=='')p.set('r_'+k,v)});return p.toString()}
+  RK.forEach(k=>{const v=s.r&&s.r[k];if(v!=null&&v!=='')p.set('r_'+k,v)});if(s.vs)p.set('vs',s.vs);return p.toString()}
 function dec(q){const p=new URLSearchParams(q||''),out={v:{},r:{}},tm=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:null};
   if(/^\d{4}-\d{2}-\d{2}$/.test(p.get('d')||''))out.day=p.get('d');if(['agency','all'].includes(p.get('m')))out.mode=p.get('m');if(['pattern','real'].includes(p.get('b')))out.base=p.get('b');
   const t=tm(p.get('t'));if(t!=null)out.now=Math.min(1435,Math.round(t/5)*5);
   if(p.has('sh'))out.shows=p.get('sh')==='-'?[]:p.get('sh').split('|').map(x=>x.split('~')).filter(a=>P.VENS.includes(a[0])&&tm(a[1])!=null&&tm(a[2])!=null).map(a=>({v:a[0],s:tm(a[1]),e:tm(a[2]),a:+a[3]||P.CAP[a[0]],nm:a[4]||''}));
-  for(const k in DEFV)if(p.has(k))out.v[k]=p.get(k);RK.forEach(k=>{if(p.has('r_'+k))out.r[k]=p.get('r_'+k)});return out}
-globalThis.OSIM={band,build,simulate,DEFV,RK,showsOf,changes,plain,arrow,diffView,siteCheck,csv,enc,dec};
+  for(const k in DEFV)if(p.has(k))out.v[k]=p.get(k);RK.forEach(k=>{if(p.has('r_'+k))out.r[k]=p.get('r_'+k)});if(p.get('vs'))out.vs=p.get('vs');return out}
+/* 설정(주소에 담는 것과 같은 모양) → 계산 옵션. data = {real, reallog, prev}(저장 기록일 때) */
+function optsFrom(S,data){const v={...DEFV,...(S.v||{})},tm=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+ +m[2]:null},pair=(a,b)=>{const x=tm(v[a]),y=tm(v[b]);return x!=null&&y!=null&&y>=x?[x,y]:null},n=k=>+v[k]||0;
+  const q={};RK.forEach(k=>{if(S.r&&S.r[k]!=null&&S.r[k]!=='')q[k]=S.r[k]});const jm=tm(v.jm),jd=n('jd'),D=data||{};
+  return{day:S.day,mode:S.mode||'all',base:S.base||'pattern',shows:(S.shows||showsOf(S.day)).map(x=>({...x,a:+x.a||P.CAP[x.v]||3000})),now:S.now==null?1260:+S.now,dawn:n('dawn')||4000,
+    adj:{carK:n('carK')/100,carAdd:n('carAdd'),pplK:n('pplK')/100,pplAdd:n('pplAdd')},
+    faults:{pplGap:pair('pg0','pg1'),carGap:pair('cg0','cg1'),reason:v.reason==='1',jump:jm!=null&&jd?{m:jm,d:jd}:null,stale:pair('st0','st1'),late:n('late')},
+    elev:v.elev==='1',rules:O.cleanRules(q),real:D.real||undefined,reallog:D.reallog||undefined,prev:D.prev||null}}
+/* 그때 기록(5분마다 수집 함수가 forecast_log에 남긴 운영판 알림) [[분,[알림…]],…] → 그 시각까지의 묶음. 시뮬레이션의 운영판 알림 묶음과 대조 */
+function recRuns(rec,now){return O.alertRuns((rec||[]).filter(x=>x[0]<=now)).map(a=>({from:a.from,to:a.to,lv:a.lv,text:a.last,kind:'알림'}))}
+/* 대조: 기록이 시작된 칸부터 그 시각까지, 아무것도 안 바꾼 그날을 사이트와 같은 자료(기관 + 서울시)로 5분마다 운영판 식에 넣어 묶은 것 ↔ 그때 기록 묶음 */
+function recCompare(o,rec,now){if(!Array.isArray(rec)||!rec.length||o.base!=='real')return null;const from=rec[0][0],p={...plain(o),mode:'all'};
+  return withShows(p.day,p.shows,()=>{const {list}=build(p),slots=[];for(const r of list){if(r[0]>now)break;if(r[0]<from)continue;slots.push([r[0],O.opsAlerts(list.filter(x=>x[0]<=r[0]),{day:p.day,shows:p.shows})])}
+    /* 5분 칸마다 알림 묶음(종류·대상·단계·글)이 똑같은지. 기록이 빠진 칸은 '기록 없음'으로 셈 */
+    const sig=a=>JSON.stringify((a||[]).map(x=>[x.k,x.v||'',x.lv,x.text||O.opsText(x)]).sort()),R=new Map(rec.filter(x=>x[0]<=now).map(x=>[x[0],x[1]])),diff=[],miss=[];
+    for(const [m,a] of slots){if(!R.has(m)){miss.push(m);continue}if(sig(a)!==sig(R.get(m)))diff.push(m)}
+    const n=slots.length-miss.length;return{from,rec:recRuns(rec,now),n,same:n-diff.length,diff,miss,all:n>0&&!diff.length}})}
+globalThis.OSIM={band,build,simulate,DEFV,RK,showsOf,changes,plain,arrow,diffView,siteCheck,csv,enc,dec,optsFrom,recRuns,recCompare};
 })();
