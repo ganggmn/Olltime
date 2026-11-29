@@ -55,6 +55,7 @@ tr.off td{color:var(--ink-2)}
 .gview{display:contents}
 .more{all:unset;cursor:pointer;display:block;width:100%;padding:12px 0;text-align:center;font-size:14px;color:var(--ink);border-bottom:1px solid var(--line-weak)}
 .more:hover{background:#F0F0F2}.more:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.em .det{margin-top:16px}.em .det dl{grid-template-columns:1fr}.em .det dl div{grid-template-columns:96px 1fr}
 @media(max-width:1180px){.em .grid2{grid-template-columns:1fr}.em .box{height:60vh}}
 </style></head><body><script>if(/[?&]embed/.test(location.search))document.documentElement.classList.add('em')</script><main>
 <div class="top"><div><h1>올공 만차 때 근처 주차장 · 시안</h1>
@@ -114,7 +115,7 @@ const T=(x,y,s,o)=>{o=o||{};const fs=o.fs||12,dx=o.dx||0,dy=o.dy||0;const t=el('
 let ALL=false,DAY=1,HR=4,ON=-1;const KW={},KWL=new Set();
 /* 메인에 끼울 때: 요일은 오늘(서울 시각, 토·일만 주말로), 표는 걸어서 빠른 5곳 + 더 보기 */
 const EM=document.documentElement.classList.contains('em');let MORE=!EM;
-if(EM){const wd=new Date(Date.now()+9*36e5).getUTCDay();DAY=wd===0?2:wd===6?1:0}
+if(EM){const wd=new Date(Date.now()+9*36e5).getUTCDay();DAY=wd===0?2:wd===6?1:0;document.querySelector('.pane').appendChild($('det'))} /* 끼울 때 주차장 상세는 표 아래(오른쪽)로 */
 const kakao=i=>{const r=D.lots[i];if(r.ws!=='route'||KW[r.code]||KWL.has(r.code))return;KWL.add(r.code);detail(i);
  fetch((location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk?lot='+encodeURIComponent(r.code),{cache:'no-store'}).then(x=>x.json().catch(()=>({ok:false,note:'응답 형식이 다름'}))).catch(()=>({ok:false,note:'서버에 닿지 못함'})).then(j=>{KW[r.code]=j;KWL.delete(r.code);draw();if(ON===i)hl(i)})};
 const [dx,dy]=D.dome;
