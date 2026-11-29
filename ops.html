@@ -43,7 +43,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <ol class="tl" id="tl"></ol>
 <h2>10분마다 역으로 걷는 사람과 문으로 나가는 차</h2>
 <svg id="ch" viewBox="0 0 720 260" role="img" aria-label="10분별 사람과 차"></svg>
-<div class="lg"><span><i style="width:12px;height:12px;background:#0A0A0A"></i>올림픽공원역 방향으로 걷는 사람 (10분, 왼쪽 눈금)</span><span><i style="width:22px;height:0;border-top:3px solid #DC2626"></i>북2·동2·남2문으로 나가는 차, 평소보다 늘어난 만큼 (10분, 오른쪽 눈금)</span></div>
+<div class="lg"><span><i style="width:12px;height:12px;background:#0A0A0A"></i>올림픽공원역 방향으로 걷는 사람 (10분, 왼쪽 눈금)</span><span><i style="width:22px;height:0;border-top:2px dashed #6B6B74"></i>북2·동2·남2문으로 나가는 차, 평소보다 늘어난 만큼 (10분, 오른쪽 눈금)</span></div>
 <h2 id="score">알림판과 자동 평가</h2>
 <dl class="kv"><div><dt>평가</dt><dd>2시간 전 예상 vs 실측 · 매일</dd></div><div><dt><b>경고</b></dt><dd>값 수신 성공 · 급변</dd></div><div><dt><b>오류</b></dt><dd>값 수신 실패 · 이유 기록 있음</dd></div><div><dt><b>미확인</b></dt><dd>원인 판별 불가</dd></div><div><dt>기준</dt><dd>아래 입력값 · 빈칸 = 미사용</dd></div></dl>
 <div class="show" style="border-bottom:1px solid var(--line)">
@@ -112,7 +112,7 @@ function render(){
   [0,.5,1].forEach(f=>{P('line',{x1:X0,x2:X1,y1:y(ym*f),y2:y(ym*f),stroke:'#E5E5E5'});P('text',{x:X0-5,y:y(ym*f)+4,'text-anchor':'end',class:'ax'},num(ym*f));P('text',{x:X1+5,y:y(ym*f)+4,class:'ax',fill:'#B91C1C'},num(cm*f))});
   for(let m=Math.ceil(ts/60)*60;m<=te;m+=NAR?120:60)P('text',{x:xs(m),y:H-6,'text-anchor':'middle',class:'ax'},(Math.floor(m/60)%24)+'시');
   const bw=Math.max(2,(X1-X0)/((te-ts)/10)-2);for(let b=Math.floor(ts/10);b<te/10&&b<B;b++){const v=o.we[b]+o.inE[b];if(v>=1)P('rect',{x:xs(b*10)+1,y:y(v),width:bw,height:Math.max(1,y(0)-y(v)),fill:'#0A0A0A',rx:2})}
-  let d='';for(let b=Math.floor(ts/10);b<te/10&&b<B;b++)d+=(d?'L':'M')+(xs(b*10)+bw/2+1).toFixed(1)+','+yc(Math.max(0,cars[b])).toFixed(1);P('path',{d,fill:'none',stroke:'#DC2626','stroke-width':2,'stroke-linejoin':'round'});
+  let d='';for(let b=Math.floor(ts/10);b<te/10&&b<B;b++)d+=(d?'L':'M')+(xs(b*10)+bw/2+1).toFixed(1)+','+yc(Math.max(0,cars[b])).toFixed(1);P('path',{d,fill:'none',stroke:'#6B6B74','stroke-width':2,'stroke-dasharray':'6 3','stroke-linejoin':'round'});
   shows.forEach(x=>[x.s,x.e].forEach((m,j)=>{P('line',{x1:xs(m),x2:xs(m),y1:12,y2:H-24,stroke:'#6B6B74','stroke-dasharray':'3 4'});P('text',{x:xs(m)+4,y:20,class:'ax'},j?'끝':'시작')}));
   alerts();
 }
@@ -126,7 +126,7 @@ function alerts(){const sec=$('#live');if(day!==today||!live||!live.length){sec.
     const fc=m=>pAt(m)+bAt(bt,m-last.m)*(last.v-pAt(last.m));let t90=null,t70=null,mx={v:0,m:0};for(let m=last.m+10;m<1440;m+=10){const v=fc(m);if(v>mx.v)mx={v,m};if(t90==null&&v>=1980)t90=m;if(t70==null&&v>=1540)t70=m}
     if(last.v>=1980)out.push(['hot',`<b>주차장 만차</b> · ${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}%`+(mx.v>last.v?` · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`:'')]);
     else if(t90!=null)out.push(['hot',`<b>만차(90%) ${hm(t90)} (예상, +${t90-last.m}분)</b> · ${hm(last.m)} ${num(last.v)}대`]);
-    else if(last.v<1540&&t70!=null)out.push(['warn',`<b>혼잡(70%) ${hm(t70)} (예상)</b> · ${hm(last.m)} ${num(last.v)}대 · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`]);
+    else if(last.v<1540&&t70!=null)out.push(['warn',`<b>약간 혼잡(70%) ${hm(t70)} (예상)</b> · ${hm(last.m)} ${num(last.v)}대 · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`]);
     else out.push(['',`주차장 ${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}% · 만차 없음 (예상)`])}
   shows.forEach((x,i)=>{if(x.det)return out.push(['',`${x.v}: 시간표 → 퇴장 시작 ${hm(x.e+LAG)}`]);const after=ppl.filter(p=>p.m>=x.s+90);let det=null;for(let j=0;j<after.length&&det==null;j++){const prev=after.filter(p=>p.m<=after[j].m-8&&p.m>=after[j].m-12).pop();if(prev&&prev.hi-after[j].hi>=2000)det=prev.m}
     if(det!=null){if(Math.abs(det-(x.e+LAG))>10)out.push(['hot',`<b>${x.v}: 퇴장 감지 ${hm(det)}</b> · 공원 인원 ≤ −2,000명/10분 · 시간표 ${hm(x.e+LAG)} <br><button type="button" data-fit="${i}" data-t="${det}">시간표 → ${hm(det)}</button>`]);else out.push(['',`${x.v}: 퇴장 감지 ${hm(det)} = 시간표`])}
