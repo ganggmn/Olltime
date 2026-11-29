@@ -124,9 +124,9 @@
 
 Vercel 프로젝트 Settings → Environment Variables에 아래 이름으로 넣고 **Sensitive**를 켜요. 값은 맥의 `.env`와 Vercel에만 있어요. 넣은 뒤에는 다시 배포해야 적용돼요.
 
-`SEOUL_KEY`, `SEOUL_SUBWAY_KEY`, `KOPIS_KEY`, `DATA_GO_KR_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `COLLECT_TOKEN`, `KCISA_KEY_PERF`(문화공공데이터광장 공연정보)
+`SEOUL_KEY`, `SEOUL_SUBWAY_KEY`, `KOPIS_KEY`, `DATA_GO_KR_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `KAKAO_REST_KEY`, `KCISA_KEY_PERF`(문화공공데이터광장 공연정보), `COLLECT_TOKEN`(선택: 정하면 수집 주소를 토큰이 맞을 때만 받음)
 
-5분 수집(`.github/workflows/collect.yml`)은 main에서만 돌아요. GitHub 저장소 Settings → Secrets and variables → Actions에 `COLLECT_TOKEN`(Vercel과 같은 값)을, 배포 주소가 바뀌면 Variables에 `SITE_URL`을 넣어요.
+5분 수집(`.github/workflows/collect.yml`)은 main에서만 돌아요. Vercel에 `COLLECT_TOKEN`을 정했다면 GitHub 저장소 Settings → Secrets and variables → Actions에도 같은 값을 넣어요(정하지 않았으면 필요 없음). 배포 주소가 바뀌면 Variables에 `SITE_URL`을 넣어요.
 
 ## 지키는 것
 
