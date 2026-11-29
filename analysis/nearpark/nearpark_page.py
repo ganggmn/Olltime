@@ -176,7 +176,7 @@ page = head + css + '''</style></head><body><script>if(/[?&]embed/.test(location
 <div><dt>실시간</dt><dd>빈자리를 실시간으로 주는 곳만 조회 시각과 지금 서 있는 차 대수를 적었어요. 면은 주차 칸 하나(차 1대 자리)예요. 70% 넘게 차면 도착했을 때 자리가 없을 수 있다고 봐요. 값은 서울시 시영주차장 실시간 주차대수 정보에서 받고, 페이지를 열어 둔 동안 5분마다 다시 받아요.</dd></div>
 <div><dt>한계</dt><dd>공연 날 이 주차장들도 차는지는 자료가 없어요. 서울시 목록의 갱신일이 2019~2026년으로 섞여 있고, 현장 확인은 안 했어요.</dd></div>
 </dl>
-<p class="sub" id="src" style="margin-top:14px">주차장: 서울특별시 주차정보안내시스템(2026-11-29 조회), 공공데이터포털 전국주차장정보표준데이터(공영, 2026-04 기준) · 실시간: 서울특별시 공공데이터(서울시 시영주차장 실시간 주차대수 정보) · 지도 © OpenStreetMap 기여자</p>
+<p class="sub" id="src" style="margin-top:14px">주차장: 서울특별시 주차정보안내시스템(2026-11-29 조회), 공공데이터포털 전국주차장정보표준데이터(공영, 2026-04 기준) · 실시간: 서울특별시 공공데이터(서울시 시영주차장 실시간 주차대수 정보) · 도보 경로: 카카오맵 · 지도 © OpenStreetMap 기여자</p>
 </main>
 <script>
 const D=''' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ''';
@@ -253,7 +253,7 @@ function draw(){mk.forEach((m,k)=>{m.g.style.display=(ALL||D.lots[k].ok)?'':'non
  let nshow=0;const LIM=MORE?1e9:LIM0,NOK=D.lots.filter(r=>r.ok).length;
  $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r.ok)||(r.ok&&++nshow>LIM)?'':`<tr data-i="${i}" class="${r.ok?'':'off'}"><td class="k">${r.ok?i+1:''}</td><td>${r.n}<small>${r.ok?`${r.addr}${EM?'':` · 직선 ${r.m.toLocaleString('ko-KR')}m`}`:r.why.join(' · ')}</small></td><td class="n">${(k=>k&&k.ok?`${k.min}분<small>${DM(k.m)}</small>`:KB[r.code]?`${KB[r.code].min}분<small>${DM(KB[r.code].m)}</small>`:`약 ${r.w}분<small>${DM(r.wm)}</small>`)(KW[r.code])}</td><td class="nw">${hrs(r.h[DAY])}</td><td class="n">${won(fee(r,HR))}</td><td>${r.rt?`<b>${rtx(r)}</b><small>${rtsub(r)}</small>`:'무'}</td></tr>`).join('');
  $('more').hidden=MORE||NOK<=LIM0;if(EM)$('more').textContent=`${NOK-LIM0}곳 더 보기`;
- $('tbl').classList.toggle('nort',!D.lots.some(r=>r.rt));if(EM)$('src').textContent='출처: 서울시 주차정보안내시스템 · 공공데이터포털'+(D.lots.some(r=>r.rt)?' · 서울특별시 공공데이터(시영주차장 실시간)':'')+' · 지도 © OpenStreetMap 기여자';
+ $('tbl').classList.toggle('nort',!D.lots.some(r=>r.rt));if(EM)$('src').textContent='출처: 서울시 주차정보안내시스템 · 공공데이터포털'+(D.lots.some(r=>r.rt)?' · 서울특별시 공공데이터(시영주차장 실시간)':'')+' · 도보 경로: 카카오맵 · 지도 © OpenStreetMap 기여자';
  $('vA').setAttribute('aria-pressed',String(!ALL));$('vB').setAttribute('aria-pressed',String(ALL));
  document.querySelectorAll('#sD button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===DAY)));document.querySelectorAll('#sH button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===HR)));
  if(ON>=0)hl(ON)}
