@@ -30,7 +30,19 @@ export function parseNearRt(responses) {
   }
   return { lots, listed: [...listed].filter(c => !lots[c]) };
 }
+/* 임시 확인: 한국교통안전공단 주차정보 제공 API(공공데이터포털 15099883)를 우리 키로 부를 수 있는지, 응답 모양 */
+async function probeTs(res) {
+  const k = process.env.DATA_GO_KR_KEY; if (!k) return res.status(200).json({ key: false });
+  const kp = /%[0-9A-Fa-f]{2}/.test(k) ? k : encodeURIComponent(k), out = {};
+  for (const op of ['PrkSttusInfo_v1', 'PrkOprInfo_v1', 'PrkRealtimeInfo_v1']) {
+    try { const r = await fetch(`https://apis.data.go.kr/B553881/Parking_v1/${op}?serviceKey=${kp}&pageNo=1&numOfRows=3&format=2`, { signal: AbortSignal.timeout(8000) }); const t = await r.text(); out[op] = { status: r.status, body: t.split(k).join('').split(kp).join('').slice(0, 900) }; }
+    catch (e) { out[op] = { err: String(e && e.name) }; }
+  }
+  return res.status(200).json(out);
+}
+
 export default async function handler(req, res) {
+  if ((req.query || {}).probe === 'ts') { res.setHeader('Cache-Control', 'no-store'); return probeTs(res); }
   const key = process.env.SEOUL_KEY;
   if (!key) { res.setHeader('Cache-Control', 'no-store'); return res.status(503).json({ ok: false, note: '서울시 키가 아직 설정되지 않았어요' }); }
   try {
