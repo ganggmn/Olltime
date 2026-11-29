@@ -47,8 +47,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .post .no,.pin{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font:600 13px/24px Pretendard,system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
 .post .pl{font-weight:600;font-size:16px;line-height:24px}.post .rw{margin:6px 0 0;font-size:15px}.post .rw time{font-weight:600;font-variant-numeric:tabular-nums;margin-right:8px}
 .post .why{display:block;font-size:13px;color:var(--ink-2)}
-.pth{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:12px 0 4px;font-size:14px;color:var(--ink-2)}.pth label{display:flex;align-items:center;gap:6px}
-.pth input{font:inherit;font-size:15px;color:var(--ink);width:76px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-variant-numeric:tabular-nums}
+.pth{margin:12px 0 4px;font-size:14px;color:var(--ink-2)}.pth p{margin:0;line-height:44px}.pth p+p{margin-top:2px}
+.pth input{font:inherit;font-size:15px;color:var(--ink);width:72px;margin:0 6px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-variant-numeric:tabular-nums}
 .pth button{font:inherit;font-size:14px;color:var(--ink-2);background:none;border:0;text-decoration:underline;min-height:40px;cursor:pointer;padding:0}
 #pmap{height:360px;margin-top:10px;border:1px solid var(--line);background:var(--surface-2)}.pin{border:2px solid #fff;box-sizing:content-box}
 .leaflet-container{font-family:Pretendard,system-ui,sans-serif}.leaflet-tile-pane{filter:grayscale(1) contrast(.92) brightness(1.04)}
@@ -62,8 +62,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <section id="live" hidden><h2>지금 알림</h2><ul class="al" id="al"></ul></section>
 <p class="sum" id="sum"></p>
 <h2>인력 배치가 필요한 곳</h2>
-<p class="sub">예상 몰림 · 공연 일정·관객 수 + 교통수단 몫(생활이동) + 지하철 승하차 + 문별 출차</p>
-<div class="pth" role="group" aria-label="배치 기준"><label>사람 ≥<input type="number" inputmode="numeric" min="10" max="5000" step="10" id="p_pp">명/10분</label><label>사람·차 겹침 차 ≥<input type="number" inputmode="numeric" min="1" max="500" step="1" id="p_pc">대/10분</label><label>출차 ≥<input type="number" inputmode="numeric" min="1" max="500" step="1" id="p_ph">대/10분</label><button type="button" id="p_def">기본값</button></div>
+<p class="sub">공연 일정과 관객 수, 생활이동 교통수단 비율, 지하철 승하차, 문별 출차 기록으로 예상했어요.</p>
+<div class="pth" role="group" aria-label="배치 기준">
+<p><label for="p_pp">10분 동안 한곳을 지나는 사람이</label><input type="number" inputmode="numeric" min="10" max="5000" step="10" id="p_pp">명 이상이면 배치가 필요한 곳으로 봐요.</p>
+<p><label for="p_pc">퇴장하는 사람이 위 기준을 넘을 때 동2문에서 나가는 차가 10분에</label><input type="number" inputmode="numeric" min="1" max="500" step="1" id="p_pc">대 이상이면 사람과 차가 겹친다고 봐요.</p>
+<p><label for="p_ph">한 문에서 나가는 차가 평소보다 10분에</label><input type="number" inputmode="numeric" min="1" max="500" step="1" id="p_ph">대 이상 늘면 출차가 몰린다고 봐요.</p>
+<p><button type="button" id="p_def">처음 값으로 되돌리기</button></p>
+</div>
 <ol class="post" id="post"></ol>
 <h2>시간표</h2>
 <ol class="tl" id="tl"></ol>
@@ -72,7 +77,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div id="pmap" role="img" aria-label="인력 배치 지점 지도"></div>
 <h2>10분마다 역으로 걷는 사람과 문으로 나가는 차</h2>
 <svg id="ch" viewBox="0 0 720 260" role="img" aria-label="10분별 사람과 차"></svg>
-<div class="lg"><span><i style="width:12px;height:12px;background:#0A0A0A"></i>올림픽공원역 방향으로 걷는 사람 (10분, 왼쪽 눈금)</span><span><i style="width:22px;height:0;border-top:2px dashed #6B6B74"></i>북2·동2·남2문으로 나가는 차, 평소보다 늘어난 만큼 (10분, 오른쪽 눈금)</span></div>
+<div class="lg"><span><i style="width:12px;height:12px;background:#0A0A0A"></i>올림픽공원역 쪽으로 걷는 사람, 모든 교통수단 (10분, 왼쪽 눈금)</span><span><i style="width:22px;height:0;border-top:2px dashed #6B6B74"></i>북2·동2·남2문으로 나가는 차, 평소보다 늘어난 만큼 (10분, 오른쪽 눈금)</span></div>
 <details class="ofold" id="showsbox"><summary><span class="fh">공연</span><span class="fs" id="shsum"></span></summary>
 <dl class="kv"><div><dt>종료 기본값</dt><dd>시작 + 공연 안내 시간 (없으면 150분)</dd></div><div><dt>관객 수</dt><dd>임시값 → 예매 수로 교체</dd></div><div><dt>±10분</dt><dd>즉시 재계산</dd></div></dl>
 <div id="shows"></div>
@@ -104,9 +109,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <h3 style="font-size:14px;font-weight:600;margin:20px 0 0">평가 방법</h3><dl class="kv"><div><dt>주기</dt><dd>20분</dd></div><div><dt>예상</dt><dd>2시간 전까지 값만 사용</dd></div><div><dt>주차 비교</dt><dd>실측 = 한국체육산업개발 실시간 주차현황</dd></div><div><dt>인원 비교</dt><dd>서울시 범위 안 추정값 · 범위 적중률 병기</dd></div><div><dt>평소 오차</dt><dd>그날 전체 오차의 중앙값</dd></div><div><dt>이상 징후 제외</dt><dd>급변·큰 오차 시각 ~ +2시간 제외</dd></div><div><dt>1시간 안 복귀</dt><dd>미확인</dd></div><div><dt>오류 기록</dt><dd>2026-11-25 저녁부터 · 이전 빈칸 = 미확인</dd></div><div><dt>주의</dt><dd>기준 완화 → 제외 시간 ↑ → 오차 ↓ (전체 값과 비교)</dd></div><div><dt>저장</dt><dd>이 브라우저</dd></div><div><dt>재현</dt><dd>analysis/live_score.mjs</dd></div></dl>
 </details>
 <details class="ofold"><summary><span class="fh">계산 방법 · 참고</span></summary>
-<h3 style="font-size:14px;font-weight:600;margin:20px 0 0">계산 방법</h3><dl class="kv"><div><dt>역 앞 보도 밀도</dt><dd>역 방향 사람(10분) ÷ 10 ÷ 폭 5.5m = 명/m/분 → Fruin 보행로 기준 경계 23·33·49·66·82명/m/분 = 0.30·0.43·0.71·1.11·2.0명/m² 사이를 이어서 바꿈 · 82 넘으면 2.0 이상</dd></div><div><dt>패턴</dt><dd>2025 큰 공연(관객 ≥ 9,000) 10분 패턴 × 관객 수 비례 · 공연별 합산</dd></div><div><dt>종료 후 역 방향</dt><dd>승차 증가 합 × 10분 비율 (21%, 25%, 19%, 13% …) · 역 승차 60일</dd></div><div><dt>승차 증가 중앙값</dt><dd>3,770명 (관객 13,452명)</dd></div><div><dt>1시간 묶음 일치</dt><dd>72.6%</dd></div><div><dt>몰림 시작</dt><dd>종료 + 25분 (2025 62일: 시작 + 2시간 55분 중앙값)</dd></div><div><dt>문별 차</dt><dd>입출차 10분 실제 평균</dd></div><div><dt>시작 전 역 방향</dt><dd>1시간 값 ÷ 6</dd></div></dl>
+<h3 style="font-size:14px;font-weight:600;margin:20px 0 0">계산 방법</h3><dl class="kv"><div><dt>역 앞 보도 밀도</dt><dd>역 방향 사람(10분) ÷ 10 ÷ 폭 5.5m = 명/m/분 → Fruin 보행로 기준 경계 23·33·49·66·82명/m/분 = 0.30·0.43·0.71·1.11·2.0명/m² 사이를 이어서 바꿈 · 82 넘으면 2.0 이상</dd></div><div><dt>패턴</dt><dd>2025 큰 공연(관객 ≥ 9,000) 10분 패턴 × 관객 수 비례 · 공연별 합산</dd></div><div><dt>종료 후 역 방향</dt><dd>관객의 41.7%가 끝난 뒤 10분마다 21%, 25%, 19%, 13% … 비율로 역 쪽으로 걸어가요. 비율은 공연 60일의 역 승차 증가에서 얻었어요.</dd></div><div><dt>승차 증가 중앙값</dt><dd>3,770명 (관객 13,452명)</dd></div><div><dt>1시간 묶음 일치</dt><dd>72.6%</dd></div><div><dt>몰림 시작</dt><dd>종료 + 25분 (2025 62일: 시작 + 2시간 55분 중앙값)</dd></div><div><dt>문별 차</dt><dd>입출차 10분 실제 평균</dd></div><div><dt>시작 전 역 방향</dt><dd>관객의 41.7%가 시작 3시간 전부터 역에서 공연장으로 와요. 시간대 비율은 공연일 역 하차 증가를 따르고, 1시간 값을 10분씩 똑같이 나눠요.</dd></div></dl>
 <h3 style="font-size:14px;font-weight:600;margin:20px 0 0">앞으로 30분 · 걷는 길</h3><dl class="kv"><div><dt>기준 시각</dt><dd>주차 감소 감지 − 15분 · 감지 전 = 시작 + 예정 시간 + 25분</dd></div><div><dt>동쪽 · 올림픽공원역</dt><dd>검증: 2025 51일 · 일치 78.4%</dd></div><div><dt>남쪽 · 북쪽</dt><dd>1시간 평균 ÷ 6 · 검증 전</dd></div><div><dt>10분 기준</dt><dd>보통 ≥ 50 · 약간 혼잡 ≥ 150 · 혼잡 ≥ 250명 (1시간 기준 ÷ 6) · 길 폭을 몰라 밀도는 아님</dd></div></dl>
-<h3 style="font-size:14px;font-weight:600;margin:20px 0 0">참고</h3><dl class="kv"><div><dt>인원 범위</dt><dd>지하철 확인분 = 관객의 약 28% · 버스·택시·도보 제외 → 실제 ≥ 표시</dd></div><div><dt>관객 기본값</dt><dd>KSPO DOME 13,000 (2025 중앙값 13,452 · 정원 15,000) · 올림픽홀 3,000 · 핸드볼경기장 5,000 (정원)</dd></div><div><dt>올림픽홀·핸드볼경기장</dt><dd>KSPO DOME 패턴 × 관객 비율 (가정)</dd></div><div><dt>종료 시각 이동</dt><dd>평균 패턴 계산값 · 실측 미확인</dd></div><div><dt>겹침·몰림 기준</dt><dd>걷기 150명/10분 · 차 35·55대/10분 (올타임 기준, 표준 아님)</dd></div><div><dt>빠져나감 알림</dt><dd>공원 인원 −2,000명/10분 · 11/22 기록으로 확인</dd></div><div><dt>만차 예상</dt><dd><a href="/trend" style="color:inherit">오늘 추이</a>와 같은 방법</dd></div><div><dt>출처</dt><dd>서울특별시 공공데이터 · 서울교통공사 · 한국체육산업개발 · 문화공공데이터광장(한국문화정보원) · <a href="/verify" style="color:inherit">검증 기록</a></dd></div></dl>
+<h3 style="font-size:14px;font-weight:600;margin:20px 0 0">참고</h3><dl class="kv"><div><dt>인원 범위</dt><dd>역 쪽 인원은 모든 교통수단(관객의 41.7%, 2025 생활이동 교통수단 비율)으로 셌어요. 지하철로 확인된 인원(관객의 약 28%)은 배치 목록에 따로 적어요.</dd></div><div><dt>관객 기본값</dt><dd>KSPO DOME 13,000 (2025 중앙값 13,452 · 정원 15,000) · 올림픽홀 3,000 · 핸드볼경기장 5,000 (정원)</dd></div><div><dt>올림픽홀·핸드볼경기장</dt><dd>KSPO DOME 패턴 × 관객 비율 (가정)</dd></div><div><dt>종료 시각 이동</dt><dd>평균 패턴 계산값 · 실측 미확인</dd></div><div><dt>겹침·몰림 기준</dt><dd>기본값은 10분에 사람 150명, 차 35대·55대예요. 올타임이 정한 값이라 표준은 아니고, 운영자가 '인력 배치가 필요한 곳'에서 바꿀 수 있어요.</dd></div><div><dt>빠져나감 알림</dt><dd>공원 인원 −2,000명/10분 · 11/22 기록으로 확인</dd></div><div><dt>만차 예상</dt><dd><a href="/trend" style="color:inherit">오늘 추이</a>와 같은 방법</dd></div><div><dt>출처</dt><dd>서울특별시 공공데이터 · 서울교통공사 · 한국체육산업개발 · 문화공공데이터광장(한국문화정보원) · <a href="/verify" style="color:inherit">검증 기록</a></dd></div></dl>
 </details>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -115,7 +120,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <script src="/ops_model.js"></script>
 <script>
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg',num=n=>Math.round(n).toLocaleString('ko-KR'),hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`},toM=s=>+s.slice(0,2)*60+ +s.slice(3,5);
-const {AUD0,DUR,VENS,CAP,KER,PRE_E,GIN,GOUT,TOT,LAG,W_HOT,C_WARN,C_HOT,WID,SH,PTO,calc,flows,runs}=OPSM;
+const {AUD0,DUR,VENS,CAP,KER,PRE_E,GIN,GOUT,TOT,LAG,W_HOT,C_WARN,C_HOT,WID,PD,postRules,peakAll,staff,ptName,calc,flows,runs}=OPSM;
 const EVT=OLL.EVT;
 const kst=()=>new Date(Date.now()+9*3600e3),today=kst().toISOString().slice(0,10),nowM=()=>{const k=kst();return k.getUTCHours()*60+k.getUTCMinutes()};
 const mkDays=()=>[...new Set([today].concat(Object.keys(EVT).filter(d=>d>=today)))].sort().slice(0,5);let DAYS=mkDays();const INI={};
@@ -126,54 +131,46 @@ function render(){
   $('#shows').innerHTML=shows.map((x,i)=>`<div class="show">${x.nm?`<b style="grid-column:1/-1;font-weight:600">${x.nm}</b>`:''}<label>공연장<select data-i="${i}" data-f="v">${VENS.map(v=>`<option${v===x.v?' selected':''}>${v}</option>`).join('')}</select></label><label>관객 수(명)<input type="number" inputmode="numeric" min="500" max="60000" step="500" value="${x.a}" data-i="${i}" data-f="a"></label><label style="grid-column:1/-1">시작<input type="time" step="600" value="${hm(x.s)}" data-i="${i}" data-f="s"></label><div class="st"><label>끝<input type="time" step="600" value="${hm(x.e)}" data-i="${i}" data-f="e"></label><button type="button" data-i="${i}" data-sh="-10" aria-label="끝나는 시각 10분 앞으로">−10분</button><button type="button" data-i="${i}" data-sh="10" aria-label="끝나는 시각 10분 뒤로">+10분</button></div>${shows.length>1?`<button type="button" class="rm" data-rm="${i}">이 공연 삭제</button>`:''}</div>`).join('')||'<p class="sub" style="padding:12px 0">큰 공연 0 · 공연 추가</p>';
   $('#warn').textContent=warn;
   $('#shsum').innerHTML=shows.map(x=>`${x.nm?x.nm+' · ':''}${x.v} · ${hm(x.s)}–${hm(x.e)} · ${num(x.a)}명`).join('<br>');if(!shows.length)$('#showsbox').open=true;
-  const o=calc(shows),B=o.we.length,ev=[];
+  const ST=staff(shows,pget()),o=ST.o,F=ST.F,T=ST.T,B=o.we.length,ev=[],pa=peakAll(F);
   shows.forEach(x=>{const n=x.nm?`${x.nm} (${x.v})`:x.v;ev.push([x.s,`${n} 시작`,`관객 ${num(x.a)}명 기준`]);ev.push([x.e,`${n} 끝`,x.det?'실시간 값으로 맞춘 시각':'예정']) });
-  runs(B,b=>o.inE[b]>=W_HOT).forEach(r=>ev.push([r.a*10,`~${hm(r.b*10+10)} 올림픽공원역 → 공연장 몰림`,`최대 ${num(Math.max(...o.inE.slice(r.a,r.b+1)))}명/10분`]));
-  runs(B,b=>o.we[b]>=W_HOT&&o.cd[b]>=C_WARN).forEach(r=>ev.push([r.a*10,`~${hm(r.b*10+10)} 동2문 앞 사람·차 겹침`,`역 방향 최대 ${num(Math.max(...o.we.slice(r.a,r.b+1)))}명/10분 · 동2문 출차 최대 ${num(Math.max(...o.cd.slice(r.a,r.b+1)))}대/10분 · 역 출구–동2문 60m · 안내 인력 필요`,1]));
-  runs(B,b=>o.cn[b]>=C_HOT).forEach(r=>ev.push([r.a*10,`~${hm(r.b*10+10)} 북2문 출차 몰림`,`평소 + 최대 ${num(Math.max(...o.cn.slice(r.a,r.b+1)))}대/10분 · 북2문 최대 약 90대/10분 → 대기 발생`,1]));
-  runs(B,b=>o.we[b]>=W_HOT).forEach(r=>{const seg=[...o.we.slice(r.a,r.b+1)],mx=Math.max(...seg);ev.push([(r.a+seg.indexOf(mx))*10,`올림픽공원역 방향 최대`,`${num(mx)}명/10분 · 역 3번 출구 도착 = +8분`,1]);ev.push([r.b*10+10,`올림픽공원역 방향 해소`,`< ${W_HOT}명/10분`])});
+  runs(B,b=>F.opk3.in[b]>=T.pp).forEach(r=>ev.push([r.a*10,`~${hm(r.b*10+10)} 올림픽공원역 → 공연장 몰림`,`최대 약 ${num(Math.max(...F.opk3.in.slice(r.a,r.b+1)))}명/10분`]));
+  runs(B,b=>F.e2.out[b]>=T.pp&&o.cd[b]>=T.pc).forEach(r=>ev.push([r.a*10,`~${hm(r.b*10+10)} 동2문 앞 사람·차 겹침`,`동2문 앞 사람 최대 약 ${num(Math.max(...F.e2.out.slice(r.a,r.b+1)))}명/10분 · 동2문 출차 최대 ${num(Math.max(...o.cd.slice(r.a,r.b+1)))}대/10분 · 역 출구–동2문 60m · 안내 인력 필요`,1]));
+  runs(B,b=>o.cn[b]>=T.ph).forEach(r=>ev.push([r.a*10,`~${hm(r.b*10+10)} 북2문 출차 몰림`,`평소 + 최대 ${num(Math.max(...o.cn.slice(r.a,r.b+1)))}대/10분 · 북2문 최대 약 90대/10분 → 대기 발생`,1]));
+  runs(B,b=>F.opk3.out[b]>=T.pp).forEach(r=>{const seg=[...F.opk3.out.slice(r.a,r.b+1)],mx=Math.max(...seg);ev.push([(r.a+seg.indexOf(mx))*10,`올림픽공원역 방향 최대`,`약 ${num(mx)}명/10분 · 역 3번 출구 도착 = +8분`,1]);ev.push([r.b*10+10,`올림픽공원역 방향 해소`,`< ${num(T.pp)}명/10분`])});
   /* 역 앞 보도 밀도: 역 방향 사람(10분) ÷ 10 ÷ 폭 → 명/m/분 → 명/m²(model.js densOf). 기준은 운영자가 정함(빈칸 = 안 씀) */
-  const dk=b=>OLL.densOf((o.we[b]+o.inE[b])/10/WID).k,DR=OLL.cleanRules(rget()).dens;let dmx={k:0,b:0};for(let b=0;b<B;b++){const k=dk(b);if(k>dmx.k)dmx={k,b}}
+  const dk=b=>OLL.densOf((F.opk3.out[b]+F.opk3.in[b])/10/WID).k,DR=OLL.cleanRules(rget()).dens;let dmx={k:0,b:0};for(let b=0;b<B;b++){const k=dk(b);if(k>dmx.k)dmx={k,b}}
   if(DR!=null)runs(B,b=>dk(b)>=DR).forEach(r=>{let m=0;for(let b=r.a;b<=r.b;b++)m=Math.max(m,dk(b));ev.push([r.a*10,`~${hm(r.b*10+10)} 올림픽공원역 앞 보도 ${DR.toFixed(1)}명/m² 넘음`,`최대 ${m.toFixed(2)}명/m² · 폭 ${WID}m · 10분 평균`,1])});
   ev.sort((a,b)=>a[0]-b[0]);
   const grp=[];ev.forEach(e=>{const l=grp[grp.length-1];if(l&&l.t===e[0])l.it.push(e);else grp.push({t:e[0],it:[e]})});
-  $('#tl').innerHTML=grp.map(g=>{const hot=g.it.some(e=>e[3]),pk=hot&&o.pk>=W_HOT&&g.t===o.pt;return `<li class="${hot?'hot':''}${pk?' pk':''}"><time>${hm(g.t)}</time><i class="dot" aria-hidden="true"></i><div>${g.it.map(e=>`<p class="it${e[3]?' h':''}">${e[1]}<span>${e[2]}</span></p>`).join('')}</div></li>`}).join('')||'<li><time></time><i></i><div>공연 추가 → 시간표</div></li>';
-  posts(o,B);
-  const same=base&&Math.round(base.pk)===Math.round(o.pk)&&base.pt===o.pt;
-  $('#sum').innerHTML=shows.length?`역 방향 최대: <b>${hm(o.pt)} · ${num(o.pk)}명/10분</b> · 역 앞 보도 최대 <b>${dmx.k.toFixed(2)}명/m²</b> (${hm(dmx.b*10)})`+(base&&!same?` · 처음 넣은 값으로는 ${hm(base.pt)}에 약 ${num(base.pk)}명 <button type="button" id="rs" style="font:inherit;font-size:13px;background:none;border:0;text-decoration:underline;color:var(--ink-2);cursor:pointer;padding:6px 0">처음 값으로</button>`:''):'';
+  $('#tl').innerHTML=grp.map(g=>{const hot=g.it.some(e=>e[3]),pk=hot&&pa.pk>=T.pp&&g.t===pa.pt;return `<li class="${hot?'hot':''}${pk?' pk':''}"><time>${hm(g.t)}</time><i class="dot" aria-hidden="true"></i><div>${g.it.map(e=>`<p class="it${e[3]?' h':''}">${e[1]}<span>${e[2]}</span></p>`).join('')}</div></li>`}).join('')||'<li><time></time><i></i><div>공연 추가 → 시간표</div></li>';
+  posts(ST);
+  const same=base&&Math.round(base.pk)===Math.round(pa.pk)&&base.pt===pa.pt;
+  $('#sum').innerHTML=shows.length?`역 방향 최대: <b>${hm(pa.pt)} · 약 ${num(pa.pk)}명/10분</b> · 역 앞 보도 최대 <b>${dmx.k.toFixed(2)}명/m²</b> (${hm(dmx.b*10)})`+(base&&!same?` · 처음 넣은 값으로는 ${hm(base.pt)}에 약 ${num(base.pk)}명 <button type="button" id="rs" style="font:inherit;font-size:13px;background:none;border:0;text-decoration:underline;color:var(--ink-2);cursor:pointer;padding:6px 0">처음 값으로</button>`:''):'';
   /* 그래프 */
   const svg=$('#ch');svg.innerHTML='';const P=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e};
   const ts=shows.length?Math.max(0,Math.min(...shows.map(x=>x.s))-200):840,te=shows.length?Math.min(1770,Math.max(...shows.map(x=>x.e))+130):1440,NAR=matchMedia('(max-width:560px)').matches,X0=NAR?66:40,X1=NAR?654:680,H=260,xs=m=>X0+(X1-X0)*(m-ts)/(te-ts);
-  const cars=[...o.cn].map((v,b)=>v+o.cd[b]+o.cs[b]),ym=Math.max(200,Math.ceil(Math.max(...o.we,...o.inE)/200)*200),cm=Math.max(60,Math.ceil(Math.max(...cars)/60)*60),y=v=>H-24-(H-40)*v/ym,yc=v=>H-24-(H-40)*v/cm;
+  const cars=[...o.cn].map((v,b)=>v+o.cd[b]+o.cs[b]),ym=Math.max(200,Math.ceil(Math.max(...F.opk3.out,...F.opk3.in)/200)*200),cm=Math.max(60,Math.ceil(Math.max(...cars)/60)*60),y=v=>H-24-(H-40)*v/ym,yc=v=>H-24-(H-40)*v/cm;
   [0,.5,1].forEach(f=>{P('line',{x1:X0,x2:X1,y1:y(ym*f),y2:y(ym*f),stroke:'#E5E5E5'});P('text',{x:X0-5,y:y(ym*f)+4,'text-anchor':'end',class:'ax'},num(ym*f));P('text',{x:X1+5,y:y(ym*f)+4,class:'ax',fill:'#B91C1C'},num(cm*f))});
   for(let m=Math.ceil(ts/60)*60;m<=te;m+=NAR?120:60)P('text',{x:xs(m),y:H-6,'text-anchor':'middle',class:'ax'},(Math.floor(m/60)%24)+'시');
-  const bw=Math.max(2,(X1-X0)/((te-ts)/10)-2);for(let b=Math.floor(ts/10);b<te/10&&b<B;b++){const v=o.we[b]+o.inE[b];if(v>=1)P('rect',{x:xs(b*10)+1,y:y(v),width:bw,height:Math.max(1,y(0)-y(v)),fill:'#0A0A0A',rx:2})}
+  const bw=Math.max(2,(X1-X0)/((te-ts)/10)-2);for(let b=Math.floor(ts/10);b<te/10&&b<B;b++){const v=F.opk3.out[b]+F.opk3.in[b];if(v>=1)P('rect',{x:xs(b*10)+1,y:y(v),width:bw,height:Math.max(1,y(0)-y(v)),fill:'#0A0A0A',rx:2})}
   let d='';for(let b=Math.floor(ts/10);b<te/10&&b<B;b++)d+=(d?'L':'M')+(xs(b*10)+bw/2+1).toFixed(1)+','+yc(Math.max(0,cars[b])).toFixed(1);P('path',{d,fill:'none',stroke:'#6B6B74','stroke-width':2,'stroke-dasharray':'6 3','stroke-linejoin':'round'});
   shows.forEach(x=>[x.s,x.e].forEach((m,j)=>{P('line',{x1:xs(m),x2:xs(m),y1:12,y2:H-24,stroke:'#6B6B74','stroke-dasharray':'3 4'});P('text',{x:xs(m)+4,y:20,class:'ax'},j?'끝':'시작')}));
   alerts();
 }
 /* 인력 배치가 필요한 곳: 시간표와 같은 계산(ops_model.js)을 지점별로 묶음. 좌표: api/_walk.js */
-const PT={opk3:['올림픽공원역 3번 출구 앞',37.516172,127.130716,[-4,26]],e2:['동2문 앞',37.515869,127.130401,[30,8]],n2:['북2문',37.523703,127.127884],s2:['남2문',37.514249,127.122817],w2:['서2문',37.522195,127.115862],'KSPO DOME':['KSPO DOME 앞',37.51845,127.1274],'핸드볼경기장':['핸드볼경기장 앞',37.51766,127.1271],'올림픽홀':['올림픽홀 앞',37.514818,127.12716],all:['공원 전체']};
-/* 배치 기준: 운영자가 바꿈(이 브라우저에 저장). 빈칸 = 기본값(시간표와 같은 값) */
-const PD={pp:W_HOT,pc:C_WARN,ph:C_HOT},PR={pp:[10,5000],pc:[1,500],ph:[1,500]};
-const pget=()=>{let r={};try{r=JSON.parse(localStorage.getItem('olltime_post')||'{}')}catch(e){}const o={};for(const k in PD){const v=Math.round(+r[k]);o[k]=Number.isFinite(v)&&r[k]!==''&&r[k]!=null?Math.min(PR[k][1],Math.max(PR[k][0],v)):PD[k]}return o};
+const PT={opk3:[37.516172,127.130716,[-4,26]],e2:[37.515869,127.130401,[30,8]],n2:[37.523703,127.127884],s2:[37.514249,127.122817],w2:[37.522195,127.115862],'KSPO DOME':[37.51845,127.1274],'핸드볼경기장':[37.51766,127.1271],'올림픽홀':[37.514818,127.12716]};
+/* 배치 기준: 운영자가 바꿈(이 브라우저에 저장). 빈칸 = 기본값(OPSM.PD) */
+const pget=()=>{try{return JSON.parse(localStorage.getItem('olltime_post')||'{}')}catch(e){return{}}};
 const pset=o=>{try{localStorage.setItem('olltime_post',JSON.stringify(o))}catch(e){}};
 let PM=null,PL=null;
-function posts(o,B){const F=flows(shows),T=pget(),it=[],mx=(a,r)=>Math.max(...a.slice(r.a,r.b+1)),tt=r=>`${hm(r.a*10)}–${hm(r.b*10+10)}`,pc=v=>(v*100).toFixed(1)+'%';
+function posts(ST){const T=ST.T,tt=x=>x.to!=null&&x.to!==x.t?`${hm(x.t)}–${hm(x.to)}`:hm(x.t);
   for(const k in T)$('#p_'+k).value=T[k];
-  const add=(k,r,v,w,a,y)=>it.push({k,t:r.a*10,v,tm:tt(r),w,a,y});
-  ['opk3','e2','n2','s2','w2'].forEach(k=>['in','out'].forEach(d=>{const f=F[k][d],st=k==='opk3'?['역 → 공연장','공연장 → 역']:k==='e2'?['역·동2문 → 공연장','공연장 → 동2문·역']:['문 → 공연장','공연장 → 문'];
-    runs(B,b=>f[b]>=T.pp).forEach(r=>{const v=mx(f,r);add(k,r,v,`${d==='in'?'입장':'퇴장'} · ${st[d==='in'?0:1]}`,`10분 최대 약 ${num(v)}명`,`관객의 ${pc(d==='in'?F[k].si:F[k].so)}${k==='opk3'?` · 지하철 확인 ${num(mx(d==='in'?o.inE:o.we,r))}명`:''} · 기준 ${num(T.pp)}명`)})}));
-  runs(B,b=>F.e2.out[b]>=T.pp&&o.cd[b]>=T.pc).forEach(r=>add('e2',r,mx(F.e2.out,r),'사람·차 겹침',`사람 약 ${num(mx(F.e2.out,r))}명 · 차 ${num(mx(o.cd,r))}대 / 10분`,`역 출구–동2문 60m · 기준 사람 ${num(T.pp)}명 + 차 ${num(T.pc)}대`));
-  [['n2',o.cn,'북2문 최대 약 90대/10분 · '],['e2',o.cd,''],['s2',o.cs,'']].forEach(([k,a,ex])=>runs(B,b=>a[b]>=T.ph).forEach(r=>add(k,r,0,'출차 몰림 · 차량 대기',`평소 + 최대 ${num(mx(a,r))}대 / 10분`,`${ex}2025 공연 뒤 입출차 기록 · 기준 ${num(T.ph)}대`)));
-  shows.forEach(x=>it.push({k:x.v,t:x.e+LAG,v:x.a,tm:hm(x.e+LAG),w:'퇴장 시작 예상',a:`관객 ${num(x.a)}명`,y:`끝 ${hm(x.e)}(${x.det?'실시간 값으로 맞춘 시각':'예정'}) + ${LAG}분 · 관객 수 = 임시값`}));
-  const ex=shows.map(x=>x.e+LAG).sort((a,b)=>a-b);if(new Set(shows.map(x=>x.v)).size>1&&ex.some((m,i)=>i&&m-ex[i-1]<=30))it.push({k:'all',t:ex[0],v:0,tm:`${hm(ex[0])}–${hm(ex[ex.length-1])}`,w:'퇴장 동선 겹침',a:shows.map(x=>`${x.v} ${num(x.a)}명`).join(' · '),y:'두 공연장 퇴장 시작 30분 안'});
-  const grp=[];it.sort((a,b)=>a.t-b.t||b.v-a.v).forEach(x=>{let g=grp.find(g=>g.k===x.k);if(!g)grp.push(g={k:x.k,it:[]});g.it.push(x)});
-  let n=0;grp.forEach(g=>{if(PT[g.k][1])g.n=++n});
-  $('#post').innerHTML=grp.length?grp.map(g=>`<li><span class="no"${g.n?'':' style="background:var(--ink-3)"'}>${g.n||'·'}</span><div><span class="pl">${PT[g.k][0]}</span>${g.it.map(x=>`<p class="rw"><time>${x.tm}</time>${x.w} · <b style="font-weight:600">${x.a}</b><span class="why">${x.y}</span></p>`).join('')}</div></li>`).join(''):`<li><span></span><div class="sub">${shows.length?'기준을 넘는 곳 없음':'공연 추가 → 배치 지점'}</div></li>`;
+  const grp=[];ST.it.forEach(x=>{let g=grp.find(g=>g.k===x.k);if(!g)grp.push(g={k:x.k,it:[]});g.it.push(x)});
+  let n=0;grp.forEach(g=>{if(PT[g.k])g.n=++n});
+  $('#post').innerHTML=grp.length?grp.map(g=>`<li><span class="no"${g.n?'':' style="background:var(--ink-3)"'}>${g.n||'·'}</span><div><span class="pl">${ptName(g.k)}</span>${g.it.map(x=>`<p class="rw"><time>${tt(x)}</time>${x.w} · <b style="font-weight:600">${x.a}</b><span class="why">${x.y}</span></p>`).join('')}</div></li>`).join(''):`<li><span></span><div class="sub">${shows.length?'기준을 넘는 곳이 없어요.':'공연 추가 → 배치 지점'}</div></li>`;
   if(typeof L==='undefined')return;
-  if(!PM){PM=L.map('pmap',{scrollWheelZoom:false,zoomSnap:.25});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap 기여자'}).addTo(PM);PM.attributionControl.setPrefix(false);PM.fitBounds(Object.values(PT).filter(p=>p[1]).map(p=>[p[1],p[2]]),{padding:[20,20]});PL=L.layerGroup().addTo(PM)}
-  PL.clearLayers();grp.filter(g=>g.n).forEach(g=>{const p=PT[g.k],off=p[3]||[12,12];L.marker([p[1],p[2]],{icon:L.divIcon({className:'',html:`<div class="pin">${g.n}</div>`,iconSize:[28,28],iconAnchor:off}),title:p[0],keyboard:false}).addTo(PL)})}
+  if(!PM){PM=L.map('pmap',{scrollWheelZoom:false,zoomSnap:.25});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap 기여자'}).addTo(PM);PM.attributionControl.setPrefix(false);PM.fitBounds(Object.values(PT).map(p=>[p[0],p[1]]),{padding:[20,20]});PL=L.layerGroup().addTo(PM)}
+  PL.clearLayers();grp.filter(g=>g.n).forEach(g=>{const p=PT[g.k],off=p[2]||[12,12];L.marker([p[0],p[1]],{icon:L.divIcon({className:'',html:`<div class="pin">${g.n}</div>`,iconSize:[28,28],iconAnchor:off}),title:ptName(g.k),keyboard:false}).addTo(PL)})}
 ['pp','pc','ph'].forEach(k=>$('#p_'+k).addEventListener('change',()=>{const o={};for(const j in PD){const v=$('#p_'+j).value;if(v!=='')o[j]=v}pset(o);render()}));
 $('#p_def').addEventListener('click',()=>{pset({});render()});
 /* 실시간 알림: 오늘만 */
@@ -185,7 +182,7 @@ function alerts(){const sec=$('#live');if(day!==today||!live||!live.length){sec.
   if(scoreOut){const td=scoreOut.days.find(d=>d.day===today);if(td&&td.board){td.board.error.slice(-2).forEach(e=>out.push(['hot',`<b>오류</b> ${e.text}`]));td.board.warn.slice(-2).forEach(e=>out.push(['warn',`<b>경고</b> ${e.text}`]));td.board.unknown.slice(-2).forEach(e=>out.push(['',`<b>미확인</b> ${e.text}`]))}}
   if(!out.length)out.push(['','알림 0 · 5분마다 확인']);$('#al').innerHTML=out.map(([c,t])=>`<li${c?` class="${c}"`:''}>${t}</li>`).join('')}
 async function pull(){if(day!==today){live=null;alerts();return}try{const j=await (await fetch('/api/trend?day='+today)).json();live=j.ok?j.list:null}catch(e){live=null}alerts()}
-function setDay(d){day=d;warn='';renderOvl();const ini=(EVT[d]||[]).map(([v,s,run,nm])=>mk(v,s,run,nm));base=ini.length?calc(ini):null;if(!SAVED[d])INI[d]=JSON.stringify(ini);shows=SAVED[d]||ini;SAVED[d]=shows;render();pull()}
+function setDay(d){day=d;warn='';renderOvl();const ini=(EVT[d]||[]).map(([v,s,run,nm])=>mk(v,s,run,nm));base=ini.length?peakAll(flows(ini)):null;if(!SAVED[d])INI[d]=JSON.stringify(ini);shows=SAVED[d]||ini;SAVED[d]=shows;render();pull()}
 /* 공연 일정을 올림픽공원 홈페이지에서 읽어 와 더함. 운영자가 손대지 않은 날만 새 일정으로 바꿔요 */
 /* 같은 날 공원 안 행사(작은 공연장 포함, /api/shows?all=1의 overlap): 고른 날에 두 곳 넘게 있으면 보여 줘요 */
 let OVL={};const renderOvl=()=>{const o=OVL[day],el=$('#ovl');if(!el)return;if(!o||o.venues<2){el.hidden=true;return}el.hidden=false;el.innerHTML=`<div><dt>같은 날 행사</dt><dd>${o.venues}곳 · ${o.list.map(x=>`${x.venue} ${x.times.join(', ')}`).join(' · ')}</dd></div>`};

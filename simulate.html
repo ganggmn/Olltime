@@ -252,6 +252,7 @@ const VK=Object.keys(OSIM.DEFV),isChk=k=>k==='reason'||k==='elev';
 const pinQ=()=>PIN?OSIM.enc({...PIN,vs:undefined}):undefined;
 const curS=()=>({day:st.day,mode:st.mode,base:st.base,now:+$('#now').value,shows:st.shows,v:Object.fromEntries(VK.map(k=>[k,isChk(k)?($('#'+k).checked?'1':'0'):$('#'+k).value])),r:Object.fromEntries(OSIM.RK.map(k=>[k,$('#r_'+k).value])),vs:pinQ()});
 function putQ(){if(host!==self&&!/^#simulate(\/|$)/.test(host.location.hash))return;const q=OSIM.enc(curS());if(q===LASTQ)return;LASTQ=q;try{host.history.replaceState(null,'',host===self?location.pathname+location.search+'#'+q:'#simulate/'+q)}catch(e){}}
+const postSaved=()=>{try{return JSON.parse(localStorage.getItem('olltime_post')||'{}')}catch(e){return{}}};
 const savedRules=()=>{const out={};try{const r=JSON.parse(localStorage.getItem('olltime_rules')||'{}');OSIM.RK.forEach(k=>{if(r[k]!=null)out[k]=r[k]})}catch(e){}return out};
 /* 값 바꾸기·고장·사건·알림 기준은 값이 있을 때만 펼쳐 둠 */
 const valOf=k=>isChk(k)?($('#'+k).checked?'1':'0'):$('#'+k).value;
@@ -358,9 +359,9 @@ const descr=(o,ch)=>`${+o.day.slice(5,7)}/${+o.day.slice(8)} · ${MODE[o.mode]} 
 let LT=null;const say=t=>{clearTimeout(LT);LT=setTimeout(()=>{$('#live').textContent=t},800)};
 async function go(){const my=++busy,S=curS();$('#now').setAttribute('aria-valuetext',hm(S.now));$('#pin').textContent=PIN?'비교 종료':'시나리오 비교';
   const dB=await dataOf(S);if(my!==busy)return;
-  const o=OSIM.optsFrom(dB.ok?S:{...S,base:'pattern'},dB);
+  const o=OSIM.optsFrom(dB.ok?S:{...S,base:'pattern'},dB);o.post=postSaved();
   const baseTxt=S.base==='real'&&!dB.ok?'실측 데이터 불러오기 실패 → 2025년 패턴으로 실행':S.base==='real'?`실측 ${dB.real.length}건 (5분 간격, ${hm(dB.real[0][0])}~${hm(dB.real[dB.real.length-1][0])})`+(dB.prev&&o.mode==='all'?' · 전일 보정 적용':''):'2025년 동일 유형일 패턴 · 인원 범위: 1만 명 미만 500명 / 이상 2,000명 단위';
-  let A=null;if(PIN){const SA={...PIN,now:S.now,vs:undefined},dA=await dataOf(SA);if(my!==busy)return;const oA=OSIM.optsFrom(dA.ok?SA:{...SA,base:'pattern'},dA);A={o:oA,r:OSIM.simulate(oA),ch:OSIM.changes(oA)}}
+  let A=null;if(PIN){const SA={...PIN,now:S.now,vs:undefined},dA=await dataOf(SA);if(my!==busy)return;const oA=OSIM.optsFrom(dA.ok?SA:{...SA,base:'pattern'},dA);oA.post=postSaved();A={o:oA,r:OSIM.simulate(oA),ch:OSIM.changes(oA)}}
   const r=OSIM.simulate(o),ch=OSIM.changes(o),r0=ch.length?OSIM.simulate(OSIM.plain(o)):r,ck=OSIM.siteCheck(o,r0),rc=dB.rec?OSIM.recCompare(o,dB.rec,S.now):null;LAST=r;
   /* 왼쪽: 그 시각 이용자 화면 + 검증 */
   hero(r,o,r0,ch);

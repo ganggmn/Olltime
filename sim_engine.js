@@ -77,18 +77,15 @@ function dayAlerts(list,log,o,now){const agency=o.mode==='agency',slots=[];
   return out.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0)}
 /* ⑤ 공연 날 체크 목록(인력 배치 위치·시각): 운영판 시간표와 같은 계산 + 그날 알림 */
 function checklist(list,log,o,now,S){const out=[],shows=o.shows||[],agency=o.mode==='agency';if(!shows.length)return out;
-  const c=P.calc(shows),B=c.we.length,mx=(a,r)=>Math.max(...a.slice(r.a,r.b+1));
-  if(!agency){P.runs(B,b=>c.inE[b]>=P.W_HOT).forEach(r=>out.push({t:r.a*10,to:r.b*10+10,where:'올림픽공원역 → 공연장',what:'입장 몰림',why:`최대 ${num(mx(c.inE,r))}명/10분`,lv:'warn'}));
-    P.runs(B,b=>c.we[b]>=P.W_HOT&&c.cd[b]>=P.C_WARN).forEach(r=>out.push({t:r.a*10,to:r.b*10+10,where:'동2문 앞',what:'사람·차 겹침 · 안내 인력',why:`역 방향 최대 ${num(mx(c.we,r))}명/10분 · 동2문 출차 최대 ${num(mx(c.cd,r))}대/10분 · 역 출구–동2문 60m`,lv:'hot'}));
-    let dm={k:0,b:0};for(let b=0;b<B;b++){const k=O.densOf((c.we[b]+c.inE[b])/10/P.WID).k;if(k>dm.k)dm={k,b}}
+  /* 인력 배치가 필요한 곳: 운영 화면과 같은 계산(OPSM.staff)·같은 기준(o.post = 운영자 저장값) */
+  const ST=P.staff(shows,o.post),FL=ST.F,B=ST.o.we.length;
+  ST.it.filter(x=>!(agency&&x.lv==='warn'&&x.k!=='all')&&!(agency&&x.w==='사람·차 겹침')).forEach(x=>out.push({t:x.t,to:x.to!=null?x.to:x.t,where:P.ptName(x.k),what:`${x.w} · ${x.a}`,why:x.y,lv:x.lv}));
+  if(!agency){let dm={k:0,b:0};for(let b=0;b<B;b++){const k=O.densOf((FL.opk3.out[b]+FL.opk3.in[b])/10/P.WID).k;if(k>dm.k)dm={k,b}}
     const DR=o.rules&&o.rules.dens;if(dm.k>0)out.push({t:dm.b*10,to:dm.b*10+10,where:`올림픽공원역 앞 보도(폭 ${P.WID}m)`,what:`밀도 최대 ${dm.k.toFixed(2)}명/m²`,why:DR!=null?`운영자 기준 ${DR.toFixed(1)}명/m² ${dm.k>=DR?'넘음':'안 넘음'}`:'운영자 기준 없음',lv:DR!=null&&dm.k>=DR?'hot':''})}
-  P.runs(B,b=>c.cn[b]>=P.C_HOT).forEach(r=>out.push({t:r.a*10,to:r.b*10+10,where:'북2문',what:'출차 몰림 · 대기',why:`평소 + 최대 ${num(mx(c.cn,r))}대/10분 · 북2문 최대 약 90대/10분`,lv:'hot'}));
-  shows.forEach(x=>out.push({t:x.e+P.LAG,to:x.e+P.LAG,where:x.v,what:'퇴장 시작(예상) · 퇴장 동선 인력 시작',why:`끝 ${hm(x.e)} + ${P.LAG}분`,lv:''}));
   /* 만차(2,200대의 90%): 하루 기록에서 처음 넘는 시각과 다시 내려오는 시각 */
   /* 만차: 그 시각까지 값과 그 시각에 낸 '이후 예측'만 써요(뒤에 올 실제 값은 안 씀) */
   const pts=S.L.filter(r=>r[1]!=null).map(r=>({m:r[0],v:r[1],f:0})).concat((S.R.carFut||[]).slice(1).map(p=>({m:p.m,v:Math.round(p.v),f:1}))),fr=pts.filter(p=>p.v>=O.OPS.full);
   if(fr.length){const mx=fr.reduce((a,p)=>p.v>a.v?p:a);out.push({t:fr[0].m,to:fr[fr.length-1].m,where:'공원 주차장(북2·동2·남2문)',what:'만차 안내 · 근처 공영주차장 안내',why:`2,200 × 90% = ${num(O.OPS.full)}대 넘음 · 최대 ${hm(mx.m)} ${num(mx.v)}대${mx.f?' (예상)':''}`,lv:'hot'})}
-  const vs=[...new Set(shows.map(x=>x.v))];if(vs.length>1)out.push({t:Math.min(...shows.map(x=>x.s)),to:null,where:'공원 전체',what:`같은 날 공연 ${vs.length}곳 · 동선 겹침 확인`,why:shows.map(x=>`${x.v} ${hm(x.s)}~${hm(x.e)}`).join(' · '),lv:'warn'});
   if(o.elev)out.push({t:Math.min(...shows.map(x=>x.s))-180,to:null,where:'올림픽공원역 3번 출구 엘리베이터',what:'보수 중 → 교통약자 몽촌토성역(8호선 4번 출구) 안내',why:'첫 공연 3시간 전부터 적용 · 방문 계획 교통약자 모드와 같은 규칙',lv:'warn'});
   const F=o.faults||{};if(!agency&&F.pplGap&&F.pplGap[0]!=null)out.push({t:F.pplGap[0],to:F.pplGap[1],where:'첫 화면',what:'서울시 값 끊김 → 대체 모드 안내 확인',why:'주차·공연 시간대만 안내, 사람 수는 안 냄',lv:'warn'});
   if(F.carGap&&F.carGap[0]!=null)out.push({t:F.carGap[0],to:F.carGap[1],where:'주차장 입구',what:'주차 값 끊김 → 현장 만차 판단',why:'실시간 주차현황 값 없음',lv:'hot'});

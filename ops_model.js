@@ -24,6 +24,25 @@ function calc(list){const B=178,z=()=>new Float64Array(B),o={we:z(),cn:z(),cd:z(
   const put=(arr,t0,vals,k)=>vals.forEach((v,i)=>{const b=Math.round((t0+i*10)/10);if(b>=0&&b<B)arr[b]+=v*k});
   list.forEach(x=>{const k=x.a/AUD0;const t0=x.e+LAG-30;put(o.inE,x.s-180,PRE_E,k);put(o.we,t0,KER.map(p=>TOT*p/100),k);put(o.cn,t0,GOUT.n,k);put(o.cd,t0,GOUT.d,k);put(o.cs,t0,GOUT.s,k)});
   let pk=0,pt=0;o.we.forEach((v,b)=>{if(v>pk){pk=v;pt=b*10}});o.pk=pk;o.pt=pt;return o}
+/* 배치 기준: 기본값 = 시간표 기준, 운영자가 바꾸면 그 값(브라우저 저장 olltime_post) */
+const PD={pp:W_HOT,pc:C_WARN,ph:C_HOT},PR={pp:[10,5000],pc:[1,500],ph:[1,500]};
+function postRules(r){r=r||{};const o={};for(const k in PD){const x=r[k],v=Math.round(+x);o[k]=x!==''&&x!=null&&Number.isFinite(v)?Math.min(PR[k][1],Math.max(PR[k][0],v)):PD[k]}return o}
+/* 역 방향 사람(모든 교통수단)이 가장 많은 10분 */
+function peakAll(F){let pk=0,pt=0;F.opk3.out.forEach((v,b)=>{if(v>pk){pk=v;pt=b*10}});return{pk,pt}}
+const PTN={opk3:'올림픽공원역 3번 출구 앞',e2:'동2문 앞',n2:'북2문',s2:'남2문',w2:'서2문',all:'공원 전체'};
+/* 인력 배치가 필요한 곳: 지점마다 기준을 넘는 시간대·양·근거 */
+function staff(list,raw){const T=postRules(raw),B=178,o=calc(list),F=flows(list),it=[],hm=OLL.hm,num=OLL.num,mx=(a,r)=>Math.max(...a.slice(r.a,r.b+1)),pc=v=>(v*100).toFixed(1)+'%';
+  const add=(k,r,v,w,a,y,lv)=>it.push({k,t:r.a*10,to:r.b*10+10,v,w,a,y,lv});
+  for(const k of ['opk3','e2','n2','s2','w2'])for(const d of ['in','out']){const f=F[k][d],s=d==='in'?F[k].si:F[k].so,i=d==='in'?0:1;
+    const dir=k==='opk3'?['역 → 공연장','공연장 → 역'][i]:k==='e2'?['역·동2문 → 공연장','공연장 → 동2문·역'][i]:['문 → 공연장','공연장 → 문'][i];
+    runs(B,b=>f[b]>=T.pp).forEach(r=>{const v=mx(f,r);add(k,r,v,`${i?'퇴장':'입장'} · ${dir}`,`10분 최대 약 ${num(v)}명`,
+      k==='opk3'?`관객의 ${pc(s)}가 지나는 곳이에요. 그중 지하철 이용이 확인된 인원은 ${num(mx(i?o.we:o.inE,r))}명이에요.`:k==='e2'?`역과 동2문으로 오가는 관객(${pc(s)})이 함께 지나요.`:`관객의 ${pc(s)}가 이 문으로 오가요.`,'warn')})}
+  runs(B,b=>F.e2.out[b]>=T.pp&&o.cd[b]>=T.pc).forEach(r=>add('e2',r,mx(F.e2.out,r),'사람·차 겹침',`사람 약 ${num(mx(F.e2.out,r))}명 · 차 ${num(mx(o.cd,r))}대 / 10분`,'역 출구에서 동2문까지 60m 안에서 퇴장하는 사람과 나가는 차가 겹쳐요.','hot'));
+  [['n2',o.cn],['e2',o.cd],['s2',o.cs]].forEach(([k,a])=>runs(B,b=>a[b]>=T.ph).forEach(r=>add(k,r,0,'출차 몰림 · 차량 대기',`평소보다 최대 ${num(mx(a,r))}대 더 / 10분`,'2025년 공연 뒤 입출차 기록을 따랐어요.'+(k==='n2'?' 북2문은 10분에 약 90대까지 나갈 수 있어요.':''),'hot')));
+  list.forEach(x=>it.push({k:x.v,t:x.e+LAG,to:null,v:x.a,w:'퇴장 시작 예상',a:`관객 ${num(x.a)}명`,y:`${x.det?'실시간 값으로 맞춘':'예정된'} 끝 시각 ${hm(x.e)}에 ${LAG}분을 더한 시각이에요. 관객 수는 임시값이에요.`,lv:''}));
+  const ex=list.map(x=>x.e+LAG).sort((a,b)=>a-b);if(new Set(list.map(x=>x.v)).size>1&&ex.some((m,i)=>i&&m-ex[i-1]<=30))it.push({k:'all',t:ex[0],to:ex[ex.length-1],v:0,w:'퇴장 동선 겹침',a:list.map(x=>`${x.v} ${num(x.a)}명`).join(' · '),y:'두 공연장의 퇴장 시작이 30분 안에 겹쳐요.',lv:'warn'});
+  it.sort((a,b)=>a.t-b.t||b.v-a.v);return{T,o,F,it}}
+const ptName=k=>PTN[k]||k+' 앞';
 const runs=(B,f)=>{const out=[];let c=null;for(let b=0;b<B;b++){if(f(b)){if(!c)c={a:b,b};c.b=b}else if(c){out.push(c);c=null}}if(c)out.push(c);return out};
-globalThis.OPSM={AUD0,DUR,VENS,CAP,KER,PRE_E,GIN,GOUT,TOT,LAG,W_HOT,C_WARN,C_HOT,WID,SH,PTO,calc,flows,runs};
+globalThis.OPSM={AUD0,DUR,VENS,CAP,KER,PRE_E,GIN,GOUT,TOT,LAG,W_HOT,C_WARN,C_HOT,WID,SH,PTO,PD,postRules,peakAll,staff,ptName,calc,flows,runs};
 })();
