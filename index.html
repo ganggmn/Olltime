@@ -232,8 +232,6 @@ button,input{font-family:inherit;color:inherit}
 .fgl i.s1{width:12px;height:12px;border:0;background:var(--ink)}.fgl i.s2{width:12px;height:12px;border:0;background:var(--ink-2)}.fgl i.s3{width:12px;height:12px;border:0;background:var(--line-weak)}
 .attr{display:flex;height:16px;margin-top:24px;gap:2px}
 .attr span{height:100%}
-.acc1{grid-column:2;margin-top:8px}
-.acc1 a{color:var(--ink)}
 .fig{position:relative;height:240px;margin-top:28px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig text{font-family:"Pretendard",sans-serif;font-size:13px;fill:var(--ink-2)}
@@ -344,14 +342,9 @@ html:not(.only-story) #story{display:none}
 .hnum{margin-top:8px;font-size:24px;line-height:1.3;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;min-height:1.3em}
 .acts{margin-top:28px}
 .mob{display:none}
-.shl.x li{grid-template-columns:52px minmax(0,1fr) auto}
-.shl .xo{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.shl .xo b{display:block;font-weight:600}
-.shl .xo .cap{text-align:right;margin-top:0}
 .today>.cap{margin-top:8px}
 .mapleg{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .mapleg span{display:inline-flex;align-items:center;gap:6px}
-.mapleg i{display:inline-block;width:10px;height:10px;border-radius:50%}
 .xb{grid-column:2;position:relative;height:10px}
 .xb span{position:absolute;top:2px;height:5px;background:var(--ink)}
 .sleg i.xk{height:4px;background:var(--ink);outline:0}
@@ -372,7 +365,6 @@ html:not(.only-story) #story{display:none}
 .fx .cap{display:block;margin-top:2px}
 @media(pointer:coarse){.fx summary{padding:11px 0;margin:-11px 0}}
 .blab span.b2{color:var(--warn)}
-@media(max-width:560px){.shl.x li{grid-template-columns:52px minmax(0,1fr)}.shl .xo{grid-column:2;text-align:left;display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;margin-top:-6px;white-space:normal}.shl .xo b{display:inline}.shl .xo .cap{text-align:left}}
 /* 3판 3차: 1시간 칸 타임라인 */
 .tnowrow{gap:20px;align-items:center}
 .tnow.pl{display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:var(--ink)}
@@ -703,15 +695,14 @@ html:not(.only-story) #story{display:none}
       <div class="track"><div class="strip cells" id="strip" aria-hidden="true"></div><div class="strip cells s2" id="strip2" aria-hidden="true"></div><div class="pk" id="pk" aria-hidden="true"></div><div class="nowmk" id="nowmk" aria-hidden="true" hidden></div><input type="range" id="tr" min="300" max="1560" step="10" value="300" aria-label="지도와 지표의 시각"></div>
       <div></div><div class="tlab" id="tlab" aria-hidden="true"><span></span></div>
       <div></div><div class="ticks" id="ticks" aria-hidden="true"></div>
-      <div class="legs"><p class="sleg" id="sleg"></p>
-      <p class="cap acc1" id="acc1"></p></div>
+      <div class="legs"><p class="sleg" id="sleg"></p></div>
     </div>
     <div class="metrics" id="metrics"></div>
     <p class="sr" id="srT" aria-live="polite"></p>
     </div>
     </div>
-    <div id="pv-walk" class="modp" role="tabpanel" aria-labelledby="pt-walk" hidden><div class="w30" id="w30" hidden></div><p class="cap" style="margin-bottom:12px">아래 지도: 1시간 단위 · 관객 ≥ 9,000명 공연일 중앙값</p><iframe class="pframe" data-src="/sections?embed=1" title="구간 혼잡도 지도와 방향별 목록"></iframe></div>
-    <div id="pv-trend" class="modp" role="tabpanel" aria-labelledby="pt-trend" hidden><iframe class="pframe" data-src="/trend?embed=1" title="오늘 사람 수와 주차 대수 추이"></iframe></div>
+    <div id="pv-walk" class="modp" role="tabpanel" aria-labelledby="pt-walk" hidden><div class="w30" id="w30" hidden></div><p class="cap" style="margin-bottom:12px">관객 9,000명 넘는 큰 공연 날의 보통 모습 (1시간 단위)</p><iframe class="pframe" data-src="/sections?embed=1&amp;v=1" title="구간 혼잡도 지도와 방향별 목록"></iframe></div>
+    <div id="pv-trend" class="modp" role="tabpanel" aria-labelledby="pt-trend" hidden><iframe class="pframe" data-src="/trend?embed=1&amp;v=1" title="오늘 사람 수와 주차 대수 추이"></iframe></div>
   </div></div>
   <div class="h-i">
     <div class="today" id="today"></div>
@@ -846,7 +837,6 @@ const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).
 const hmT=m=>(m>=1440?'다음 날 ':'')+hm(m);
 const hmN=m=>(m>=1440?'<span class="nd">다음 날</span>':'')+hm(m);
 const hmX=m=>m>=1440&&m<1800?String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m)%60).padStart(2,'0'):hm(m);
-const rng=(a,b)=>`${hm(a)}–${hmX(b<a?b+1440:b)}`;
 const hourTxt=m=>(m>=1440?'내일 ':'')+Math.floor((m%1440)/60)+'시';
 const toM=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 const num=n=>Math.round(n).toLocaleString('ko-KR');
@@ -890,8 +880,6 @@ const people=t=>{if(VIEW!==TODAY)return{none:'preview'};if(STATE!=='live')return
  if(t>last[0]+30)return{none:'after',at:last[0]};
  let b=pts[0];for(const p of pts)if(Math.abs(p[0]-t)<Math.abs(b[0]-t))b=p;return{lo:b[1],hi:b[2],lvl:b[3],src:b[4],at:b[0]}};
 const syncTxt=m=>`최신 동기화 : ${Math.floor((m%1440)/60)}시 ${m%60}분`;
-/* 공연 뒤 출차: 공연 전에 고정한 확률표(EXITS, 출차 시작 80% 범위)가 있으면 그것, 없으면 2025년 기록 평균(pred) */
-const exitOf=s=>{const x=EXITS[s.d+' '+s.t];if(x)return{lbl:'출차 시작',a:x[0],b:x[1],p:'80%'};const p=pred(s);return{lbl:'출차 몰림',a:p.outA,b:p.outB,p:'예상'}};
 
 /* 아이콘 채우기 */
 $$('i[data-ic]').forEach(n=>{n.outerHTML=ic(n.dataset.ic,n.id?` id="${n.id}"`:'')});
@@ -901,7 +889,7 @@ let FLOORP=1030,FLOORD=false,PT=[],PP=[];const PCAP0=2200;
 const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending';
  $('#now').setAttribute('aria-busy',String(pend));
  $('#stamp').textContent=live?syncTxt(NOWM):pend?'동기화 중':'동기화 실패';
- $('#ftStamp').textContent=live?`서울시 측정 ${hm(NOWM)} · 공개 = 측정 + 30분`:pend?'동기화 중':'서울시 연결 안 됨 · 공연 예상 = 2025 주차 기록';
+ $('#ftStamp').textContent=live?`서울시 ${hm(NOWM)} 측정 · 30분 늦게 공개돼요`:pend?'동기화 중':'서울시 자료를 받아오지 못했어요 · 과거 데이터로 예상해요';
  $('#heroCap').innerHTML=esc(dayLabel(TODAY))+(live?`<span class="mob"> · ${syncTxt(NOWM)}</span>`:pend?'':' · 서울시 연결 안 됨');
  $('#heroH').innerHTML=live?`지금 <span class="${LVC(N.lvl)}">${esc(N.lvl)}</span>`:pend?'불러오는 중':'연결 안 됨';
  const S=todayShows;
@@ -916,7 +904,7 @@ const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending';
  const SH=S.length?S:NEXTD?SHOWS.filter(s=>s.d===NEXTD):[];
  if(!SH.length){$('#today').innerHTML='';return}
  const isToday=SH[0].d===TODAY;
- $('#today').innerHTML=`<h2 class="h-sub">${isToday?'오늘 공연':'다음 공연 · '+esc(SH[0].day)}</h2><ul class="shl x">${SH.map(s=>{const p=pred(s),x=exitOf(s);return`<li><span class="t">${s.t}</span><span>${esc(s.name)}<span class="cap">${esc(s.venue)} · ${s.run?`${s.t}–${hm(p.end)} (${s.run}분)`:'종료 미정'}</span></span><span class="xo"><span class="cap">${x.lbl}</span><b>${rng(x.a,x.b)}</b><span class="cap">${x.p}</span></span></li>`}).join('')}</ul><p class="cap">출처: 올림픽공원 공연 일정</p>`};
+ $('#today').innerHTML=`<h2 class="h-sub">${isToday?'오늘 공연':'다음 공연 · '+esc(SH[0].day)}</h2><ul class="shl">${SH.map(s=>{const p=pred(s);return`<li><span class="t">${s.t}</span><span>${esc(s.name)}<span class="cap">${esc(s.venue)} · ${s.run?`${s.t}–${hm(p.end)} (${s.run}분)`:'종료 미정'}</span></span></li>`}).join('')}</ul><p class="cap">출처: 올림픽공원 공연 일정</p>`};
 
 /* 지도 */
 const svg=$('#svg'),dyn=$('#dyn');
@@ -1000,10 +988,10 @@ const tr=$('#tr'),X0=300,X1=1560,pct=m=>(m-X0)/(X1-X0)*100;
 const segs=list=>{const out=[];for(const s of list){const l=out[out.length-1];if(l&&l[2]===s[2])l[1]=s[1];else out.push([...s])}return out.map(([a,b,bg])=>`<span style="width:${(b-a)/(X1-X0)*100}%;background:${bg}"></span>`).join('')};
 let PKB=[];
 const SW=(bg,t)=>`<span><i style="background:${bg}"></i>${t}</span>`;
-const MAPLEG='<span><i style="background:#A1A1AA"></i>원 클수록 출차 많음 (대/10분, 예상)</span><span><i style="background:#FFD64D"></i>문별 상위 10%</span><span><i style="background:#E76767"></i>상위 1%</span><span>지도 © OpenStreetMap 기여자</span>';
+const MAPLEG='<span>지도 © OpenStreetMap 기여자</span>';
 const renderView=reset=>{
  const sw=$('#vsw');if(!todayShows.length&&NEXTD){sw.hidden=false;sw.innerHTML=[[TODAY,'오늘'],[NEXTD,`${mdLabel(NEXTD)} 공연 날 미리 보기`]].map(([d,t])=>`<button type="button" data-v="${d}" aria-pressed="${VIEW===d}">${t}</button>`).join('')}else sw.hidden=true;
- const st=$('#strip'),X=VIEW===TODAY?viewShows.map(exitOf):[];
+ const st=$('#strip');
  if(VIEW===TODAY){
   /* 1시간 = 1칸. 칸 색 = 그 1시간 안 서울시 값 중 가장 높은 단계 */
   const cells=[];for(let h=X0;h<X1;h+=60){let v=-1;for(let t=h+5;t<h+60;t+=10){const pp=people(t);if(!pp.none)v=Math.max(v,LVN[pp.lvl])}cells.push(v)}
@@ -1023,7 +1011,7 @@ const renderView=reset=>{
   $('#strip2').innerHTML=PC.map(([v,e],k)=>`<span class="${v<0?'na':e?'pd p'+v:'p'+v}" title="${hm(X0+k*60)}–${hmX(X0+k*60+60)} 주차 ${v<0?'자료 없음':PNM[v]+(e?' (예상)':'')}"></span>`).join('');
   if(PC.some(([v])=>v<0))used.add(-1);
   PKB=IV.filter(([a,b])=>b-a>=10).map(([a,b])=>[a,b,0,`만차 ${hm(a)}–${hm(b)}`]).concat(PI?[[PI[0],PI[1],1,`만차 예상 ${PI[0]<=nw+5?'~':hm(PI[0])+'–'}${hmX(PI[1])}`]]:[]);
-  $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(used.has(-1)?'<span><i class="na"></i>자료 없음</span>':'')+'<span><i class="pd"></i>예상</span><span>인원 = 서울시 · 지금 이후 예보</span>';
+  $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(used.has(-1)?'<span><i class="na"></i>자료 없음</span>':'')+'<span><i class="pd"></i>예상</span><span>사람 수: 지금까지 서울시 실측 · 이후는 서울시 예보</span>';
   $('#mapleg').innerHTML=MAPLEG}
  else{const L=[],ps=viewShows.map(pred);for(let t=X0;t<X1;t+=10){const m=t+5;let bg='#FFFFFF';if(ps.some(p=>m>=p.st&&m<p.end))bg=C_SHOW;else if(ps.some(p=>m>=p.inA&&m<p.inB))bg=C_IN;else if(ps.some(p=>m>=p.outA&&m<p.outB))bg=C_OUT;L.push([t,t+10,bg])}
   st.className='strip';st.innerHTML=segs(L);PKB=[];$('#strip2').innerHTML='';
@@ -1365,15 +1353,11 @@ mk('#f4',`한 시간 동안 들어온 차량 수. 눈이 온 12월 4일 저녁 7
  $('#lad').innerHTML=LAD.map(([n,v,d,j],i)=>`<li><span class="n">${i?'+ ':''}${n}<span class="cap">${d}${j?`<br>${j}`:''}</span></span><span class="bar"><i style="width:${v}%${i>=4?';background:var(--ink)':''}"></i></span><b>${v.toFixed(1)}%</b></li>`).join('');
  $('#lad').setAttribute('aria-label',LAD.map(([n,v])=>`${n} ${v}%`).join(', '))}
 
-/* 서울시 예보 적중률: 처음엔 들어 있는 값, /api/acc(최근 7일, 매시간 다시 계산)를 받으면 그 값 */
-const ACC1=(lv,n,per)=>{$('#acc1').innerHTML=`서울시 예보 적중 ${lv}% (3시간 앞, ${per}) · <a href="/hub#accuracy">정확도</a>`};
 const ACCP=getJSON('/api/acc',7000).catch(()=>null);
-ACCP.then(j=>{const h=j&&j.ok&&(j.horizon||[]).find(x=>x.h===3);if(h&&h.n>=100)ACC1(h.level,h.n,`최근 ${j.days}일`)});
 /* 정확도: analyze_accuracy.py가 만든 숫자 */
 if(ACC){const H=ACC.horizon,h3=H.find(x=>x.h===3)||H[0],nF=H.reduce((a,x)=>a+x.n,0),pd=ACC.period;
  const fd=s=>`${+s.slice(5,7)}월 ${+s.slice(8,10)}일 ${+s.slice(11,13)}시`;
  const man=v=>v>=10000?(v/10000).toFixed(v%10000?1:0)+'만':v>=1000?(v/1000)+'천':String(v);
- ACC1(h3.level,h3.n,`${+pd[0].slice(5,7)}/${+pd[0].slice(8,10)}–${+pd[1].slice(5,7)}/${+pd[1].slice(8,10)}`);
  $('#accLead').textContent=`주차장: 입출차 2025 · 혼잡 시간·예보: 서울시 실시간 (5분 간격)`;
  const S=ACC.show;
  if(S&&S.days){const R=S.detail.flatMap(d=>d.rows),n=R.length,both=R.filter(r=>r.ok_seoul&&r.ok_ours).length,fix=R.filter(r=>!r.ok_seoul&&r.ok_ours),worse=R.filter(r=>r.ok_seoul&&!r.ok_ours).length,miss=n-both-fix.length-worse,pc=v=>Math.round(100*v/n);
@@ -1480,9 +1464,9 @@ const renderTrain=()=>{const box=$('#train');
    기준 시각: 종료 감지(주차 10분 6.5% 감소, 시작+60분·예정 끝−45분 뒤) − 15분. 감지 전 = 시작 + 예정 시간 + 25분
    검증: 2025 공연 날 51일 올림픽공원역 시간별 승차 몫 일치 78.4%(감지 기준) vs 60.8%(일정만). 남·북은 아직 검증 전 */
 const W30={ker:[21,25,18.8,12.9,8.4,5.3,3.3,2.1,1.3,.8,.5,.3],th:[50,150,250],lv:['여유','보통','약간 혼잡','혼잡'],
- dirs:[['동쪽 · 올림픽공원역',k=>3770*(W30.ker[k]||0)/100,'검증: 2025 51일 · 일치 78.4%'],
-  ['남쪽 · 남2문·방이동',k=>k<6?340/6:k<12?430/6:0,'1시간 평균 ÷ 6 · 검증 전'],
-  ['북쪽 · 북2문·성내동',k=>k<6?100/6:0,'1시간 평균 ÷ 6 · 검증 전']]};
+ dirs:[['동쪽 · 올림픽공원역',k=>3770*(W30.ker[k]||0)/100],
+  ['남쪽 · 남2문·방이동',k=>k<6?340/6:k<12?430/6:0],
+  ['북쪽 · 북2문·성내동',k=>k<6?100/6:0]]};
 /* 출차 혼잡 알림: 10분 동안 78대 넘게 줄어든 읽기가 5분 간격으로 두 번 이어지면 울림(2026 parking_sum 단위, 2025 120대 × 0.649).
  예전 '10분 6.5% 감소'는 2025 주차 대수(1,600대 안팎)로 정한 비율이라 2026 값(2,900대 안팎)에서는 190대가 되어 늦게 울렸어요(11/27 21:50).
  2025 71저녁(투어 통째로 빼고): 놓침·이른 울림 2/71(예전 10/71), 혼잡 시작 ±20분 79%(예전 73%). analysis/exit_alarm_2025.json */
@@ -1492,9 +1476,8 @@ const renderW30=()=>{const box=$('#w30');if(!box)return;const sh=todayShows.find
  if(n<an-60||n>an+120){box.hidden=true;return}
  const cols=[0,10,20,30].map(d=>t0+d),lvl=v=>v>=W30.th[2]?3:v>=W30.th[1]?2:v>=W30.th[0]?1:0;
  box.hidden=false;box.innerHTML=`<h3 class="h-sub">앞으로 30분 · 걷는 길</h3>
- <p class="cap">평소보다 늘어난 걷는 사람 (10분, 예상) · ${fire!=null?`기준 ${hm(an)} = 주차 감소 감지 ${hm(fire)} − 15분`:`기준 ${hm(an)} = ${sh.t} + ${run}분 + 25분 (주차 감소 감지 전)`}</p>
- <table class="w30t"><thead><tr><th scope="col"><span class="sr">방향</span></th>${cols.map((c,i)=>`<th scope="col">${i?'+'+i*10+'분':'지금'}<span>${hm(c)}</span></th>`).join('')}</tr></thead><tbody>${W30.dirs.map(([nm,f,why])=>`<tr><th scope="row">${nm}<span>${why}</span></th>${cols.map(c=>{const k=Math.floor((c-an)/10),v=k<0?0:Math.round(f(k)),l=lvl(v);return`<td><i style="background:${LVG[W30.lv[l]]}"></i>${num(v)}<span>${W30.lv[l]}</span></td>`}).join('')}</tr>`).join('')}</tbody></table>
- <p class="cap">10분 기준: 보통 ≥ 50 · 약간 혼잡 ≥ 150 · 혼잡 ≥ 250명 (아래 지도의 1시간 기준 ÷ 6) · 길 폭을 몰라 밀도는 아님</p>`};
+ <p class="cap">평소보다 늘어난 걷는 사람 (10분, 예상)</p>
+ <table class="w30t"><thead><tr><th scope="col"><span class="sr">방향</span></th>${cols.map((c,i)=>`<th scope="col">${i?'+'+i*10+'분':'지금'}<span>${hm(c)}</span></th>`).join('')}</tr></thead><tbody>${W30.dirs.map(([nm,f])=>`<tr><th scope="row">${nm}</th>${cols.map(c=>{const k=Math.floor((c-an)/10),v=k<0?0:Math.round(f(k)),l=lvl(v);return`<td><i style="background:${LVG[W30.lv[l]]}"></i>${num(v)}<span>${W30.lv[l]}</span></td>`}).join('')}</tr>`).join('')}</tbody></table>`};
 const loadTrain=async()=>{try{TRAIN=await getJSON('/api/subway',7000)}catch(e){}renderTrain()};
 loadTrain();
 setInterval(()=>{if(document.visibilityState==='visible')loadTrain();else renderTrain()},30000);
