@@ -62,7 +62,7 @@
   {
    "from": "한성백제역 1번 출구",
    "to": "KSPO DOME",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1559,
    "min": 25,
    "stairs_in_guidance": false,
@@ -89,7 +89,7 @@
   {
    "from": "한성백제역 1번 출구",
    "to": "올림픽홀",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1266,
    "min": 21,
    "stairs_in_guidance": false,
@@ -116,7 +116,7 @@
   {
    "from": "한성백제역 1번 출구",
    "to": "핸드볼경기장",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1523,
    "min": 24,
    "stairs_in_guidance": false,
@@ -143,7 +143,7 @@
   {
    "from": "한성백제역 2번 출구",
    "to": "KSPO DOME",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1460,
    "min": 23,
    "stairs_in_guidance": false,
@@ -170,7 +170,7 @@
   {
    "from": "한성백제역 2번 출구",
    "to": "올림픽홀",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1166,
    "min": 19,
    "stairs_in_guidance": false,
@@ -197,7 +197,7 @@
   {
    "from": "한성백제역 2번 출구",
    "to": "핸드볼경기장",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1423,
    "min": 22,
    "stairs_in_guidance": false,
@@ -224,7 +224,7 @@
   {
    "from": "몽촌토성역 1번 출구",
    "to": "KSPO DOME",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1739,
    "min": 27,
    "stairs_in_guidance": false,
@@ -251,7 +251,7 @@
   {
    "from": "몽촌토성역 1번 출구",
    "to": "올림픽홀",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1445,
    "min": 23,
    "stairs_in_guidance": false,
@@ -278,7 +278,7 @@
   {
    "from": "몽촌토성역 1번 출구",
    "to": "핸드볼경기장",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1702,
    "min": 26,
    "stairs_in_guidance": false,
@@ -305,7 +305,7 @@
   {
    "from": "몽촌토성역 4번 출구(엘리베이터)",
    "to": "KSPO DOME",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1827,
    "min": 29,
    "stairs_in_guidance": false,
@@ -332,7 +332,7 @@
   {
    "from": "몽촌토성역 4번 출구(엘리베이터)",
    "to": "올림픽홀",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1533,
    "min": 26,
    "stairs_in_guidance": false,
@@ -359,7 +359,7 @@
   {
    "from": "몽촌토성역 4번 출구(엘리베이터)",
    "to": "핸드볼경기장",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 1790,
    "min": 29,
    "stairs_in_guidance": false,
@@ -386,7 +386,7 @@
   {
    "from": "올림픽공원역 3번 출구",
    "to": "KSPO DOME",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 474,
    "min": 8,
    "stairs_in_guidance": false,
@@ -413,7 +413,7 @@
   {
    "from": "올림픽공원역 3번 출구",
    "to": "올림픽홀",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 548,
    "min": 9,
    "stairs_in_guidance": false,
@@ -440,7 +440,7 @@
   {
    "from": "올림픽공원역 3번 출구",
    "to": "핸드볼경기장",
-   "mode": "계단 회피(ACCESSIBLE)",
+   "mode": "편안한 길(ACCESSIBLE)",
    "m": 437,
    "min": 7,
    "stairs_in_guidance": false,
@@ -467,16 +467,16 @@
  ],
  "result": [
   [
-   "계단 회피(ACCESSIBLE) 15개: 안내 문구에 계단·육교·지하보도 없음, 공원 안 OpenStreetMap 계단 4곳 6m 안을 지나는 길 없음",
-   "서쪽 역(몽촌토성 1·4번, 한성백제 1·2번) → 핸드볼경기장: 큰길우선은 핸드볼경기장 남서쪽 계단을 쓰고(「계단이용」), 계단 회피는 그 계단을 돌아 140m 더 걸음(예: 몽촌토성 4번 1,650 → 1,790m)",
+   "편안한 길(ACCESSIBLE) 15개: 안내 문구에 계단·육교·지하보도 없음, 공원 안 OpenStreetMap 계단 4곳 6m 안을 지나는 길 없음",
+   "서쪽 역(몽촌토성 1·4번, 한성백제 1·2번) → 핸드볼경기장: 큰길우선은 핸드볼경기장 남서쪽 계단을 쓰고(「계단이용」), 편안한 길은 그 계단을 돌아 140m 더 걸음(예: 몽촌토성 4번 1,650 → 1,790m)",
    "최단(SHORTEST)은 서쪽 역 → KSPO DOME·핸드볼경기장 8개가 공원 안 OpenStreetMap 계단(37.51697,127.11888)을 지나는데 안내 문구에 「계단」이 없음 → 문구만으로는 못 거름, 그래서 위치도 같이 봄",
    "올림픽공원역 3번 출구 → 세 공연장은 세 가지 길이 모두 같음(474·437·548m), 계단 안내·계단 지남 없음",
-   "올림픽공원역 엘리베이터 보수 중일 때 대체 길(몽촌토성역 4번 엘리베이터 출구 → 공연장, 계단 회피): KSPO DOME 1,827m · 핸드볼경기장 1,790m · 올림픽홀 1,533m. 우리 계단 없는 길(OSM)은 1,639 · 1,608 · 1,525m로 공원 안을 지나 더 짧음",
+   "올림픽공원역 엘리베이터 보수 중일 때 대체 길(몽촌토성역 4번 엘리베이터 출구 → 공연장, 편안한 길): KSPO DOME 1,827m · 핸드볼경기장 1,790m · 올림픽홀 1,533m. 우리 계단 없는 길(OSM)은 1,639 · 1,608 · 1,525m로 공원 안을 지나 더 짧음",
    "우리 계단 없는 길(src/data/stepfree.json) 16개는 카카오가 알려 준 핸드볼경기장 남서쪽 계단에서 가장 가까운 곳도 37m 떨어져 있음(지나지 않음)",
    "엘리베이터: OpenStreetMap에 이 범위 엘리베이터(highway=elevator) 점이 없어 위치로는 확인 못 함. 출발 출구를 엘리베이터 출구로 정해 둠(올림픽공원역 3번 KRIC, 몽촌토성역 4번 서울교통공사·KRIC). 한성백제역은 엘리베이터 출구를 확인하지 못해 교통약자 모드에서는 카카오 길을 쓰지 않음"
   ]
  ],
- "site": "지도: 일반 = 큰길우선, 교통약자 = 계단 회피. 계단 회피 길도 받을 때마다 같은 두 검사(문구, 공원 안 계단 4곳 6m)를 해서 걸리면 우리 계단 없는 길을 그림",
+ "site": "지도: 일반 = 큰길우선, 교통약자 = 편안한 길에 우리 계단 없는 길 점을 경유지로. 받을 때마다 같은 두 검사(문구, 공원 안 계단 4곳 6m)를 해서 걸리면 우리 계단 없는 길을 그림",
  "ours_vs_kakao_m": {
   "KSPO DOME | 올림픽공원역": [
    418,

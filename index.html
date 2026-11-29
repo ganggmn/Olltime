@@ -1226,8 +1226,9 @@ let PMS={};
 const fitPmap=()=>{const a=$('#passH'),b=$('#ppos'),m=$('#pmap');if(!m)return;m.style.height=a&&b&&innerWidth>1000?Math.round(b.getBoundingClientRect().bottom-a.getBoundingClientRect().top)+'px':''};
 addEventListener('resize',fitPmap);
 /* 지도 속 걷는 길: 카카오맵 도보 경로(/api/walk, 본 사이트 서버가 그때그때 받아 옴, 저장 안 함)로 역 출구 → 공연장 관람객 출입구 쪽을 그려요.
-   교통약자 모드는 카카오 '계단 회피(ACCESSIBLE)' 길을 받고, 엘리베이터 출구에서 출발해요(올림픽공원역 3번, 몽촌토성역 4번).
-   받은 길에 '계단'·'육교' 안내가 있거나 OpenStreetMap 계단(highway=steps) 6m 안을 지나면 쓰지 않고 우리 계단 없는 길(stepfree.json)을 그대로 그려요.
+   교통약자 모드는 엘리베이터 출구(올림픽공원역 3번, 몽촌토성역 4번)에서, 우리 계단 없는 길(stepfree.json, 만남의광장 경사로 등)의 점을 경유지로 넣은
+   카카오 '편안한 길(ACCESSIBLE)'을 받아요(via=ours). 시간표에 적은 길과 같은 길을 카카오 길 자료로 다시 찾는 셈이라 검증이 돼요.
+   받은 길에 '계단'·'육교' 안내가 있거나 OpenStreetMap 공원 안 계단(highway=steps) 6m 안을 지나면 쓰지 않고 우리 계단 없는 길을 그대로 그려요.
    받기 전·못 받으면 지금처럼(직선 점선 또는 계단 없는 길). 검증: analysis/access/kakao_walk_check.json */
 const KWAPI=(location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk',KWC={};
 const kwKey=(stn,venue,acc)=>{const f=(acc?{'올림픽공원역':'opk3','몽촌토성역':'mct4'}:{'올림픽공원역':'opk3','몽촌토성역':'mct1','한성백제역':'hsb2'})[stn],t={'KSPO DOME':'dome','핸드볼경기장':'hand','올림픽홀':'hall'}[venue];return f&&t?`${f}|${t}|${acc?'accessible':'broad'}`:null};
@@ -1238,9 +1239,9 @@ const OSM_STEPS=[[[37.51697,127.11888],[37.51711,127.11896]],[[37.51737,127.1199
 const kwStepsNear=path=>{const P_=([la,lo])=>[lo*88200,la*111000],Q=path.map(([x,y])=>P_([y,x])),ds=(p,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/L));return Math.hypot(p[0]-a[0]-t*vx,p[1]-a[1]-t*vy)};
  return OSM_STEPS.some(s=>{const a=P_(s[0]),b=P_(s[1]);let n=0;for(let i=0;i<=10;i++){const q=[a[0]+(b[0]-a[0])*i/10,a[1]+(b[1]-a[1])*i/10];let m=1e9;for(let k=0;k+1<Q.length;k++)m=Math.min(m,ds(q,Q[k],Q[k+1]));if(m<6)n++}return n>=5})};
 const kwLoad=key=>{if(KWC[key])return;KWC[key]={st:'wait'};const[f,t,mode]=key.split('|');
- fetch(`${KWAPI}?from=${f}&to=${t}&mode=${mode}`,{signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined}).then(r=>r.json()).then(j=>{
+ fetch(`${KWAPI}?from=${f}&to=${t}&mode=${mode}${mode==='accessible'?'&via=ours':''}`,{signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined}).then(r=>r.json()).then(j=>{
   if(!j||!j.ok||!Array.isArray(j.path)||j.path.length<2)throw 0;
-  const acc=mode==='accessible';if(acc&&((j.steps||[]).some(x=>/계단|육교/.test(x.text))||kwStepsNear(j.path))){KWC[key]={st:'skip'};return}
+  const acc=mode==='accessible';if(acc&&(j.via!=='ours'||(j.steps||[]).some(x=>/계단|육교/.test(x.text))||kwStepsNear(j.path))){KWC[key]={st:'skip'};return}
   const min=acc?accMin(j.m):j.min;KWC[key]={st:'ok',pts:j.path.map(p=>LL2M(p[0],p[1])),min,txt:acc?`계단 없는 길 ${min}분`:`도보 ${min}분`}}).catch(()=>{KWC[key]={st:'fail'}})
  .finally(()=>{if(PMS.kw===key)drawPmap()})};
 const drawPmap=()=>{const host=$('#pmap');if(!PMAP||!host)return;const S0=PMS,KC=S0.kw&&KWC[S0.kw];if(S0.kw&&!KC)kwLoad(S0.kw);const S=KC&&KC.st==='ok'?{...S0,path:KC.pts,walk:KC.min,wtxt:KC.txt}:S0,W=host.clientWidth||300,H=host.clientHeight||320,ar=W/H;
