@@ -36,6 +36,16 @@ export const WALK_VENUES = {
   hand: ['핸드볼경기장', 37.51766, 127.12710],
   hall: ['올림픽홀', 37.514818, 127.12716]
 };
+/* 교통약자 모드 검증: 우리 계단 없는 길(src/data/stepfree.json)의 꺾이는 점 몇 개를 경유지로 넣어, 카카오 '편안한 길'이 그 길을 따라가도 계단·육교 안내가 없는지 봐요.
+   [위도, 경도], 길이를 고르게 나눈 자리(올림픽공원역 3개, 몽촌토성역 5개). */
+export const WALK_VIA = {
+  'opk3|dome': [[37.516918, 127.129882], [37.516916, 127.129429], [37.517813, 127.128123]],
+  'opk3|hand': [[37.516782, 127.130053], [37.51678, 127.129542], [37.517586, 127.127897]],
+  'opk3|hall': [[37.5159, 127.130337], [37.517006, 127.127742], [37.515967, 127.127738]],
+  'mct4|dome': [[37.517708, 127.114608], [37.517483, 127.117208], [37.516705, 127.119862], [37.51805, 127.122377], [37.517356, 127.125177]],
+  'mct4|hand': [[37.517708, 127.114608], [37.517483, 127.117208], [37.516697, 127.119673], [37.517983, 127.122127], [37.517328, 127.124878]],
+  'mct4|hall': [[37.517144, 127.11454], [37.516439, 127.116486], [37.515219, 127.119883], [37.514337, 127.122356], [37.514471, 127.124555]]
+};
 export const MODES = { broad: 'BROAD_FIRST', shortest: 'SHORTEST', accessible: 'ACCESSIBLE' };
 const STATUS = { SAME_POINT: '출발지와 도착지가 같음', START_LINK_NOT_FOUND: '출발지 근처에 길이 없음', END_LINK_NOT_FOUND: '도착지 근처에 길이 없음',
   TOO_MANY_SEARCH_LINK: '탐색 범위 초과', TOO_FAR_AWAY: '너무 멂', ROUTE_RESULT_NOT_FOUND: '경로 없음' };
@@ -44,9 +54,10 @@ const STATUS = { SAME_POINT: '출발지와 도착지가 같음', START_LINK_NOT_
 export const kakaoLink = (from, to) =>
   `https://map.kakao.com/link/by/walk/${encodeURIComponent(from.name)},${from.lat},${from.lon}/${encodeURIComponent(to.name)},${to.lat},${to.lon}`;
 
-export function walkUrl(from, to, mode) {
+export function walkUrl(from, to, mode, via) {
   const q = new URLSearchParams({ start_x: String(from.lon), start_y: String(from.lat), end_x: String(to.lon), end_y: String(to.lat),
     s_name: from.name, e_name: to.name, route_mode: MODES[mode] || MODES.broad });
+  if (via && via.length) { q.set('via_x', via.map(v => v[1]).join(',')); q.set('via_y', via.map(v => v[0]).join(',')); }
   return 'https://dapi.kakao.com/v2/routing/walk?' + q.toString();
 }
 
@@ -76,8 +87,8 @@ export function parseWalk(body) {
   return { ok: true, m: Math.round(m), min: Math.ceil(sec / 60), steps, path, landing: p.landingUrl || null };
 }
 
-export async function kakaoWalk(key, from, to, mode, ms = 7000) {
-  const r = await fetch(walkUrl(from, to, mode), { headers: { Authorization: `KakaoAK ${key}` }, signal: AbortSignal.timeout(ms) });
+export async function kakaoWalk(key, from, to, mode, ms = 7000, via = null) {
+  const r = await fetch(walkUrl(from, to, mode, via), { headers: { Authorization: `KakaoAK ${key}` }, signal: AbortSignal.timeout(ms) });
   const text = await r.text();
   let body = null;
   try { body = JSON.parse(text); } catch { throw new Error('형식이 다른 응답'); }
