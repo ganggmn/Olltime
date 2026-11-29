@@ -162,7 +162,7 @@ const AD=[...Array(7)].map((_,i)=>new Date(Date.now()+9*3600e3-(6-i)*864e5).toIS
 async function loadAD(){$('#ad').innerHTML=AD.map(d=>`<button type="button" aria-pressed="${d===adDay}" data-ad="${d}">${+d.slice(5,7)}월 ${+d.slice(8)}일${d===today?' (오늘)':''}</button>`).join('');$('#adl').innerHTML='<li><time></time><div>불러오는 중</div></li>';
   let j;try{j=await (await fetch('/api/score?view=alerts&day='+adDay)).json()}catch(e){j={ok:false}}
   if(!j.ok){$('#adl').innerHTML='<li><time></time><div>기록 연결 실패</div></li>';return}
-  const it=j.runs.map(r=>[r.from,r.to,r.lv,r.first,r.rec===r.n?'기록':r.rec?'앞부분 원자료로 다시 계산 · 뒤 기록':'원자료로 다시 계산']).concat(j.errors.map(e=>[e.from,e.to,'hot',`<b>오류</b> ${e.text}`,'수집 기록'])).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  const it=j.runs.map(r=>[r.from,r.to,r.lv,r.first,r.rec===r.n?'기록':r.rec?'앞부분 원자료로 다시 계산 · 뒤 기록':'원자료로 다시 계산']).concat(j.errors.map(e=>[e.from,e.to,'hot',`<b>오류</b> ${e.text.replace(/^\d\d:\d\d(~\d\d:\d\d)? /,'')}`,'수집 기록'])).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
   $('#adl').innerHTML=it.map(([f,t,lv,txt,src])=>`<li${lv==='hot'?' class="hot"':''}><time>${f}${t!==f?'~'+t:''}</time><div>${txt}<span>${src}</span></div></li>`).join('')||'<li><time></time><div>알림 0</div></li>'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(b){adDay=b.dataset.ad;loadAD()}});loadAD();
 {const r=rget();RK.forEach(k=>{if(r[k]!=null)$('#r_'+k).value=DEC(k)?(+r[k]).toFixed(1):r[k]})}
