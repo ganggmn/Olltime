@@ -30,31 +30,7 @@ export function parseNearRt(responses) {
   }
   return { lots, listed: [...listed].filter(c => !lots[c]) };
 }
-/* 임시 확인: 한국교통안전공단 주차정보 제공 API(공공데이터포털 15099883)를 우리 키로 부를 수 있는지, 응답 모양 */
-async function probeTs(res) {
-  const k = process.env.DATA_GO_KR_KEY; if (!k) return res.status(200).json({ key: false });
-  const kp = /%[0-9A-Fa-f]{2}/.test(k) ? k : encodeURIComponent(k), out = {};
-  for (const op of ['PrkSttusInfo_v1', 'PrkOprInfo_v1', 'PrkRealtimeInfo_v1']) {
-    try { const r = await fetch(`https://apis.data.go.kr/B553881/Parking_v1/${op}?serviceKey=${kp}&pageNo=1&numOfRows=3&format=2`, { signal: AbortSignal.timeout(8000) }); const t = await r.text(); out[op] = { status: r.status, body: t.split(k).join('').split(kp).join('').slice(0, 900) }; }
-    catch (e) { out[op] = { err: String(e && e.name) }; }
-  }
-  return res.status(200).json(out);
-}
-
-async function probeMap(req, res) {
-  const k = process.env.DATA_GO_KR_KEY; const kp = /%[0-9A-Fa-f]{2}/.test(k) ? k : encodeURIComponent(k);
-  const q = req.query || {}, op = q.op === 'rt' ? 'PrkRealtimeInfo_v1' : 'PrkSttusInfo_v1', p = Math.max(1, +q.p || 1);
-  const r = await fetch(`https://apis.data.go.kr/B553881/Parking_v1/${op}?serviceKey=${kp}&pageNo=${p}&numOfRows=1000&format=2`, { signal: AbortSignal.timeout(25000) });
-  const t = await r.text(); let j; try { j = JSON.parse(t); } catch { return res.status(200).json({ status: r.status, bad: t.split(k).join('').split(kp).join('').slice(0, 200) }); }
-  if (op === 'PrkRealtimeInfo_v1') return res.status(200).json({ tot: +j.totalCount || 0, rows: (j.PrkRealtimeInfo || []).map(x => [x.prk_center_id, x.pkfc_ParkingLots_total, x.pkfc_Available_ParkingLots_total]) });
-  const near = (j.PrkSttusInfo || []).filter(r => /송파|강동/.test(r.prk_plce_adres_sigungu || '') && Math.hypot((+r.prk_plce_entrc_la - 37.51916) * 111, (+r.prk_plce_entrc_lo - 127.127514) * 88.2) < 1.8)
-    .map(r => [r.prk_center_id, r.prk_plce_nm, r.prk_plce_adres, +r.prk_plce_entrc_la, +r.prk_plce_entrc_lo, r.prk_cmprt_co, r.prk_manage_agent_nm]);
-  return res.status(200).json({ tot: +j.totalCount || 0, n: (j.PrkSttusInfo || []).length, near });
-}
-
 export default async function handler(req, res) {
-  if ((req.query || {}).probe === 'ts') { res.setHeader('Cache-Control', 'no-store'); return probeTs(res); }
-  if ((req.query || {}).probe === 'map') { res.setHeader('Cache-Control', 'no-store'); return probeMap(req, res); }
   const key = process.env.SEOUL_KEY;
   if (!key) { res.setHeader('Cache-Control', 'no-store'); return res.status(503).json({ ok: false, note: '서울시 키가 아직 설정되지 않았어요' }); }
   try {
