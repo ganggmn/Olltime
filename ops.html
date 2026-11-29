@@ -41,6 +41,15 @@ ol.tl li.hot .dot::after{background:var(--bad);border-color:var(--bad)}
 ol.tl li.pk .dot::after{width:15px;height:15px;margin-left:-7.5px;top:9px}ol.tl li.pk:first-child .dot::after{top:-7px}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .kv{margin:8px 0 0;display:grid;border-top:1px solid var(--line-weak, #E5E5E5)}.kv div{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line-weak, #E5E5E5);font-size:14px;line-height:1.55}.kv dt{color:var(--ink-2)}.kv dd{margin:0;font-variant-numeric:tabular-nums}@media(max-width:560px){.kv div{grid-template-columns:minmax(0,1fr);gap:2px}}</style><script>if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('em');else{try{top.location.replace('/hub#ops')}catch(e){location.replace('/hub#ops')}}</script><style>.em .top,.em h1,.em h1+.sub{display:none!important}.em body{background:transparent}.em main{padding-top:0;padding-bottom:8px}.em .w{padding-top:0}</style><style>.em main,.em .w{margin:0;padding:0 0 8px}.days{border:0!important;gap:4px;width:auto!important;max-width:100%;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 0 8px!important}.days::-webkit-scrollbar{display:none}.days button{border:0!important;border-radius:8px;background:transparent!important;color:var(--ink-2)!important;padding:0 14px!important;min-height:44px;white-space:nowrap;font-size:15px!important;display:inline-flex!important;align-items:center;cursor:pointer}.days button:hover{background:var(--surface-2)!important;color:var(--ink)!important}.days button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;font-weight:600}.note,.sub{max-width:72ch}</style><script>addEventListener('load',function(){setTimeout(function(){document.querySelectorAll('.days').forEach(function(d){var b=d.querySelector('[aria-pressed=true]');if(b&&d.scrollWidth>d.clientWidth)d.scrollLeft=Math.max(0,b.offsetLeft-d.offsetLeft-d.clientWidth/2+b.offsetWidth/2)})},300)})</script><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="/"]');if(!a||top===self)return;try{if(top.location.pathname!=='/hub')return}catch(x){return}var u=new URL(a.href),n={'/ops':'ops','/trend':'trend','/sections':'sections','/verify':'verify'}[u.pathname],h=u.pathname==='/hub'?u.hash.slice(1):n?n+(u.hash?'/'+u.hash.slice(1):''):'';if(!h)return;e.preventDefault();top.location.hash=h})</script></head>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+.post{list-style:none;margin:10px 0 0;padding:0}.post>li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;padding:12px 0;border-top:1px solid var(--line-weak)}.post>li:first-child{border-top:0;padding-top:4px}
+.post .no,.pin{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font:600 13px/24px Pretendard,system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
+.post .pl{font-weight:600;font-size:16px;line-height:24px}.post .rw{margin:6px 0 0;font-size:15px}.post .rw time{font-weight:600;font-variant-numeric:tabular-nums;margin-right:8px}
+.post .why{display:block;font-size:13px;color:var(--ink-2)}
+#pmap{height:300px;margin-top:10px;border:1px solid var(--line);background:var(--surface-2)}.pin{border:2px solid #fff;box-sizing:content-box}
+.leaflet-container{font-family:Pretendard,system-ui,sans-serif}.leaflet-tile-pane{filter:grayscale(1) contrast(.92) brightness(1.04)}
+</style>
 <body><main>
 <p class="top" style="display:flex;justify-content:space-between;align-items:center;margin:0 0 28px"><b style="font-weight:600;font-size:20px">올타임</b><span style="display:flex;flex-wrap:wrap;gap:0 14px;justify-content:flex-end;font-size:14px"><a href="/" style="color:var(--ink-2);padding:12px 0">처음</a><a href="/trend" style="color:var(--ink-2);padding:12px 0">오늘의 추이</a><a href="/sections" style="color:var(--ink-2);padding:12px 0">구간 혼잡도</a><a href="/verify" style="color:var(--ink-2);padding:12px 0">검증 기록</a></span></p>
 <h1>운영자 화면</h1>
@@ -49,9 +58,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="og"><div class="oa">
 <section id="live" hidden><h2>지금 알림</h2><ul class="al" id="al"></ul></section>
 <p class="sum" id="sum"></p>
+<h2>인력 배치가 필요한 곳</h2>
+<p class="sub">예상 몰림 · 공연 일정·관객 수 + 지하철 승하차 + 문별 출차</p>
+<ol class="post" id="post"></ol>
 <h2>시간표</h2>
 <ol class="tl" id="tl"></ol>
 </div><div class="ob">
+<h2>배치 지점</h2>
+<div id="pmap" role="img" aria-label="인력 배치 지점 지도"></div>
 <h2>10분마다 역으로 걷는 사람과 문으로 나가는 차</h2>
 <svg id="ch" viewBox="0 0 720 260" role="img" aria-label="10분별 사람과 차"></svg>
 <div class="lg"><span><i style="width:12px;height:12px;background:#0A0A0A"></i>올림픽공원역 방향으로 걷는 사람 (10분, 왼쪽 눈금)</span><span><i style="width:22px;height:0;border-top:2px dashed #6B6B74"></i>북2·동2·남2문으로 나가는 차, 평소보다 늘어난 만큼 (10분, 오른쪽 눈금)</span></div>
@@ -91,6 +105,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <h3 style="font-size:14px;font-weight:600;margin:20px 0 0">참고</h3><dl class="kv"><div><dt>인원 범위</dt><dd>지하철 확인분 = 관객의 약 28% · 버스·택시·도보 제외 → 실제 ≥ 표시</dd></div><div><dt>관객 기본값</dt><dd>KSPO DOME 13,000 (2025 중앙값 13,452 · 정원 15,000) · 올림픽홀 3,000 · 핸드볼경기장 5,000 (정원)</dd></div><div><dt>올림픽홀·핸드볼경기장</dt><dd>KSPO DOME 패턴 × 관객 비율 (가정)</dd></div><div><dt>종료 시각 이동</dt><dd>평균 패턴 계산값 · 실측 미확인</dd></div><div><dt>겹침·몰림 기준</dt><dd>걷기 150명/10분 · 차 35·55대/10분 (올타임 기준, 표준 아님)</dd></div><div><dt>빠져나감 알림</dt><dd>공원 인원 −2,000명/10분 · 11/22 기록으로 확인</dd></div><div><dt>만차 예상</dt><dd><a href="/trend" style="color:inherit">오늘 추이</a>와 같은 방법</dd></div><div><dt>출처</dt><dd>서울특별시 공공데이터 · 서울교통공사 · 한국체육산업개발 · 문화공공데이터광장(한국문화정보원) · <a href="/verify" style="color:inherit">검증 기록</a></dd></div></dl>
 </details>
 </main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/gp.js"></script>
 <script src="/model.js"></script>
 <script src="/ops_model.js"></script>
@@ -119,6 +134,7 @@ function render(){
   ev.sort((a,b)=>a[0]-b[0]);
   const grp=[];ev.forEach(e=>{const l=grp[grp.length-1];if(l&&l.t===e[0])l.it.push(e);else grp.push({t:e[0],it:[e]})});
   $('#tl').innerHTML=grp.map(g=>{const hot=g.it.some(e=>e[3]),pk=hot&&o.pk>=W_HOT&&g.t===o.pt;return `<li class="${hot?'hot':''}${pk?' pk':''}"><time>${hm(g.t)}</time><i class="dot" aria-hidden="true"></i><div>${g.it.map(e=>`<p class="it${e[3]?' h':''}">${e[1]}<span>${e[2]}</span></p>`).join('')}</div></li>`}).join('')||'<li><time></time><i></i><div>공연 추가 → 시간표</div></li>';
+  posts(o,B);
   const same=base&&Math.round(base.pk)===Math.round(o.pk)&&base.pt===o.pt;
   $('#sum').innerHTML=shows.length?`역 방향 최대: <b>${hm(o.pt)} · ${num(o.pk)}명/10분</b> · 역 앞 보도 최대 <b>${dmx.k.toFixed(2)}명/m²</b> (${hm(dmx.b*10)})`+(base&&!same?` · 처음 넣은 값으로는 ${hm(base.pt)}에 약 ${num(base.pk)}명 <button type="button" id="rs" style="font:inherit;font-size:13px;background:none;border:0;text-decoration:underline;color:var(--ink-2);cursor:pointer;padding:6px 0">처음 값으로</button>`:''):'';
   /* 그래프 */
@@ -132,6 +148,24 @@ function render(){
   shows.forEach(x=>[x.s,x.e].forEach((m,j)=>{P('line',{x1:xs(m),x2:xs(m),y1:12,y2:H-24,stroke:'#6B6B74','stroke-dasharray':'3 4'});P('text',{x:xs(m)+4,y:20,class:'ax'},j?'끝':'시작')}));
   alerts();
 }
+/* 인력 배치가 필요한 곳: 시간표와 같은 계산(ops_model.js)을 지점별로 묶음. 좌표: api/_walk.js */
+const PT={opk3:['올림픽공원역 3번 출구 앞',37.516172,127.130716,[-4,26]],e2:['동2문 앞',37.515869,127.130401,[30,8]],n2:['북2문',37.523703,127.127884],s2:['남2문',37.514249,127.122817],'KSPO DOME':['KSPO DOME 앞',37.51845,127.1274],'핸드볼경기장':['핸드볼경기장 앞',37.51766,127.1271],'올림픽홀':['올림픽홀 앞',37.514818,127.12716],all:['공원 전체']};
+let PM=null,PL=null;
+function posts(o,B){const it=[],mx=(a,r)=>Math.max(...a.slice(r.a,r.b+1)),tt=r=>`${hm(r.a*10)}–${hm(r.b*10+10)}`;
+  const dens=r=>{let k=0;for(let b=r.a;b<=r.b;b++)k=Math.max(k,OLL.densOf((o.we[b]+o.inE[b])/10/WID).k);return k.toFixed(2)};
+  runs(B,b=>o.inE[b]>=W_HOT).forEach(r=>it.push({k:'opk3',t:r.a*10,tm:tt(r),w:'입장 · 역 → 공연장',a:`10분 최대 ${num(mx(o.inE,r))}명`,y:`지하철 이용분(실제 ≥) · 보도 폭 ${WID}m · 최대 ${dens(r)}명/m²`}));
+  runs(B,b=>o.we[b]>=W_HOT).forEach(r=>it.push({k:'opk3',t:r.a*10,tm:tt(r),w:'퇴장 · 공연장 → 역',a:`10분 최대 ${num(mx(o.we,r))}명`,y:`지하철 이용분(실제 ≥) · 보도 폭 ${WID}m · 최대 ${dens(r)}명/m²`}));
+  runs(B,b=>o.we[b]>=W_HOT&&o.cd[b]>=C_WARN).forEach(r=>it.push({k:'e2',t:r.a*10,tm:tt(r),w:'사람·차 겹침',a:`사람 ${num(mx(o.we,r))}명 · 차 ${num(mx(o.cd,r))}대 / 10분`,y:'역 출구–동2문 60m · 동2문 출차 = 2025 공연 뒤 출차 기록'}));
+  runs(B,b=>o.cn[b]>=C_HOT).forEach(r=>it.push({k:'n2',t:r.a*10,tm:tt(r),w:'출차 몰림 · 차량 대기',a:`평소 + 최대 ${num(mx(o.cn,r))}대 / 10분`,y:'북2문 최대 약 90대/10분 · 2025 공연 뒤 출차 기록'}));
+  runs(B,b=>o.cs[b]>=C_WARN).forEach(r=>it.push({k:'s2',t:r.a*10,tm:tt(r),w:'출차 몰림',a:`평소 + 최대 ${num(mx(o.cs,r))}대 / 10분`,y:'2025 공연 뒤 출차 기록'}));
+  shows.forEach(x=>it.push({k:x.v,t:x.e+LAG,tm:hm(x.e+LAG),w:'퇴장 시작 예상',a:`관객 ${num(x.a)}명`,y:`끝 ${hm(x.e)}(${x.det?'실시간 값으로 맞춘 시각':'예정'}) + ${LAG}분 · 관객 수 = 임시값`}));
+  const ex=shows.map(x=>x.e+LAG).sort((a,b)=>a-b);if(new Set(shows.map(x=>x.v)).size>1&&ex.some((m,i)=>i&&m-ex[i-1]<=30))it.push({k:'all',t:ex[0],tm:`${hm(ex[0])}–${hm(ex[ex.length-1])}`,w:'퇴장 동선 겹침',a:shows.map(x=>`${x.v} ${num(x.a)}명`).join(' · '),y:'두 공연장 퇴장 시작 30분 안'});
+  const grp=[];it.sort((a,b)=>a.t-b.t).forEach(x=>{let g=grp.find(g=>g.k===x.k);if(!g)grp.push(g={k:x.k,it:[]});g.it.push(x)});
+  let n=0;grp.forEach(g=>{if(PT[g.k][1])g.n=++n});
+  $('#post').innerHTML=grp.length?grp.map(g=>`<li><span class="no"${g.n?'':' style="background:var(--ink-3)"'}>${g.n||'·'}</span><div><span class="pl">${PT[g.k][0]}</span>${g.it.map(x=>`<p class="rw"><time>${x.tm}</time>${x.w} · <b style="font-weight:600">${x.a}</b><span class="why">${x.y}</span></p>`).join('')}</div></li>`).join(''):'<li><span></span><div class="sub">공연 추가 → 배치 지점</div></li>';
+  if(typeof L==='undefined')return;
+  if(!PM){PM=L.map('pmap',{scrollWheelZoom:false,attributionControl:true});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap 기여자'}).addTo(PM);PM.attributionControl.setPrefix(false);PM.fitBounds(Object.values(PT).filter(p=>p[1]).map(p=>[p[1],p[2]]),{padding:[24,24]});PL=L.layerGroup().addTo(PM)}
+  PL.clearLayers();grp.filter(g=>g.n).forEach(g=>{const p=PT[g.k],off=p[3]||[12,12];L.marker([p[1],p[2]],{icon:L.divIcon({className:'',html:`<div class="pin">${g.n}</div>`,iconSize:[28,28],iconAnchor:off}),title:p[0],keyboard:false}).addTo(PL)})}
 /* 실시간 알림: 오늘만 */
 const {BETA,FLOOR}=OLL;
 const bAt=OLL.bAt;
