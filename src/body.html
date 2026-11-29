@@ -13,6 +13,7 @@
     <p class="cap" id="heroCap">&nbsp;</p>
     <h1 id="heroH">불러오는 중</h1>
     <p class="hnum" id="heroLead"></p>
+    <dl class="facts" id="facts"></dl>
     <div class="acts"><a class="btn" href="#plan">방문 계획</a><button class="btn sec" type="button" id="retry" hidden>다시 불러오기</button></div>
   </div>
   <div class="h-m"><div class="mod">
@@ -32,20 +33,18 @@
       <div class="track"><div class="strip cells" id="strip" aria-hidden="true"></div><div class="strip cells s2" id="strip2" aria-hidden="true"></div><div class="pk" id="pk" aria-hidden="true"></div><div class="nowmk" id="nowmk" aria-hidden="true" hidden></div><input type="range" id="tr" min="300" max="1560" step="10" value="300" aria-label="지도와 지표의 시각"></div>
       <div></div><div class="tlab" id="tlab" aria-hidden="true"><span></span></div>
       <div></div><div class="ticks" id="ticks" aria-hidden="true"></div>
-      <div class="legs"><p class="sleg" id="sleg"></p>
-      <p class="cap acc1" id="acc1"></p></div>
+      <div class="legs"><p class="sleg" id="sleg"></p></div>
     </div>
     <div class="metrics" id="metrics"></div>
     <p class="sr" id="srT" aria-live="polite"></p>
     </div>
     </div>
-    <div id="pv-walk" class="modp" role="tabpanel" aria-labelledby="pt-walk" hidden><div class="w30" id="w30" hidden></div><p class="cap" style="margin-bottom:12px">아래 지도: 1시간 단위 · 관객 ≥ 9,000명 공연일 중앙값</p><iframe class="pframe" data-src="/sections?embed=1" title="구간 혼잡도 지도와 방향별 목록"></iframe></div>
-    <div id="pv-trend" class="modp" role="tabpanel" aria-labelledby="pt-trend" hidden><iframe class="pframe" data-src="/trend?embed=1" title="오늘 사람 수와 주차 대수 추이"></iframe></div>
+    <div id="pv-walk" class="modp" role="tabpanel" aria-labelledby="pt-walk" hidden><div class="w30" id="w30" hidden></div><p class="cap" style="margin-bottom:12px">관객 9,000명 넘는 큰 공연 날의 보통 모습 (1시간 단위)</p><iframe class="pframe" data-src="/sections?embed=1&amp;v=1" title="구간 혼잡도 지도와 방향별 목록"></iframe></div>
+    <div id="pv-trend" class="modp" role="tabpanel" aria-labelledby="pt-trend" hidden><iframe class="pframe" data-src="/trend?embed=1&amp;v=1" title="오늘 사람 수와 주차 대수 추이"></iframe></div>
   </div></div>
   <div class="h-i">
     <div class="today" id="today"></div>
     <div class="train" id="train" hidden></div>
-    <div class="grp"><h2 class="h-sub">주차·날씨</h2><dl class="facts" id="facts"></dl></div>
   </div>
 </div></section>
 

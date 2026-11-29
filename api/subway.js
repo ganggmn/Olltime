@@ -5,6 +5,7 @@
    화면에서는 서울시가 정보를 만든 시각부터 지난 시간을 빼고, 이미 지나간 열차는 지워요. */
 import { STATIONS, ask } from './_subway.js';
 import { elevators } from './_elv.js';
+import { krElevators } from './_elvkr.js';
 import { doors } from './_door.js';
 
 /* GET /api/subway?t=elv&s=강남,올림픽공원 : 그 역들의 엘리베이터·휠체어리프트 가동 상태(서울교통공사, 서울 열린데이터광장).
@@ -16,6 +17,7 @@ async function elv(req, res) {
   if (!names.length) return res.status(400).json({ ok: false, note: '역 이름(s)이 없어요' });
   try {
     const list = await elevators(key, names);
+    list.push(...await krElevators(process.env.DATA_GO_KR_KEY, names).catch(() => []));
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=300');
     return res.status(200).json({ ok: true, fetchedAt: new Date().toISOString(), list });
   } catch (e) {
