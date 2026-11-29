@@ -44,7 +44,8 @@ for l in L['lots']:
     lots.append(dict(code=l['code'], kl=kl, n=l['name'].strip(), cap=l['cap'], x=f(x), y=f(y), m=l['dome_m'], w=l['walk_min'], wm=l['walk_m'], ws=l['walk_src'],
                      km=l.get('kakao_min'), ks=l.get('kakao_short'), ov=l.get('overlap'), rp=rt_path, side=l['side'], t=l['type'],
                      h=[l['wkd'], l['wke'], l['hol']], fee=l['fee'], free=l['free'], dmax=l['daymax'], rate=l['rate'], gate=l['gate'],
-                     stn=l['stn'], stn_m=l['stn_m'], ok=1 if l['ok'] else 0, why=l['why'] + l['hours'], addr=l['addr'], rt=l['rt'],
+                     stn=l['stn'], stn_m=l['stn_m'], ok=1 if l['ok'] else 0, why=l['why'] + l['hours'], addr=l['addr'], rt=None,  # 실시간은 페이지가 /api/nearrt에서 그때그때 받아요
+                     
                      di=l['di'], pay=l['pay'], std=l['std'], sync=l['sync']))
 lots.sort(key=lambda r: (-r['ok'], r['wm']))
 STN = [('몽촌토성역', 37.517533, 127.112670), ('방이역', 37.508643, 127.126039), ('한성백제역', 37.516670, 127.116213), ('올림픽공원역', 37.516148, 127.130930),
@@ -121,10 +122,10 @@ page = head + css + '''</style></head><body><script>if(/[?&]embed/.test(location
 <div><dt>누구나 쓸 수 있는 곳</dt><dd>요금이 공개돼 있고, 평일·토·일·공휴일 모두 22시 이후까지 열고, 30면 이상인 곳이에요. 고객 전용·병원·거주자 우선·가게 손님 우선으로 보이는 곳, 요금이나 운영시간 정보가 없는 곳은 조건부로 뺐어요.</dd></div>
 <div><dt>도보</dt><dd>주차장을 누르면 그때 도보 길과 시간을 불러와 지도에 그려요. 누르기 전 회색 선과 시간은 미리 잰 길이에요(시속 4km). 공연 전후 사람이 많으면 더 걸려요. 조건부 주차장은 직선거리 × 1.3 어림이에요.</dd></div>
 <div><dt>요금</dt><dd>고른 시간만큼 세워 둘 때 기본·추가 요금으로 셈한 값이에요(하루 최대 요금이 있으면 그 안에서). 감면은 넣지 않았어요.</dd></div>
-<div><dt>실시간</dt><dd>빈자리를 실시간으로 주는 곳만 조회 시각과 지금 서 있는 차 대수를 적었어요. 면은 주차 칸 하나(차 1대 자리)예요. 70% 넘게 차면 도착했을 때 자리가 없을 수 있다고 봐요. 이 시안의 값은 2026-11-29 0시 46분에 한 번 조회한 값이에요.</dd></div>
+<div><dt>실시간</dt><dd>빈자리를 실시간으로 주는 곳만 조회 시각과 지금 서 있는 차 대수를 적었어요. 면은 주차 칸 하나(차 1대 자리)예요. 70% 넘게 차면 도착했을 때 자리가 없을 수 있다고 봐요. 값은 서울시 시영주차장 실시간 주차대수 정보에서 받고, 페이지를 열어 둔 동안 5분마다 다시 받아요.</dd></div>
 <div><dt>한계</dt><dd>공연 날 이 주차장들도 차는지는 자료가 없어요. 서울시 목록의 갱신일이 2019~2026년으로 섞여 있고, 현장 확인은 안 했어요.</dd></div>
 </dl>
-<p class="sub" style="margin-top:14px">주차장: 서울특별시 주차정보안내시스템(2026-11-29 조회), 공공데이터포털 전국주차장정보표준데이터(공영, 2026-04 기준) · 지도 © OpenStreetMap 기여자</p>
+<p class="sub" style="margin-top:14px">주차장: 서울특별시 주차정보안내시스템(2026-11-29 조회), 공공데이터포털 전국주차장정보표준데이터(공영, 2026-04 기준) · 실시간: 서울특별시 공공데이터(서울시 시영주차장 실시간 주차대수 정보) · 지도 © OpenStreetMap 기여자</p>
 </main>
 <script>
 const D=''' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ''';
@@ -164,8 +165,12 @@ const hrs=s=>{const [a,b]=s.split('-');if(!a||!b||a==='-')return '정보 없음'
 const close=s=>{const [a,b]=s.split('-');if(!a||!b||a==='-'||(a==='0000'&&b==='0000'))return '정보 없음';if(a==='0000'&&(b==='2400'||b==='2359'))return '없음(24시간)';return b==='2400'?'24:00':hm(b)};
 const fee=(r,h)=>{if(r.free)return 0;if(!r.fee||r.fee.bm==null||r.fee.bc==null)return null;const t=h*60,F=r.fee,am=F.am||F.bm,ac=F.ac==null?F.bc:F.ac;let v=F.bc+Math.max(0,Math.ceil((t-F.bm)/am))*ac;if(r.dmax)v=Math.min(v,r.dmax);return v};
 const won=v=>v==null?'정보 없음':v===0?'무료':v.toLocaleString('ko-KR')+'원';
-const rtx=r=>r.rt?`빈자리 ${Math.max(r.cap-r.rt.cur,0)}면`:'무';
-const rtsub=r=>r.rt?`${r.rt.cur}대/${r.cap}면 · ${Math.round(r.rt.cur/r.cap*100)}%${r.rt.cur/r.cap>=.7?' · 70% 넘음':''} · ${EM?r.rt.at.slice(5,16).replace('-','/'):r.rt.at.slice(11)}`:'';
+/* 실시간: /api/nearrt(서울시 GetParkingInfo)에서 받아 r.rt에 넣어요. 받기 전엔 빈칸, 못 받으면 '정보 없음', 서울시가 실시간을 안 주는 곳은 '무' */
+let RT=0; /* 0 받는 중 · 1 받음 · -1 못 받음 */
+const today=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+const rtAt=a=>a?(a.slice(0,10)===today()?a.slice(11,16):a.slice(5,16).replace('-','/')):'';
+const rtx=r=>r.rt?`빈자리 ${Math.max(r.cap-r.rt.cur,0)}면`:RT===0?'':RT<0?'정보 없음':'무';
+const rtsub=r=>r.rt?`${r.rt.cur}대/${r.cap}면 · ${Math.round(r.rt.cur/r.cap*100)}%${r.rt.cur/r.cap>=.7?' · 70% 넘음':''} · ${rtAt(r.rt.at)}`:'';
 function detail(i){const r=D.lots[i],dn=DAYS[DAY];
  const rows=[['위치',`${r.addr} · ${r.side}쪽<small>가까운 문 ${r.gate} · ${r.stn} ${r.stn_m.toLocaleString('ko-KR')}m</small>`],
   ['도보',(()=>{const k=KW[r.code];if(r.ws!=='route')return `약 ${r.w}분 · 약 ${r.wm.toLocaleString('ko-KR')}m<small>KSPO DOME까지 직선 ${r.m.toLocaleString('ko-KR')}m × 1.3 어림</small>`;const ln=`<a href="${(k&&k.link)||r.kl}" target="_blank" rel="noopener">카카오맵으로 길찾기</a>`;if(k&&k.ok)return `${k.min}분 · ${k.m.toLocaleString('ko-KR')}m<small>${new Date(k.at).toTimeString().slice(0,5)} 기준 · ${ln}</small>${k.steps&&k.steps.length?`<small>${k.steps.slice(0,8).map(x=>x.text).join(' → ')}</small>`:''}`;return `${r.w}분 · ${r.wm.toLocaleString('ko-KR')}m<small>${KWL.has(r.code)?'길 불러오는 중…':k?(k.note||'길을 불러오지 못함'):'누르면 길과 시간을 불러와요'} · ${ln}</small>`})()],
@@ -173,7 +178,7 @@ function detail(i){const r=D.lots[i],dn=DAYS[DAY];
   ['출차 마감',`${dn} ${close(r.h[DAY])}`],
   ['요금',`${r.rate}${r.dmax?` · 하루 최대 ${r.dmax.toLocaleString('ko-KR')}원`:''}`],
   [`${HR}시간 예상`,won(fee(r,HR))],
-  ['실시간',r.rt?`있음 · ${r.rt.at} 조회<small>지금 ${r.rt.cur}대 · 전체 ${r.cap}면(1면 = 차 1대) · 빈자리 ${Math.max(r.cap-r.rt.cur,0)}면 · ${Math.round(r.rt.cur/r.cap*100)}%${r.rt.cur/r.cap>=.7?' · 70% 넘음, 자리 없을 수 있음':''}</small>`:'실시간 무'],
+  ['실시간',r.rt?`있음 · ${rtAt(r.rt.at)} 기준<small>지금 ${r.rt.cur}대 · 전체 ${r.cap}면(1면 = 차 1대) · 빈자리 ${Math.max(r.cap-r.rt.cur,0)}면 · ${Math.round(r.rt.cur/r.cap*100)}%${r.rt.cur/r.cap>=.7?' · 70% 넘음, 자리 없을 수 있음':''}</small>`:RT===0?'불러오는 중':RT<0?'정보 없음':'실시간 무'],
   ['장애인 구역',r.di||'정보 없음'],['결제 방법',r.pay||'정보 없음'],['높이·기계식','정보 없음'],['예약','정보 없음'],
   ['면 수',`${r.cap}면 · ${r.t}`]];
  $('det').innerHTML=`<h2>${r.ok?(i+1)+'. ':''}${r.n}</h2>${r.why.length?`<p>조건부: ${r.why.join(', ')}</p>`:''}<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
@@ -206,6 +211,9 @@ box.addEventListener('pointerdown',e=>{if(e.target.closest('.ctl')||e.target.clo
 box.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),s=Math.max(V[2]/r.width,V[3]/r.height);V[0]=drag[2]-(e.clientX-drag[0])*s;V[1]=drag[3]-(e.clientY-drag[1])*s;setV()});
 box.addEventListener('pointerup',()=>{drag=null});
 setV();draw();
+/* 실시간 빈자리: 처음에 한 번, 열어 둔 동안 5분마다(화면이 보일 때만). 서울시가 실시간을 주는 곳의 값만 바꿔요 */
+const loadRt=()=>fetch('/api/nearrt',{cache:'no-store'}).then(x=>x.json()).then(j=>{if(!j||!j.ok)throw 0;D.lots.forEach(r=>{const v=j.lots&&j.lots[r.code];r.rt=v?{cur:Math.min(v.cur,Math.max(v.cap,r.cap)),at:v.at}:null;if(v&&v.cap&&v.cap!==r.cap)r.cap=v.cap});RT=1}).catch(()=>{RT=RT===1?1:-1}).then(()=>{draw();if(ON>=0)detail(ON)});
+loadRt();setInterval(()=>{if(document.visibilityState==='visible')loadRt()},300000);
 </script></body></html>
 '''
 open('../../nearpark.html', 'w', encoding='utf-8').write(page)

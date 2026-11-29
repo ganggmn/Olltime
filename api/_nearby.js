@@ -46,9 +46,9 @@ export async function kspoParking(ms = 8000) {
   return sum;
 }
 
-export async function seoulLots(key, ms = 9000) {
+export async function seoulLots(key, ms = 9000, n = 300) {
   return Promise.all(GU.map(async gu => {
-    const url = `http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/GetParkingInfo/1/300/${encodeURIComponent(gu)}`;
+    const url = `http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/GetParkingInfo/1/${n}/${encodeURIComponent(gu)}`;
     const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
     const text = (await r.text()).trim();
     if (!r.ok) throw new Error(`서버 응답 ${r.status}`);

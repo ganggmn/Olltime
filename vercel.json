@@ -48,6 +48,10 @@
     {
       "source": "/api/walk",
       "destination": "/api/parking?view=walk"
+    },
+    {
+      "source": "/api/nearrt",
+      "destination": "/api/parking?view=nearrt"
     }
   ]
 }
