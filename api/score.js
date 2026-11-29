@@ -6,6 +6,7 @@
    replay   = 저장된 5분 원자료(samples)로 그 시각까지의 값만 써서 운영판 식(model.js opsAlerts)을 다시 돌린 알림. 기록이 생기기 전 날짜의 복구용이에요.
               운영자가 화면에서 바꾼 시간표·관객 수와 그때의 코드 차이는 반영되지 않아요.
    errors   = 수집 기록(collect_log)에 남은 '값을 못 받음'(운영판 '오류'와 같은 식).
+   log      = 그 수집 기록 원본([분, 서울시, 주차] 받은 결과·못 받은 이유). 시뮬레이션이 저장 기록으로 돌릴 때 운영판 '오류'를 똑같이 내려고 씀.
    runs     = 화면에 보일 하루 목록: 첫 기록 전 시각은 replay, 그 뒤는 recorded. 묶음마다 rec(기록에서 온 5분 칸 수)와 n(전체 칸 수). */
 import '../gp.js';
 import '../model.js';
@@ -89,6 +90,7 @@ async function alertsView(req, res, base, key, OLL) {
       recorded: { slots: rec.length, runs: OLL.alertRuns(rec) },
       replay: { slots: rep.length, runs: OLL.alertRuns(rep) },
       errors,
+      log,
       runs: OLL.alertRuns(merged)
     });
   } catch (e) {

@@ -20,14 +20,17 @@ function build(o){const day=o.day,A=o.adj||{},F=o.faults||{},carK=A.carK==null?1
   const real=o.base==='real'&&Array.isArray(o.real)?new Map(o.real.map(r=>[r[0],r])):null;
   const list=[],log=[];let staleV=null;
   for(let m=0;m<=1435;m+=5){const t=late&&m>=lateFrom?m-late:m;let car,lo,hi,lvl='';
-    if(real){const r=real.get(t);if(!r)continue;car=r[1];lvl=r[4]||'';if(r[2]!=null&&r[3]!=null){const mid=(r[2]+r[3])/2,v=mid*pplK+pplAdd+(F.jump&&m>=F.jump.m?+F.jump.d:0);if(v===mid){lo=r[2];hi=r[3]}else[lo,hi]=band(v)}}
+    let pt=null;
+    if(real){const r=real.get(t);if(!r)continue;car=r[1];lvl=r[4]||'';pt=r[5]==null?null:r[5];if(r[2]!=null&&r[3]!=null){const mid=(r[2]+r[3])/2,v=mid*pplK+pplAdd+(F.jump&&m>=F.jump.m?+F.jump.d:0);if(v===mid){lo=r[2];hi=r[3]}else[lo,hi]=band(v)}}
     else{car=R0.pAt(t);const v=pBase(t)*pplK+pplAdd+(F.jump&&m>=F.jump.m?+F.jump.d:0);[lo,hi]=band(v)}
     if(car!=null)car=Math.max(0,Math.round(car*carK+carAdd));
     if(inR(F.stale,m)){if(staleV==null)staleV=car;car=staleV}else staleV=null;
     const cg=inR(F.carGap,m),pg=inR(F.pplGap,m);
-    if(cg)car=null;if(pg){lo=null;hi=null;lvl=''}
+    if(cg)car=null;if(pg){lo=null;hi=null;lvl='';pt=null}
     if((cg||pg)&&F.reason)log.push({m,city:pg?'응답 시간 초과':'ok',parking:cg?'응답 시간 초과':'ok'});
-    list.push([m,car==null?null:car,lo==null?null:lo,hi==null?null:hi,lvl])}
+    list.push([m,car==null?null:car,lo==null?null:lo,hi==null?null:hi,lvl,pt])}
+  /* 저장 기록이면 그날 실제 수집 기록(값을 못 받은 이유)도 함께 써서 운영판 '오류'와 같게 */
+  if(real&&Array.isArray(o.reallog)){const own=new Set(log.map(l=>l.m));o.reallog.forEach(l=>{if(l&&Number.isFinite(l.m)&&!own.has(l.m))log.push({m:l.m,city:l.city,parking:l.parking})});log.sort((a,b)=>a.m-b.m)}
   return{list,log}}
 const fbShows=shows=>(shows||[]).map(x=>({venue:x.v,t:hm(x.s),run:Math.max(0,x.e-x.s),name:x.nm||''}));
 const at=(arr,m)=>{if(!arr||!arr.length)return null;let b=null,bd=1e9;for(const p of arr){const d=Math.abs(p.m-m);if(d<bd){bd=d;b=p}}return bd<=20?b.v:null};
@@ -44,7 +47,7 @@ function step(list,log,o,now){const day=o.day,agency=o.mode==='agency',L=list.fi
 function view(S,o,now){const agency=o.mode==='agency',lastCar=S.R.car[S.R.car.length-1],lastRow=[...S.L].reverse().find(r=>r[2]!=null&&r[3]!=null),cityOk=!agency&&!!lastRow&&now-lastRow[0]<=15;
   const fb=O.fbStage({sum:lastCar&&now-lastCar.m<=15?lastCar.v:null,m:now,shows:fbShows(o.shows)}),pe=S.R.pe[S.R.pe.length-1];
   const car2=at(S.R.carFut,now+120),ppl2=at(S.R.pFut,now+120),out=[];
-  out.push(['첫 화면 · 공원 혼잡',cityOk?`${lastRow[4]||'단계 없음(모의 값)'} · ${num(lastRow[2])}~${num(lastRow[3])}명 (서울시 발표 범위, ${hm(lastRow[0])})`:'대체 모드: 서울시 인구 값 없음 → 주차·공연 시간대로 안내','서울특별시 공공데이터',cityOk?'':'warn']);
+  out.push(['첫 화면 · 공원 혼잡',cityOk?`${lastRow[4]||'단계 없음(모의 값)'} · ${num(lastRow[2])}~${num(lastRow[3])}명 (서울시 발표 범위, ${hm(lastRow[5]!=null?(lastRow[5]+1440)%1440:lastRow[0])})`:'대체 모드: 서울시 인구 값 없음 → 주차·공연 시간대로 안내','서울특별시 공공데이터',cityOk?'':'warn']);
   out.push(['첫 화면 · 주차',fb.car?`${num(fb.car.sum)}대 = 2,200 × ${fb.car.pct}% · ${fb.car.lvl}`:'주차 값 없음','한국체육산업개발 실시간 주차현황',!fb.car?'bad':fb.car.lvl==='만차'?'bad':fb.car.lvl==='약간 혼잡'?'warn':'']);
   out.push(['첫 화면 · 공연 시간대',fb.show?`${fb.show.venue} ${fb.show.phase} (${fb.show.from}~${fb.show.to})`:'큰 공연장 공연 시간대 아님','한국체육산업개발 공연 일정 · 2025 입출차','']);
   if(!agency)out.push(['추이 · 올타임 추정 인원',cityOk&&pe?`${num(Math.round(pe.v/100)*100)}명 (서울시 범위 안)`:'없음','서울특별시 공공데이터(생활인구 모양)','']);
@@ -78,9 +81,9 @@ function checklist(list,log,o,now){const out=[],shows=o.shows||[],agency=o.mode=
 /* 한 번에: 하루 기록 → 그 시각의 화면 값 · 하루 알림 · 체크 목록 · 그래프 값 */
 function simulate(o){return withShows(o.day,o.shows,()=>{const now=o.now==null?1435:+o.now,{list,log}=build(o),S=step(list,log,o,now);
   const alerts=dayAlerts(list,log,o,now),agency=o.mode==='agency';
-  const full=O.run(agency?list.map(r=>[r[0],r[1],null,null,'']):list,{day:o.day,isToday:false,prev:agency?null:o.prev});
+  /* 그래프는 그 시각에 사이트가 그린 것과 같게: 실측·2시간 앞 예상·추정 모두 그 시각까지의 값으로 낸 계산(S.R)만 씀 */
   return{list,log,now,view:view(S,o,now),alerts,check:checklist(list,log,o,now),
-    series:{car:list.filter(r=>r[1]!=null).map(r=>({m:r[0],v:r[1]})),carPast:full.carPast,carFut:S.R.carFut,ppl:agency?[]:list.filter(r=>r[2]!=null).map(r=>({m:r[0],lo:r[2],hi:r[3]})),pe:agency?[]:full.pe,pPast:agency?[]:full.pPast,pFut:agency?[]:S.R.pFut},
-    score:O.score(agency?list.map(r=>[r[0],r[1],null,null,'']):list,{day:o.day,prev:agency?null:o.prev})}})}
+    series:{car:S.L.filter(r=>r[1]!=null).map(r=>({m:r[0],v:r[1]})),carPast:S.R.carPast,carFut:S.R.carFut,ppl:agency?[]:S.L.filter(r=>r[2]!=null).map(r=>({m:r[0],lo:r[2],hi:r[3]})),pe:agency?[]:S.R.pe,pPast:agency?[]:S.R.pPast,pFut:agency?[]:S.R.pFut},
+    score:O.score(agency?S.L.map(r=>[r[0],r[1],null,null,'']):S.L,{day:o.day,prev:agency?null:o.prev})}})}
 globalThis.OSIM={band,build,simulate};
 })();

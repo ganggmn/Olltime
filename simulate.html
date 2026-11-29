@@ -127,6 +127,7 @@ function drawShows(){$('#shows').innerHTML=st.shows.map((x,i)=>`<div class="show
 function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===st[key])))}
 const rulesIn=()=>{const q={};['win','dn','dp','k','stale','gap','dens'].forEach(k=>{const v=$('#r_'+k).value;if(v!=='')q[k]=v});return O.cleanRules(q)};
 try{const r=JSON.parse(localStorage.getItem('olltime_rules')||'{}');['win','dn','dp','k','stale','gap','dens'].forEach(k=>{if(r[k]!=null)$('#r_'+k).value=r[k]})}catch(e){}
+const RLOG={};async function logOf(d){if(RLOG[d]!==undefined)return RLOG[d];try{const j=await (await fetch('/api/score?view=alerts&day='+d)).json();RLOG[d]=j.ok&&Array.isArray(j.log)?j.log:[]}catch(e){RLOG[d]=[]}return RLOG[d]}
 async function realOf(d){if(REAL[d]!==undefined)return REAL[d];try{const j=await (await fetch('/api/trend?day='+d)).json();REAL[d]=j.ok&&j.list.length?j.list:null}catch(e){REAL[d]=null}return REAL[d]}
 function opts(){const g=id=>$(id).value,pair=(a,b)=>{const x=toM(g(a)),y=toM(g(b));return x!=null&&y!=null&&y>=x?[x,y]:null};
   const jm=toM(g('#jm')),jd=+g('#jd');
@@ -150,7 +151,7 @@ function draw(r,o){const S=r.series,now=r.now;
    El('line',{x1:X0,x2:X1,y1:y(O.OPS.full),y2:y(O.OPS.full),stroke:'#B91C1C','stroke-dasharray':'3 4'});
    o.shows.forEach(x=>El('line',{x1:xs(x.s),x2:xs(x.s),y1:8,y2:216,stroke:'#A1A1AA','stroke-dasharray':'2 4'}));
    El('path',{d:path(S.carPast,y),fill:'none',stroke:'#6B6B74','stroke-width':2,'stroke-dasharray':'5 4'});
-   El('path',{d:path(S.car.filter(p=>p.m<=now),y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-linejoin':'round'});
+   {let d='';S.car.filter(p=>p.m<=now).forEach((p,i,a)=>{d+=(i&&p.m-a[i-1].m<=30?'L':'M')+xs(p.m).toFixed(1)+','+y(p.v).toFixed(1)});El('path',{d,fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-linejoin':'round'})}
    El('path',{d:path(S.carFut,y),fill:'none',stroke:'#0A0A0A','stroke-width':2,'stroke-dasharray':'1 4','stroke-linecap':'round'});
    El('line',{x1:xs(now),x2:xs(now),y1:8,y2:216,stroke:'#0A0A0A'});
    hover($('#c1'),$('#t1'),m=>{const a=m<=now?near(S.car,m):null,p=near(S.carPast,m),f=m>now?near(S.carFut,m):null;return `<b>${hm(m)}</b> · 실측 ${a!=null?num(a)+'대':'-'} · 2시간 앞 예상 ${p!=null?num(p)+'대':'-'}`+(f!=null?` · 지금부터 예상 ${num(f)}대`:'')})}
@@ -164,7 +165,7 @@ function draw(r,o){const S=r.series,now=r.now;
    El('line',{x1:xs(now),x2:xs(now),y1:8,y2:216,stroke:'#0A0A0A'});
    hover($('#c2'),$('#t2'),m=>{const b=m<=now?S.ppl.find(p=>p.m===m):null,e=m<=now?near(S.pe,m):null,p=near(S.pPast,m),f=m>now?near(S.pFut,m):null;return `<b>${hm(m)}</b> · 서울시 ${b?num(b.lo)+'~'+num(b.hi)+'명':'-'} · 추정 ${e!=null?num(Math.round(e/100)*100)+'명':'-'} · 2시간 앞 예상 ${p!=null?num(Math.round(p/100)*100)+'명':'-'}`+(f!=null?` · 지금부터 예상 ${num(Math.round(f/100)*100)}명`:'')})}}
 async function go(){const my=++busy;const o=opts();$('#nowv').textContent=hm(o.now);
-  if(o.base==='real'){const L=await realOf(o.day);if(my!==busy)return;if(!L){$('#basenote').textContent='그날 저장 기록을 받지 못했어요 → 2025 같은 종류 날 모양으로 돌려요';o.base='pattern'}else{o.real=L;const pd=O.carryPrev(o.day);if(pd&&o.mode==='all')o.prev=await realOf(pd);$('#basenote').textContent=`올타임 저장 기록 ${L.length}칸 (5분, ${hm(L[0][0])}~${hm(L[L.length-1][0])})`+(o.prev?' · 전날 기록으로 전날 보정':'')}}
+  if(o.base==='real'){const L=await realOf(o.day);if(my!==busy)return;if(!L){$('#basenote').textContent='그날 저장 기록을 받지 못했어요 → 2025 같은 종류 날 모양으로 돌려요';o.base='pattern'}else{o.real=L;o.reallog=await logOf(o.day);if(my!==busy)return;const pd=O.carryPrev(o.day);if(pd&&o.mode==='all')o.prev=await realOf(pd);$('#basenote').textContent=`올타임 저장 기록 ${L.length}칸 (5분, ${hm(L[0][0])}~${hm(L[L.length-1][0])})`+(o.prev?' · 전날 기록으로 전날 보정':'')}}
   else $('#basenote').textContent='2025 입출차·생활인구의 같은 종류 날 모양 · 서울시 범위는 1만 명 미만 500명, 이상 2,000명 단위로 만듦';
   if(my!==busy)return;
   const r=OSIM.simulate(o);
