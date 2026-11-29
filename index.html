@@ -72,7 +72,7 @@ button,input{font-family:inherit;color:inherit}
 .h-t{grid-area:t}.h-m{grid-area:m}.h-i{grid-area:i}
 .h-t .cap{margin-bottom:12px}
 .lead{margin-top:24px;max-width:680px;min-height:3.5em}
-.acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}.acts:not(:has(>:not([hidden]))){display:none}
 .facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:24px;padding-top:16px;border-top:1px solid var(--line-weak)}
 .facts div{display:grid;align-content:start;gap:2px;min-width:0}
 .facts div+div{padding-left:16px;border-left:1px solid var(--line-weak)}
@@ -681,7 +681,7 @@ html:not(.only-story) #story{display:none}
     <h1 id="heroH">불러오는 중</h1>
     <p class="hnum" id="heroLead"></p>
     <dl class="facts" id="facts"></dl>
-    <div class="acts"><a class="btn" href="#plan">방문 계획</a><button class="btn sec" type="button" id="retry" hidden>다시 불러오기</button></div>
+    <div class="acts"><button class="btn sec" type="button" id="retry" hidden>다시 불러오기</button></div>
   </div>
   <div class="h-m"><div class="mod">
     <div class="ptabs" role="tablist" aria-label="지도 영역에 보여줄 내용"><button type="button" role="tab" id="pt-map" aria-selected="true" aria-controls="pv-map"><i data-ic="square-parking"></i><span>주차·출입문</span></button><button type="button" role="tab" id="pt-walk" aria-selected="false" aria-controls="pv-walk"><i data-ic="footprints"></i><span>걷는 길 혼잡</span></button><button type="button" role="tab" id="pt-trend" aria-selected="false" aria-controls="pv-trend"><i data-ic="chart-line"></i><span>오늘 추이</span></button></div>
