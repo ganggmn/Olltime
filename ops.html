@@ -146,17 +146,8 @@ function render(){
 const {BETA,FLOOR}=OLL;
 const bAt=OLL.bAt;
 function alerts(){const sec=$('#live');if(day!==today||!live||!live.length){sec.hidden=true;return}sec.hidden=false;const out=[];
-  const car=live.filter(r=>r[1]!=null).map(r=>({m:r[0],v:r[1]})),ppl=live.filter(r=>r[3]!=null).map(r=>({m:r[0],hi:r[3]}));
-  if(car.length>=3){const last=car[car.length-1],big=shows.some(x=>x.a>=9000),wd=new Date(day+'T12:00:00+09:00').getUTCDay(),b0=wd===0?'hol':wd===6?'sat':wd===5?'fri':'wk',k=big&&b0!=='wk'?b0+'_show':b0,bt=BETA[big?'show':'noshow'];
-    const prof=GP.slots_min.map((m,i)=>({m,v:['북2문','동2문','남2문'].reduce((a,g)=>a+GP.gates[g][k][i],0)+FLOOR})),pAt=m=>{const i=Math.max(0,Math.min(71,Math.floor(m/20))),a=prof[i],b=prof[Math.min(71,i+1)];return a.v+(b.v-a.v)*(m-a.m)/20};
-    const fc=m=>pAt(m)+bAt(bt,m-last.m)*(last.v-pAt(last.m));let t90=null,t70=null,mx={v:0,m:0};for(let m=last.m+10;m<1440;m+=10){const v=fc(m);if(v>mx.v)mx={v,m};if(t90==null&&v>=1980)t90=m;if(t70==null&&v>=1540)t70=m}
-    if(last.v>=1980)out.push(['hot',`<b>주차장 만차</b> · ${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}%`+(mx.v>last.v?` · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`:'')]);
-    else if(t90!=null)out.push(['hot',`<b>만차(90%) ${hm(t90)} (예상, +${t90-last.m}분)</b> · ${hm(last.m)} ${num(last.v)}대`]);
-    else if(last.v<1540&&t70!=null)out.push(['warn',`<b>약간 혼잡(70%) ${hm(t70)} (예상)</b> · ${hm(last.m)} ${num(last.v)}대 · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`]);
-    else out.push(['',`주차장 ${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}% · 만차 없음 (예상)`])}
-  shows.forEach((x,i)=>{if(x.det)return out.push(['',`${x.v}: 시간표 → 퇴장 시작 ${hm(x.e+LAG)}`]);const after=ppl.filter(p=>p.m>=x.s+90);let det=null;for(let j=0;j<after.length&&det==null;j++){const prev=after.filter(p=>p.m<=after[j].m-8&&p.m>=after[j].m-12).pop();if(prev&&prev.hi-after[j].hi>=2000)det=prev.m}
-    if(det!=null){if(Math.abs(det-(x.e+LAG))>10)out.push(['hot',`<b>${x.v}: 퇴장 감지 ${hm(det)}</b> · 공원 인원 ≤ −2,000명/10분 · 시간표 ${hm(x.e+LAG)} <br><button type="button" data-fit="${i}" data-t="${det}">시간표 → ${hm(det)}</button>`]);else out.push(['',`${x.v}: 퇴장 감지 ${hm(det)} = 시간표`])}
-    else if(ppl.length&&ppl[ppl.length-1].m>x.e+LAG+15)out.push(['warn',`<b>${x.v}: 종료 ${hm(x.e)} 경과 · 퇴장 신호 없음</b> · 지연 가능`])});
+  /* 주차·퇴장 알림 계산은 model.js opsAlerts(서버가 5분마다 남기는 기록과 같은 식) */
+  OLL.opsAlerts(live,{day,shows}).forEach(a=>out.push([a.lv,(a.b?`<b>${a.b}</b>`+(a.t?' · '+a.t:''):a.t)+(a.fit?` <br><button type="button" data-fit="${a.fit.i}" data-t="${a.fit.t}">시간표 → ${hm(a.fit.t)}</button>`:'')]));
   if(scoreOut){const td=scoreOut.days.find(d=>d.day===today);if(td&&td.board){td.board.error.slice(-2).forEach(e=>out.push(['hot',`<b>오류</b> ${e.text}`]));td.board.warn.slice(-2).forEach(e=>out.push(['warn',`<b>경고</b> ${e.text}`]));td.board.unknown.slice(-2).forEach(e=>out.push(['',`<b>미확인</b> ${e.text}`]))}}
   if(!out.length)out.push(['','알림 0 · 5분마다 확인']);$('#al').innerHTML=out.map(([c,t])=>`<li${c?` class="${c}"`:''}>${t}</li>`).join('')}
 async function pull(){if(day!==today){live=null;alerts();return}try{const j=await (await fetch('/api/trend?day='+today)).json();live=j.ok?j.list:null}catch(e){live=null}alerts()}
