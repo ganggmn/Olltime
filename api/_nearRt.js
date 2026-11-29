@@ -30,12 +30,21 @@ export function parseNearRt(responses) {
   }
   return { lots, listed: [...listed].filter(c => !lots[c]) };
 }
+/* 임시 확인용: 이름에 이 말이 들어간 줄(코드 맞추기) */
+export function peek(responses) {
+  const out = [];
+  for (const d of responses) for (const r of ((d && d.GetParkingInfo && d.GetParkingInfo.row) || []))
+    if (/안말|방이|강동구청|한성백제|올림픽|성내|천호|둔촌|오금/.test(String(r.PKLT_NM || ''))) out.push([r.PKLT_CD, r.PKLT_NM, r.ADDR, r.PRK_STTS_YN, r.TPKCT, r.NOW_PRK_VHCL_CNT, r.PKLT_TYPE || r.PRK_TYPE_NM || '']);
+  return { n: responses.map(d => (d && d.GetParkingInfo && d.GetParkingInfo.list_total_count) || 0), rows: out.slice(0, 80) };
+}
 
 export default async function handler(req, res) {
   const key = process.env.SEOUL_KEY;
   if (!key) { res.setHeader('Cache-Control', 'no-store'); return res.status(503).json({ ok: false, note: '서울시 키가 아직 설정되지 않았어요' }); }
   try {
-    const r = parseNearRt(await seoulLots(key, 9000, 1000));
+    const raw = await seoulLots(key, 9000, 1000);
+    const r = parseNearRt(raw);
+    if ((req.query || {}).peek === '1') return res.status(200).json(peek(raw));
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({ ok: true, at: new Date().toISOString(), ...r, source: '서울 열린데이터광장 서울시 시영주차장 실시간 주차대수 정보(GetParkingInfo)' });
   } catch (e) {
