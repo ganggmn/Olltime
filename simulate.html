@@ -327,7 +327,10 @@ const lvCls=l=>l==='약간 혼잡'?'lv-약간':l==='혼잡'?'lv-혼잡':l==='만
 const parkTxt=c=>c.park?`${num(c.park.sum)} / ${num(c.park.cap)}대`:'주차 데이터 없음';
 function hero(r,o,r0,ch){const c=r.screen,c0=r0.screen,AR=(f,cc)=>ch.length?OSIM.arrow(f(c0),f(cc)):f(cc);
   $('#heroCap').textContent=`${dayLabel(o.day)} ${hm(r.now)} 기준 사용자 화면`;
-  if(c.city){$('#heroH').innerHTML=`지금 <span class="${lvCls(c.city.lvl)}">${esc(c.city.lvl)}</span>`;$('#heroLead').textContent=AR(x=>x.city?`${num(x.city.lo)}~${num(x.city.hi)}명`:'-',c);$('#heroSrc').textContent=`${c.city.t} · ${c.city.src}`}
+  const rng=x=>x.city?`${num(x.city.lo)}~${num(x.city.hi)}명`:'-',noLv=c.city&&!(c.city.lvl in LVN);
+  /* 단계가 없으면(모의 데이터·단계 저장 전 기록) 큰 글자는 인원 범위, 단계 없음은 출처 줄에 */
+  if(noLv){$('#heroH').textContent=`지금 ${AR(rng,c)}`;$('#heroLead').textContent='';$('#heroSrc').textContent=`${c.city.lvl} · ${c.city.t} · ${c.city.src}`}
+  else if(c.city){$('#heroH').innerHTML=`지금 <span class="${lvCls(c.city.lvl)}">${esc(c.city.lvl)}</span>`;$('#heroLead').textContent=AR(rng,c);$('#heroSrc').textContent=`${c.city.t} · ${c.city.src}`}
   else{$('#heroH').innerHTML=c.park?`주차 <span class="${lvCls(c.park.lvl)}">${esc(c.park.lvl)}</span>`:'연결 안 됨';$('#heroLead').textContent=c.show?`${c.show.venue} ${c.show.phase} · ~${c.show.to}`:'';$('#heroSrc').textContent=`대체 모드 · ${c.fbSrc}`}
   const lv0=c0.park?c0.park.lvl:'',lv1=c.park?c.park.lvl:'',lvH=x=>x?`<span class="lvw ${lvCls(x)}">${esc(x)}</span>`:'';
   const F=[[`주차장`,`${ch.length&&lv0!==lv1?`${lvH(lv0)} → `:''}${lvH(lv1)} <span class="nw">${esc(AR(parkTxt,c))}</span><span class="cap">${esc(c.parkSrc)}</span>`]];
