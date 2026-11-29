@@ -6,6 +6,8 @@
 (function(){
 const O=globalThis.OLL,P=globalThis.OPSM,hm=O.hm,num=O.num;
 /* 서울시 인구 범위: 1만 명 미만 500명, 이상 2,000명 단위 */
+/* 서울시 단계 이름 → 첫 화면 이름(src/app.js NLV와 같게) */
+const NLV=l=>l==='붐빔'?'혼잡':l==='약간 붐빔'?'약간 혼잡':l;
 const band=v=>{v=Math.max(0,v);if(v<10000){const lo=Math.floor(v/500)*500;return[lo,lo+500]}const lo=Math.floor(v/2000)*2000;return[lo,lo+2000]};
 const inR=(r,m)=>!!r&&r.length===2&&r[0]!=null&&r[1]!=null&&m>=r[0]&&m<=r[1];
 /* 공연을 바꿔 넣어도 날 종류·시작 맞춤이 따라오게, 계산하는 동안만 그날 일정을 바꿔 둠 */
@@ -47,9 +49,10 @@ function step(list,log,o,now){const day=o.day,agency=o.mode==='agency',L=list.fi
 function view(S,o,now){const agency=o.mode==='agency',lastCar=S.R.car[S.R.car.length-1],lastRow=[...S.L].reverse().find(r=>r[2]!=null&&r[3]!=null),cityOk=!agency&&!!lastRow&&now-lastRow[0]<=15;
   const fb=O.fbStage({sum:lastCar&&now-lastCar.m<=15?lastCar.v:null,m:now,shows:fbShows(o.shows)}),pe=S.R.pe[S.R.pe.length-1];
   const car2=at(S.R.carFut,now+120),ppl2=at(S.R.pFut,now+120),out=[];
-  out.push(['첫 화면 · 공원 혼잡',cityOk?`${lastRow[4]||'단계 없음(모의 값)'} · ${num(lastRow[2])}~${num(lastRow[3])}명 (서울시 발표 범위, ${hm(lastRow[5]!=null?(lastRow[5]+1440)%1440:lastRow[0])})`:'대체 모드: 서울시 인구 값 없음 → 주차·공연 시간대로 안내','서울특별시 공공데이터',cityOk?'':'warn']);
-  out.push(['첫 화면 · 주차',fb.car?`${num(fb.car.sum)}대 = 2,200 × ${fb.car.pct}% · ${fb.car.lvl}`:'주차 값 없음','한국체육산업개발 실시간 주차현황',!fb.car?'bad':fb.car.lvl==='만차'?'bad':fb.car.lvl==='약간 혼잡'?'warn':'']);
-  out.push(['첫 화면 · 공연 시간대',fb.show?`${fb.show.venue} ${fb.show.phase} (${fb.show.from}~${fb.show.to})`:'큰 공연장 공연 시간대 아님','한국체육산업개발 공연 일정 · 2025 입출차','']);
+  /* 첫 화면과 같은 글: 서울시 단계 이름은 첫 화면처럼 바꿔 씀(붐빔→혼잡), 공연 시간대 줄은 첫 화면처럼 대체 모드일 때만 */
+  out.push(['첫 화면 · 공원 혼잡',cityOk?`지금 ${NLV(lastRow[4])||'단계 없음(모의 값)'} · ${num(lastRow[2])}~${num(lastRow[3])}명 (서울시 ${hm(lastRow[5]!=null?(lastRow[5]+1440)%1440:lastRow[0])} 측정)`:'대체 모드: 서울시 인구 값 없음 → 주차·공연 시간대로 안내','서울특별시 공공데이터',cityOk?'':'warn']);
+  out.push(['첫 화면 · 주차',fb.car?`${fb.car.lvl} · ${num(fb.car.sum)} / ${num(fb.car.cap)}대`:'주차 값 없음','한국체육산업개발 실시간 주차현황',!fb.car?'bad':fb.car.lvl==='만차'?'bad':fb.car.lvl==='약간 혼잡'?'warn':'']);
+  if(!cityOk)out.push(['첫 화면 · 공연 시간대',fb.show?`${fb.show.venue} ${fb.show.phase} · ~${fb.show.to}`:'큰 공연장 공연 시간대 아님','한국체육산업개발 공연 일정 · 2025 입출차','']);
   if(!agency)out.push(['추이 · 올타임 추정 인원',cityOk&&pe?`${num(Math.round(pe.v/100)*100)}명 (서울시 범위 안)`:'없음','서울특별시 공공데이터(생활인구 모양)','']);
   if(!agency)out.push(['추이 · 2시간 뒤 인원(예상)',ppl2!=null?`${num(Math.round(ppl2/100)*100)}명`+(S.R.carry?' · 전날 보정':''):'없음','서울특별시 공공데이터(생활인구)','']);
   out.push(['추이 · 2시간 뒤 주차(예상)',car2!=null?`${num(car2)}대`:'없음','한국체육산업개발 2025 입출차 · 실시간 주차','']);
