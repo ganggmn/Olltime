@@ -31,6 +31,17 @@ export const WALK_PTS = {
   hsb1: ['한성백제역 1번 출구', 37.516363, 127.115082],
   hsb2: ['한성백제역 2번 출구', 37.516675, 127.116446]
 };
+/* 보행 구간 인원 추정(/walkflow) 출발점 7곳: walkflow.py 출발점(사이트 지도의 역·문 자리)을 EPSG:5179 → 위도·경도로 바꾼 값.
+   카카오 도보 길에 같은 사람 몫을 실어 우리 길과 견줘요. */
+export const WALK_ORG = {
+  opk: ['올림픽공원역', 37.51615, 127.130875],
+  hsb: ['한성백제역', 37.516644, 127.116207],
+  mct: ['몽촌토성역', 37.517525, 127.112672],
+  n2: ['북2문', 37.523703, 127.127884],
+  e2: ['동2문', 37.515869, 127.130401],
+  s2: ['남2문', 37.514249, 127.122817],
+  w2: ['서2문', 37.522195, 127.115862]
+};
 export const WALK_VENUES = {
   dome: ['KSPO DOME', 37.51845, 127.12740],
   hand: ['핸드볼경기장', 37.51766, 127.12710],
@@ -62,12 +73,12 @@ export function walkUrl(from, to, mode, via) {
 }
 
 /* 응답 → 화면에 필요한 것만: 거리·시간·단계 안내·경로 좌표([경도, 위도], 그려 주기만 하고 저장하지 않음)·카카오맵 주소 */
-export function parseWalk(body) {
+export function parseWalk(body, opt = {}) {
   const status = body && body.status;
   if (status !== 'OK' || !body.route) return { ok: false, status: status || null, note: STATUS[status] || '경로 없음' };
   const p = body.route.properties || {};
-  const steps = [], path = [];
-  for (const leg of body.route.legs || []) for (const s of leg.steps || []) {
+  const steps = [], path = [], legPaths = [];
+  for (const leg of body.route.legs || []) { const lp = []; legPaths.push(lp); for (const s of leg.steps || []) {
     const q = s.properties || {};
     if (q.guidance) {
       /* 안내 문구 말고 카카오가 붙여 주는 짧은 값(시설·길 종류 등)도 그대로 넘겨요: 계단·엘리베이터 확인에 써요 */
@@ -80,8 +91,10 @@ export function parseWalk(body) {
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       const last = path[path.length - 1];
       if (!last || last[0] !== x || last[1] !== y) path.push([x, y]);
+      const l2 = lp[lp.length - 1];
+      if (opt.legPaths && (!l2 || l2[0] !== x || l2[1] !== y)) lp.push([x, y]);
     }
-  }
+  } }
   const m = Number(p.totalDistance), sec = Number(p.totalTime);
   if (!Number.isFinite(m) || !Number.isFinite(sec)) return { ok: false, status, note: '값이 비어 있음' };
   /* 경유지가 있으면 구간(leg)마다 거리·시간: 구간 값이 있으면 그것, 없으면 단계 값을 더함 */
@@ -90,10 +103,11 @@ export function parseWalk(body) {
     if (!Number.isFinite(lm) || !Number.isFinite(ls)) { lm = 0; ls = 0; for (const s of l.steps || []) { lm += Number((s.properties || {}).distance) || 0; ls += Number((s.properties || {}).time) || 0; } }
     return { m: Math.round(lm), s: Math.round(ls) };
   });
+  if (opt.legPaths) legs.forEach((l, k) => { l.path = legPaths[k] || []; });
   return { ok: true, m: Math.round(m), min: Math.ceil(sec / 60), steps, path, legs, landing: p.landingUrl || null };
 }
 
-export async function kakaoWalk(key, from, to, mode, ms = 7000, via = null) {
+export async function kakaoWalk(key, from, to, mode, ms = 7000, via = null, opt = {}) {
   const r = await fetch(walkUrl(from, to, mode, via), { headers: { Authorization: `KakaoAK ${key}` }, signal: AbortSignal.timeout(ms) });
   const text = await r.text();
   let body = null;
@@ -102,5 +116,5 @@ export async function kakaoWalk(key, from, to, mode, ms = 7000, via = null) {
     if (body && (body.code === -10 || /limit/i.test(String(body.msg || '')))) throw new Error('오늘 사용량을 다 씀');
     throw new Error(`서버 응답 ${r.status}`);
   }
-  return parseWalk(body);
+  return parseWalk(body, opt);
 }

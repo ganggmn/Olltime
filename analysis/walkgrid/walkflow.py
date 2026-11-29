@@ -246,6 +246,16 @@ for c in cells:
                          qpm=np.round(b / w, 1).tolist(), los=[los(x / w) for x in b], los_hi=[los(x / w) for x in hi],
                          via=sorted({n for n, ps in P.items() for p in ps if c in p}))
     out['cells'].append(row)
+# 다른 길(카카오 도보 길 등)에 같은 사람 수를 싣는 데 쓰는 값: 출발점별 분당 인원(기준값, 교통수단 몫×시간 모양 조합 전부)과 모든 걷는 칸의 폭
+def per_origin(kind):
+    T, sm, gates = (TIN, 30, GIN) if kind == 'in' else (TOUT, 15, GOUT)
+    base_t = np.mean([v for k, v in T.items() if k.startswith('A')], axis=0) if kind == 'in' else np.array(T['2025 주차 출차 64저녁'])
+    so = origin_share(MODES['중앙'], gates)
+    r = lambda so_, t: {n: np.round(AUD * so_[n] * np.array(t) / sm, 2).tolist() for n in so_}
+    return dict(base=r(so, base_t), all=[r(origin_share(m, gates), t) for m in MODES.values() for t in T.values()])
+out['per_origin'] = {k: per_origin(k) for k in ('in', 'out')}
+_w = np.clip(np.round(WIDA * 5), 0, 255).astype(np.uint8)  # 0.2m 단위, 0 = 걷는 칸 아님
+out['wid'] = dict(W=W, H=H, X0=X0, Y0=Y0, unit=0.2, b64=base64.urlsafe_b64encode(zlib.compress(_w.tobytes(), 9)[2:-4]).decode().rstrip('='))
 json.dump(out, open('walkflow.json', 'w'), ensure_ascii=False)
 # 요약: 출발점마다 경로 길이·가장 좁은 곳, 시간 칸별 가장 붐비는 칸
 summ = dict(made=out['made'], audience=AUD, origins=snap, shares_in=out['shares_in'], shares_out=out['shares_out'], timing_in=TIN, timing_out=TOUT)
