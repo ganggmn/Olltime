@@ -396,11 +396,14 @@ const drawPmap=()=>{const host=$('#pmap');if(!PMAP||!host)return;const S0=PMS,KC
   +(v?`<div class="pml${flip?' dn':''}" style="${pc(v[0],flip?v[1]+v[2]:v[1]-v[2])}"><b>${esc(S.venue)}</b><span>${esc(S.sub||'')}</span></div>`:'')+`<span class="pmo">© OpenStreetMap</span></div>`};
 const stnOf=(name,venue)=>{const o=STN.find(x=>x[0]===name+'역');return o?{name:o[0],lines:o[1],x:o[3],y:o[4],exit:o[0]==='올림픽공원역'&&venue==='KSPO DOME'?'3번 출구':''}:null};
 {let raf=0;const ro=window.ResizeObserver&&new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(drawPmap)});const h=$('#pmap');if(ro&&h)ro.observe(h)}
-/* 공연 포스터: KOPIS 공연 목록에서 같은 날·같은 공연장 공연을 찾아 받아 와요. 못 찾으면 공연장 이름만 보여요 */
-const POSTER={};const VKW={'KSPO DOME':['KSPO','체조'],'올림픽홀':['올림픽홀'],'핸드볼경기장':['핸드볼']};
+/* 공연 포스터: KOPIS 공연 목록에서 같은 날·같은 공연장 공연을 찾아 받아 와요. 못 찾으면 공연장 이름만 보여요.
+   일정 목록에 보이는 날들(오늘~7일 뒤)은 한 번에 받아 같이 써요(공연 기간이 그날을 품는 것만) */
+const POSTER={},KROWS={};const VKW={'KSPO DOME':['KSPO','체조'],'올림픽홀':['올림픽홀'],'핸드볼경기장':['핸드볼']};
+const kopisRows=(a,b)=>{const k=a+'|'+b;return KROWS[k]||(KROWS[k]=getJSON(`/api/kopis?t=list&from=${a}&to=${b}&q=${encodeURIComponent('올림픽공원')}`,6000).then(j=>j&&j.ok?j.rows||[]:[]).catch(()=>{delete KROWS[k];return[]}))};
+const LISTR={a:null,b:null};
 const posterOf=async s=>{const key=`${s.d}|${s.venue}|${s.t}`;if(key in POSTER)return POSTER[key];POSTER[key]='';
- try{const d8=s.d.replace(/-/g,''),j=await getJSON(`/api/kopis?t=list&from=${d8}&to=${d8}&q=${encodeURIComponent('올림픽공원')}`,6000);
-  const nz=x=>String(x||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''),at=(j.rows||[]).filter(r=>r.poster&&(VKW[s.venue]||[]).some(k=>String(r.fcltynm||'').includes(k)));
+ try{const d8=s.d.replace(/-/g,''),inR=LISTR.a&&d8>=LISTR.a&&d8<=LISTR.b,rows=await kopisRows(inR?LISTR.a:d8,inR?LISTR.b:d8),dd=s.d.replace(/-/g,'.');
+  const nz=x=>String(x||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''),at=rows.filter(r=>r.poster&&(VKW[s.venue]||[]).some(k=>String(r.fcltynm||'').includes(k))&&(!r.prfpdfrom||(r.prfpdfrom<=dd&&dd<=(r.prfpdto||r.prfpdfrom))));
   const hit=at.find(r=>{const a=nz(r.prfnm);return a&&(a.includes(nz(s.short))||nz(s.name).includes(a))})||(at.length===1?at[0]:null);
   if(hit&&/^https?:\/\/(www\.)?kopis\.or\.kr\//.test(hit.poster))POSTER[key]=hit.poster.replace(/^http:/,'https:')}catch(e){}
  return POSTER[key]};
@@ -408,8 +411,8 @@ const posterOf=async s=>{const key=`${s.d}|${s.venue}|${s.t}`;if(key in POSTER)r
 const showHead=s=>{const m=s.short&&s.short!==s.name&&s.name.startsWith(s.short)?/^[〈《\[「『<]\s*(.+?)\s*[〉》\]」』>]$/.exec(s.name.slice(s.short.length).trim()):null;return m?[m[1],s.short]:[s.name,s.short&&s.short!==s.name?s.short:'']};
 
 /* 일정을 아직 안 골랐을 때 왼쪽 칸: 일주일 안의 공연을 날짜 순으로 + 산책·운동 */
-const schedList=()=>{const x=new Date(TODAY+'T12:00:00+09:00');x.setUTCDate(x.getUTCDate()+7);const end=x.toISOString().slice(0,10);
- const dT=d=>(d===TODAY?'오늘 · ':'')+dayShort(d),row=(d,w,i,a,b)=>`<li><button type="button" class="pei" data-d="${d}" data-w="${w}" data-i="${i}"><b>${esc(a)}</b><span>${esc(b)}</span></button></li>`;
+const schedList=()=>{const x=new Date(TODAY+'T12:00:00+09:00');x.setUTCDate(x.getUTCDate()+7);const end=x.toISOString().slice(0,10);LISTR.a=TODAY.replace(/-/g,'');LISTR.b=end.replace(/-/g,'');
+ const dT=d=>(d===TODAY?'오늘 · ':'')+dayShort(d),row=(d,w,i,a,b)=>`<li><button type="button" class="pei${w==='show'?' th':''}" data-d="${d}" data-w="${w}" data-i="${i}">${w==='show'?'<span class="pth" aria-hidden="true"></span>':''}<b>${esc(a)}</b><span>${esc(b)}</span></button></li>`;
  const days=[...new Set([TODAY,...SHOWS.filter(s=>s.d>=TODAY&&s.d<=end).map(s=>s.d)])];
  const op=P.open&&P.open.some(d=>days.includes(d))?P.open:[days.find(d=>SHOWS.some(s=>s.d===d))||TODAY];
  return days.map((d,k)=>{const o=op.includes(d);return`<h4 class="ped"><button type="button" class="pdt" data-d="${d}" aria-expanded="${o}" aria-controls="pel${k}">${esc(dT(d))}${ic('chevron-down')}</button></h4><ul class="pel" id="pel${k}"${o?'':' hidden'}>${SHOWS.map((s,i)=>s.d===d?row(d,'show',i,s.name,`${s.venue} · ${s.t}`):'').join('')}${d===TODAY?row(d,'walk',-1,'산책·운동','올림픽공원'):''}</ul>`}).join('')};
@@ -417,6 +420,11 @@ const schedList=()=>{const x=new Date(TODAY+'T12:00:00+09:00');x.setUTCDate(x.ge
 ICONS.acc=ACC_IC.replace(' class="ic"','').replace(' aria-hidden="true"','');
 $('#pshow').addEventListener('click',e=>{const b=e.target.closest('.pdt');if(!b)return;const o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(o));$('#'+b.getAttribute('aria-controls')).hidden=!o;P.open=$$('#pshow .pdt[aria-expanded="true"]').map(x=>x.dataset.d);const el=$('#pshow .psi');el&&el.dispatchEvent(new Event('scroll'))});
 $('#pshow').addEventListener('click',e=>{const b=e.target.closest('.pei');if(!b)return;P.auto=false;P.day=b.dataset.d;P.what=b.dataset.w;if(P.what==='show')P.show=+b.dataset.i;P.mode=null;renderQ();renderPass(true);toPlan($('#plan .ptop'))});
+/* 일정 목록 포스터(KOPIS): 받은 것만 칸에 넣고, 하나라도 있으면 목록 아래에 출처를 적어요 */
+const fillThumbs=()=>{const box=$('#pshow'),bs=$$('#pshow .pei.th');
+ Promise.all(bs.map(b=>{const s=SHOWS[+b.dataset.i];return s?posterOf(s).then(u=>{const t=b.querySelector('.pth');if(!u||!t||!t.isConnected||t.firstChild)return!!u;const im=new Image();im.alt='';im.referrerPolicy='no-referrer';im.decoding='async';im.onload=()=>{if(!t.isConnected)return;t.appendChild(im);if(!box.querySelector('.pkc')){const sl=box.querySelector('.psl');sl&&sl.insertAdjacentHTML('afterend','<p class="cap pkc">포스터: 공연예술통합전산망(KOPIS)</p>')}};im.src=u;return true}):false}))
+ /* 하나도 못 찾으면(KOPIS 연결 안 됨 등) 빈 칸을 없애 글자만 남겨요 */
+ .then(r=>{if(!r.some(Boolean))bs.forEach(b=>{if(!b.isConnected)return;b.classList.remove('th');const t=b.querySelector('.pth');t&&t.remove()})})};
 /* 출발역을 아직 안 넣었을 때 가운데 칸: 역 찾기 */
 const orgHits=q=>TR.find(q).slice(0,6).map(i=>`<button type="button" data-o="${i}"><span>${esc(TR.name(i))}역</span><span class="lps">${TR.linesOf(i).map(lineP).join('')}</span></button>`).join('');
 $('#pass').addEventListener('input',e=>{if(e.target.id==='org2')$('#org2List').innerHTML=orgHits(e.target.value)});
@@ -466,7 +474,7 @@ const renderPass=say=>{let cap,title,sub,bigT,bigS,bigH='',msg='',msgH='',why=''
  if(km){const el=$(`#pass .pmd[data-m="${km}"]`);el&&el.focus()}
  /* 왼쪽: 공연 정보 */
  $('#pshow').dataset.k=P.auto?'pick':sh?'show':'walk';
- if(P.auto){$('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><div class="psl"><div class="psi">${schedList()}</div></div>`;{const el=$('#pshow .psi'),f=()=>el.parentNode.classList.toggle('end',el.scrollHeight-el.scrollTop-el.clientHeight<4);el.addEventListener('scroll',f,{passive:true});f()}fitPmap()}else{const p=sh&&pred(sh),[ti,by]=sh?showHead(sh):[title,sub],key=sh?`${sh.d}|${sh.venue}|${sh.t}`:'';
+ if(P.auto){$('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><div class="psl"><div class="psi">${schedList()}</div></div>`;{const el=$('#pshow .psi'),f=()=>el.parentNode.classList.toggle('end',el.scrollHeight-el.scrollTop-el.clientHeight<4);el.addEventListener('scroll',f,{passive:true});f()}fillThumbs();fitPmap()}else{const p=sh&&pred(sh),[ti,by]=sh?showHead(sh):[title,sub],key=sh?`${sh.d}|${sh.venue}|${sh.t}`:'';
   const dl=sh?[['공연 날짜',sh.day.replace(/\s?(.)요일$/,' ($1)')],['공연 시각',p.assumed?`${sh.t} ~`:`${sh.t} ~ ${hm(p.end)}`],['장소',sh.venue]]:[['날짜',P.day==='none'?'공연 없는 날':dayShort(P.day).replace(/\s(.)$/,' ($1)')],['장소','올림픽공원']];
   $('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><h3 id="passH" tabindex="-1">${esc(ti)}</h3>${by?`<p class="pby">${esc(by)}</p>`:''}<div class="ppos" id="ppos" data-k="${esc(key)}"><span>${esc(destName)}</span></div><dl class="pdl">${dl.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;fitPmap();
   if(sh)posterOf(sh).then(u=>{const b=$('#ppos');if(!u||!b||b.dataset.k!==key)return;const im=new Image();im.alt=`${sh.name} 포스터`;im.referrerPolicy='no-referrer';im.onload=()=>{if(b.isConnected&&b.dataset.k===key){b.textContent='';b.appendChild(im);b.classList.add('has')}};im.src=u})}
