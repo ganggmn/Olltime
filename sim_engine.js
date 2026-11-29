@@ -46,17 +46,27 @@ function step(list,log,o,now){const day=o.day,agency=o.mode==='agency',L=list.fi
   const k=(o.shows||[]).find(x=>x.v==='KSPO DOME'),n2=k?O.n2Fire(L.map(r=>[r[0],r[1]]),k.s,Math.max(0,k.e-k.s)||150):null;
   return{L,R,bd,ops,n2:n2!=null&&n2<=now?n2:null,usual}}
 /* ③ 이용자에게 보이는 값 */
-function view(S,o,now){const agency=o.mode==='agency',isReal=o.base==='real'&&Array.isArray(o.real),lastCar=S.R.car[S.R.car.length-1],lastRow=[...S.L].reverse().find(r=>r[2]!=null&&r[3]!=null),cityOk=!agency&&!!lastRow&&now-lastRow[0]<=15;
-  const fb=O.fbStage({sum:lastCar&&now-lastCar.m<=15?lastCar.v:null,m:now,shows:fbShows(o.shows)}),pe=S.R.pe[S.R.pe.length-1];
-  const car2=at(S.R.carFut,now+120),ppl2=at(S.R.pFut,now+120),out=[];
+/* ③ 이용자에게 보이는 값: 화면 그리기용 값(scr)과 줄(view)을 같은 계산에서 */
+function scr(S,o,now){const agency=o.mode==='agency',isReal=o.base==='real'&&Array.isArray(o.real),lastCar=S.R.car[S.R.car.length-1],lastRow=[...S.L].reverse().find(r=>r[2]!=null&&r[3]!=null),cityOk=!agency&&!!lastRow&&now-lastRow[0]<=15;
+  const fb=O.fbStage({sum:lastCar&&now-lastCar.m<=15?lastCar.v:null,m:now,shows:fbShows(o.shows)}),pe=S.R.pe[S.R.pe.length-1],car2=at(S.R.carFut,now+120),ppl2=at(S.R.pFut,now+120);
+  const parkSrc=(isReal?'한국체육산업개발 실시간 주차현황':'모의 (2025 입출차 기준)')+(fb.car&&fb.car.sum>fb.car.cap?' · 장기 주차 약 1,000대 포함':'');
+  return{agency,isReal,cityOk,
+    city:cityOk?{lvl:NLV(lastRow[4])||(isReal?'단계 기록 없음':'단계 미제공 (모의 데이터)'),lo:lastRow[2],hi:lastRow[3],t:lastRow[5]!=null?`서울시 ${hm((lastRow[5]+1440)%1440)} 측정`:isReal?`${hm(lastRow[0])} 저장`:`${hm(lastRow[0])} 모의`,src:isReal?'서울특별시 공공데이터':'모의 (2025 생활인구 기준)'}:null,
+    fbSrc:isReal?'한국체육산업개발 실시간 주차현황 · 공연 일정':'모의 (2025 입출차 기준) · 공연 일정',
+    park:fb.car?{lvl:fb.car.lvl,sum:fb.car.sum,cap:fb.car.cap,pct:fb.car.pct}:null,parkSrc,show:fb.show||null,
+    pe:cityOk&&pe?Math.round(pe.v/100)*100:null,peSrc:isReal?'서울특별시 공공데이터(생활인구 모양)':'모의 (2025 생활인구 기준)',
+    ppl2:ppl2!=null?Math.round(ppl2/100)*100:null,carry:!!S.R.carry,ppl2Src:isReal?'서울특별시 공공데이터(생활인구)':'모의 (2025 생활인구 기준)',
+    car2:car2!=null?Math.round(car2):null,car2Src:isReal?'한국체육산업개발 2025 입출차 · 실시간 주차':'모의 (2025 입출차 기준)',
+    plans:(o.shows||[]).map(x=>({name:x.nm||'',venue:x.v,s:x.s,e:x.e,out:x.e+P.LAG})),planSrc:'한국체육산업개발 공연 일정 · 2025 입출차'}}
+function view(S,o,now){const c=scr(S,o,now),out=[];
   /* 첫 화면과 같은 글: 서울시 단계 이름은 첫 화면처럼 바꿔 씀(붐빔→혼잡), 공연 시간대 줄은 첫 화면처럼 대체 모드일 때만 */
-  out.push(['첫 화면 · 공원 혼잡',cityOk?`지금 ${NLV(lastRow[4])||(isReal?'단계 기록 없음':'단계 미제공 (모의 데이터)')} · ${num(lastRow[2])}~${num(lastRow[3])}명 (${lastRow[5]!=null?`서울시 ${hm((lastRow[5]+1440)%1440)} 측정`:isReal?`${hm(lastRow[0])} 저장`:`${hm(lastRow[0])} 모의`})`:'대체 모드: 서울시 인구 값 없음 → 주차·공연 시간대로 안내',!cityOk?(isReal?'한국체육산업개발 실시간 주차현황 · 공연 일정':'모의 (2025 입출차 기준) · 공연 일정'):isReal?'서울특별시 공공데이터':'모의 (2025 생활인구 기준)',cityOk?'':'warn']);
-  out.push(['첫 화면 · 주차',fb.car?`${fb.car.lvl} · ${num(fb.car.sum)} / ${num(fb.car.cap)}대`:'주차 값 없음',(isReal?'한국체육산업개발 실시간 주차현황':'모의 (2025 입출차 기준)')+(fb.car&&fb.car.sum>fb.car.cap?' · 장기 주차 약 1,000대 포함':''),!fb.car?'bad':fb.car.lvl==='만차'?'bad':fb.car.lvl==='약간 혼잡'?'warn':'']);
-  if(!cityOk)out.push(['첫 화면 · 공연 시간대',fb.show?`${fb.show.venue} ${fb.show.phase} · ~${fb.show.to}`:'큰 공연장 공연 시간대 아님','한국체육산업개발 공연 일정 · 2025 입출차','']);
-  if(!agency)out.push(['추이 · 올타임 추정 인원',cityOk&&pe?`${num(Math.round(pe.v/100)*100)}명 (서울시 범위 안)`:'없음',isReal?'서울특별시 공공데이터(생활인구 모양)':'모의 (2025 생활인구 기준)','']);
-  if(!agency)out.push(['추이 · 2시간 뒤 인원(예상)',ppl2!=null?`${num(Math.round(ppl2/100)*100)}명`+(S.R.carry?' · 전날 보정':''):'없음',isReal?'서울특별시 공공데이터(생활인구)':'모의 (2025 생활인구 기준)','']);
-  out.push(['추이 · 2시간 뒤 주차(예상)',car2!=null?`${num(car2)}대`:'없음',isReal?'한국체육산업개발 2025 입출차 · 실시간 주차':'모의 (2025 입출차 기준)','']);
-  (o.shows||[]).forEach(x=>out.push([`방문 계획 · ${x.nm?x.nm+' ':''}${x.v}`,`시작 ${hm(x.s)} · 끝 ${hm(x.e)} · 퇴장 시작 예상 ${hm(x.e+P.LAG)}`,'한국체육산업개발 공연 일정 · 2025 입출차','']));
+  out.push(['첫 화면 · 공원 혼잡',c.city?`지금 ${c.city.lvl} · ${num(c.city.lo)}~${num(c.city.hi)}명 (${c.city.t})`:'대체 모드: 서울시 인구 값 없음 → 주차·공연 시간대로 안내',c.city?c.city.src:c.fbSrc,c.city?'':'warn']);
+  out.push(['첫 화면 · 주차',c.park?`${c.park.lvl} · ${num(c.park.sum)} / ${num(c.park.cap)}대`:'주차 값 없음',c.parkSrc,!c.park?'bad':c.park.lvl==='만차'?'bad':c.park.lvl==='약간 혼잡'?'warn':'']);
+  if(!c.city)out.push(['첫 화면 · 공연 시간대',c.show?`${c.show.venue} ${c.show.phase} · ~${c.show.to}`:'큰 공연장 공연 시간대 아님','한국체육산업개발 공연 일정 · 2025 입출차','']);
+  if(!c.agency)out.push(['추이 · 올타임 추정 인원',c.pe!=null?`${num(c.pe)}명 (서울시 범위 안)`:'없음',c.peSrc,'']);
+  if(!c.agency)out.push(['추이 · 2시간 뒤 인원(예상)',c.ppl2!=null?`${num(c.ppl2)}명`+(c.carry?' · 전날 보정':''):'없음',c.ppl2Src,'']);
+  out.push(['추이 · 2시간 뒤 주차(예상)',c.car2!=null?`${num(c.car2)}대`:'없음',c.car2Src,'']);
+  c.plans.forEach(x=>out.push([`방문 계획 · ${x.name?x.name+' ':''}${x.venue}`,`시작 ${hm(x.s)} · 끝 ${hm(x.e)} · 퇴장 시작 예상 ${hm(x.out)}`,c.planSrc,'']));
   return out}
 /* ④ 하루 알림(그 시각까지 5분마다 운영판이 냈을 알림 + 알림판 경고·오류·미확인 + 출차 혼잡 시작) */
 function dayAlerts(list,log,o,now){const agency=o.mode==='agency',slots=[];
@@ -87,7 +97,7 @@ function checklist(list,log,o,now,S){const out=[],shows=o.shows||[],agency=o.mod
 function simulate(o){return withShows(o.day,o.shows,()=>{const now=o.now==null?1435:+o.now,{list,log}=build(o),S=step(list,log,o,now);
   const alerts=dayAlerts(list,log,o,now),agency=o.mode==='agency';
   /* 그래프는 그 시각에 사이트가 그린 것과 같게: 실측·2시간 앞 예상·추정 모두 그 시각까지의 값으로 낸 계산(S.R)만 씀 */
-  return{list,log,now,view:view(S,o,now),alerts,check:checklist(list,log,o,now,S),
+  return{list,log,now,view:view(S,o,now),screen:scr(S,o,now),alerts,check:checklist(list,log,o,now,S),
     series:{car:S.L.filter(r=>r[1]!=null).map(r=>({m:r[0],v:r[1]})),carPast:S.R.carPast,carFut:S.R.carFut,ppl:agency?[]:S.L.filter(r=>r[2]!=null).map(r=>({m:r[0],lo:r[2],hi:r[3]})),pe:agency?[]:S.R.pe,pPast:agency?[]:S.R.pPast,pFut:agency?[]:S.R.pFut},
     score:O.score(agency?S.L.map(r=>[r[0],r[1],null,null,'']):S.L,{day:o.day,prev:agency?null:o.prev})}})}
 /* ⑥ 검증 도구: 바꾼 값 목록, 바꾸기 전 → 뒤, 그 시각 사이트 계산과 대조, 5분 표, 설정을 주소에 담기 */
