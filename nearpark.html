@@ -56,8 +56,8 @@ tr.off td{color:var(--ink-2)}
 .more{all:unset;cursor:pointer;display:block;width:100%;padding:12px 0;text-align:center;font-size:14px;color:var(--ink);border-bottom:1px solid var(--line-weak)}
 .more:hover{background:#F0F0F2}.more:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .em .det{margin-top:16px}.em .det dl{grid-template-columns:1fr}.em .det dl div{grid-template-columns:96px 1fr}
-/* 메인에 끼울 때 지도는 오른쪽(표 7 : 지도 5, 갱민이 B안으로 정함). 방문 계획처럼 가는 세로선으로 나누고 44px 띄움 */
-.em.r .grid2{gap:0;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+/* 메인에 끼울 때 지도는 오른쪽(표 1 : 지도 1, 갱민이 A안으로 정함). 방문 계획처럼 가는 세로선으로 나누고 44px 띄움 */
+.em.r .grid2{gap:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .em.r .grid2>div:first-child{order:2;padding-left:44px;border-left:1px solid var(--line)}
 .em.r .pane{padding-right:44px}
 .em.r .box{height:460px}
@@ -66,6 +66,12 @@ tr.off td{color:var(--ink-2)}
 .ctl button{width:40px;height:40px;display:grid;place-items:center;font:inherit}
 .ctl button:hover{background:#F4F4F5}
 .ctl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.pacts{display:flex;gap:8px;margin:16px 0 4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:#fff!important;font-size:16px;font-weight:600;line-height:1;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,transform .1s}
+.btn:hover{background:#fff;color:var(--ink)!important}.btn:active{transform:scale(.98)}.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:560px){.pacts .btn{width:100%}}
 .em .det{border-top:0}
 .em .det:empty{min-height:0;margin:0}
 .em .box{border-radius:12px}
@@ -164,7 +170,7 @@ const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.set
 const T=(x,y,s,o)=>{o=o||{};const fs=o.fs||12,dx=o.dx||0,dy=o.dy||0;const t=el('text',{'font-family':'Pretendard,system-ui,sans-serif','paint-order':'stroke',stroke:'#fff','stroke-linejoin':'round',fill:o.fill||'#0A0A0A','font-weight':o.fw||400,'text-anchor':o.a||'start'},o.p);t.textContent=s;SZ.push([t,{'font-size':fs,'stroke-width':3,x:k=>x+dx*k,y:k=>y+dy*k}]);return t};
 let ALL=false,DAY=1,HR=4,ON=-1;const KW={},KWL=new Set();
 /* 메인에 끼울 때: 요일은 오늘(서울 시각, 토·일만 주말로), 표는 걸어서 빠른 5곳 + 더 보기 */
-const EM=document.documentElement.classList.contains('em');let MORE=!EM;const LIM0=EM?8:5;
+const EM=document.documentElement.classList.contains('em');let MORE=!EM;const LIM0=5;
 const DM=v=>EM&&v>=1000?(v/1000).toFixed(1)+'km':v.toLocaleString('ko-KR')+'m';
 if(EM){const wd=new Date(Date.now()+9*36e5).getUTCDay();DAY=wd===0?2:wd===6?1:0;{const h=$('det').querySelector('p');if(h)h.remove()}} /* 끼울 때 주차장 상세는 표 아래(오른쪽)로 */
 const kakao=i=>{const r=D.lots[i];if(r.ws!=='route'||KW[r.code]||KWL.has(r.code))return;KWL.add(r.code);detail(i);
@@ -204,7 +210,7 @@ const rtx=r=>r.rt?`빈자리 ${Math.max(r.cap-r.rt.cur,0)}면`:RT===0?'':RT<0?'�
 const rtsub=r=>r.rt?`${r.rt.cur}대/${r.cap}면 · ${Math.round(r.rt.cur/r.cap*100)}%${r.rt.cur/r.cap>=.7?' · 70% 넘음':''} · ${rtAt(r.rt.at)}`:'';
 function detail(i){const r=D.lots[i],dn=DAYS[DAY];
  const rows=[['위치',`${r.addr} · ${r.side}쪽<small>가까운 문 ${r.gate} · ${r.stn} ${r.stn_m.toLocaleString('ko-KR')}m</small>`],
-  ['도보',(()=>{const k=KW[r.code];if(r.ws!=='route')return `약 ${r.w}분 · 약 ${r.wm.toLocaleString('ko-KR')}m<small>KSPO DOME까지 직선 ${r.m.toLocaleString('ko-KR')}m × 1.3 어림</small>`;const ln=`<a href="${(k&&k.link)||r.kl}" target="_blank" rel="noopener">카카오맵으로 길찾기</a>`;if(k&&k.ok)return `${k.min}분 · ${DM(k.m)}<small>${new Date(k.at).toTimeString().slice(0,5)} 기준 · ${ln}</small>${k.steps&&k.steps.length?`<small>${k.steps.slice(0,8).map(x=>x.text).join(' → ')}</small>`:''}`;const b=KB[r.code];return `${b?`${b.min}분 · ${DM(b.m)}`:`약 ${r.w}분 · 약 ${DM(r.wm)}`}<small>${KWL.has(r.code)?'길 불러오는 중…':k?(k.note||'길을 불러오지 못함'):'누르면 길과 시간을 불러와요'} · ${ln}</small>`})()],
+  ['도보',(()=>{const k=KW[r.code];if(r.ws!=='route')return `약 ${r.w}분 · 약 ${r.wm.toLocaleString('ko-KR')}m<small>KSPO DOME까지 직선 ${r.m.toLocaleString('ko-KR')}m × 1.3 어림</small>`;if(k&&k.ok)return `${k.min}분 · ${DM(k.m)}<small>${new Date(k.at).toTimeString().slice(0,5)} 기준</small>${k.steps&&k.steps.length?`<small>${k.steps.slice(0,8).map(x=>x.text).join(' → ')}</small>`:''}`;const b=KB[r.code];return `${b?`${b.min}분 · ${DM(b.m)}`:`약 ${r.w}분 · 약 ${DM(r.wm)}`}<small>${KWL.has(r.code)?'길 불러오는 중…':k?(k.note||'길을 불러오지 못함'):'누르면 길과 시간을 불러와요'}</small>`})()],
   ['운영시간',`평일 ${hrs(r.h[0])} · 토 ${hrs(r.h[1])} · 일·공휴일 ${hrs(r.h[2])}`],
   ['출차 마감',`${dn} ${close(r.h[DAY])}`],
   ['요금',`${r.rate}${r.dmax?` · 하루 최대 ${r.dmax.toLocaleString('ko-KR')}원`:''}`],
@@ -212,7 +218,8 @@ function detail(i){const r=D.lots[i],dn=DAYS[DAY];
   ['실시간',r.rt?`있음 · ${rtAt(r.rt.at)} 기준<small>지금 ${r.rt.cur}대 · 전체 ${r.cap}면(1면 = 차 1대) · 빈자리 ${Math.max(r.cap-r.rt.cur,0)}면 · ${Math.round(r.rt.cur/r.cap*100)}%${r.rt.cur/r.cap>=.7?' · 70% 넘음, 자리 없을 수 있음':''}</small>`:RT===0?'불러오는 중':RT<0?'정보 없음':'실시간 무'],
   ['장애인 구역',r.di||'정보 없음'],['결제 방법',r.pay||'정보 없음'],['높이·기계식','정보 없음'],['예약','정보 없음'],
   ['면 수',`${r.cap}면 · ${r.t}`]];
- $('det').innerHTML=`<h2>${r.ok?(i+1)+'. ':''}${r.n}</h2>${r.why.length?`<p>조건부: ${r.why.join(', ')}</p>`:''}<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
+ const kw=KW[r.code],IC='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+ $('det').innerHTML=`<h2>${r.ok?(i+1)+'. ':''}${r.n}</h2>${r.why.length?`<p>조건부: ${r.why.join(', ')}</p>`:''}<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><div class="pacts"><a class="btn" href="${(kw&&kw.link)||r.kl}" target="_blank" rel="noopener">카카오맵 길찾기${IC}<span class="sr">, 새 창</span></a></div>`}
 function hl(i){const kw=i>=0?KW[D.lots[i].code]:null,kp=kw&&kw.ok&&kw.path&&kw.path.length>1;
  rts.forEach((q,k)=>{if(!q)return;const on=k===i&&!kp;q.p.setAttribute('stroke',on?'#0A0A0A':'#71717A');q.p.setAttribute('opacity',on?1:(i>=0?.18:.35));q.a['stroke-width']=on?3:2;if(on)DOTS.add(q.p);else{DOTS.delete(q.p);q.p.removeAttribute('stroke-dasharray')}if(on)RG.appendChild(q.p)});
  if(kp){KL.setAttribute('d','M'+kw.path.map(([lo,la])=>LL(lo,la).map(f).join(' ')).join(' L'));KL.setAttribute('display','');G.parentNode.insertBefore(KL,G)}else KL.setAttribute('display','none');

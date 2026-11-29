@@ -36,7 +36,7 @@ button,input{font-family:inherit;color:inherit}
 .cap{font-size:14px;line-height:1.6;color:var(--ink-2)}
 .num{font-variant-numeric:tabular-nums}
 .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
-.wrap{max-width:1600px;margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
+.wrap{max-width:min(1600px,max(1320px,75vw));margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -305,7 +305,7 @@ h1{font-size:28px;line-height:1.35}h2{font-size:20px;line-height:1.5}.ins .bign{
 @media(max-width:760px){.ptabs button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:64px;padding:8px 4px;font-size:14px}.ptabs button .ic{width:22px;height:22px}}
 .pframe{display:block;width:100%;border:0;min-height:480px}
 html:not(.only-story) #story{display:none}
-.only-story .hd,.only-story .hero,.only-story #plan,.only-story #lost,.only-story .ft,.only-story .skip{display:none}
+.only-story .hd,.only-story .hero,.only-story #near,.only-story #plan,.only-story #lost,.only-story .ft,.only-story .skip{display:none}
 .only-story body{background:transparent}.only-story #story{border-top:0;padding:0 0 8px}.only-story #story .wrap{padding:0}
 #dmore{margin-top:4px;min-height:44px}
 .ft .wrap.ft4{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}
@@ -496,7 +496,7 @@ html:not(.only-story) #story{display:none}
 .ptop{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--ink)}
 .planh{margin:0}
 /* 근처 주차장: /nearpark?embed=1을 끼워 넣고 높이를 내용에 맞춰요 */
-.nframe{display:block;width:100%;border:0;min-height:640px;margin-top:24px}
+.nframe{display:block;width:100%;border:0;min-height:480px;margin-top:24px}
 .pcond{display:flex;gap:36px;align-items:center}
 .pcf{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;line-height:1.4;cursor:pointer}
 .pcf small{font-size:18px;font-weight:600;color:var(--ink);white-space:nowrap}
@@ -752,11 +752,11 @@ html:not(.only-story) #story{display:none}
 
 <section class="band" id="story"><div class="wrap">
   <div class="split" style="margin-bottom:48px"><h2 id="acc" tabindex="-1">정확도</h2><p style="align-self:end;max-width:680px" id="accLead"></p></div>
-  <div class="ins"><div><p class="lbl">주차장 예측</p><p class="bign">87.7% → 92.3%</p><dl class="kv"><div><dt>정확도</dt><dd>1 − Σ|예측 − 실제| ÷ Σ실제 (07–24시, 1시간)</dd></div><div><dt>자료</dt><dd>한국체육산업개발 입출차 2025 · 2,411,225건</dd></div><div><dt>검증</dt><dd>월별 교차검증 · 평가 1–7월, 10월 (8·9월 원본 25% → 학습만)</dd></div><div><dt>내일 예측</dt><dd>87.7% · 오차 188대/시 (실제 평균 1,524대)</dd></div><div><dt>2시간 앞</dt><dd>92.3% · 오차 117대/시 (실시간 주차 보정)</dd></div><div><dt>낮은 날</dt><dd>설·추석 69% · 평일 낀 공휴일 66%</dd></div></dl></div><figure class="fg" style="margin:0"><p class="fgt">정보 추가별 정확도</p><ol class="lad" id="lad"></ol><p class="cap" style="margin-top:14px;text-align:left">p &lt; 0.01: 날짜 재추출 검정, 앞 단계 대비 · <a href="/hub#verify">검증 기록 21건</a></p></figure></div>
+  <div class="ins"><div><p class="lbl">주차장 예측</p><p class="bign">87.7% → 92.3%</p><dl class="kv"><div><dt>정확도</dt><dd>1 − Σ|예측 − 실제| ÷ Σ실제 (07–24시, 1시간)</dd></div><div><dt>자료</dt><dd>한국체육산업개발 입출차 2025 · 2,411,225건</dd></div><div><dt>검증</dt><dd>월별 교차검증 · 평가 1–7월, 10월 (8·9월 원본 25% → 학습만)</dd></div><div><dt>내일 예측</dt><dd>87.7% · 오차 188대/시 (실제 평균 1,524대)</dd></div><div><dt>2시간 앞</dt><dd>92.3% · 오차 117대/시 (실시간 주차 보정)</dd></div><div><dt>낮은 날</dt><dd>설·추석 69% · 평일 낀 공휴일 66%</dd></div></dl></div><figure class="fg" style="margin:0"><p class="fgt">정보 추가별 정확도</p><ol class="lad" id="lad"></ol><p class="cap" style="margin-top:14px;text-align:left">p &lt; 0.01: 날짜 재추출 검정, 앞 단계 대비 · <a href="/hub#verify" target="_top">검증 기록 21건</a></p></figure></div>
   <div class="ins"><div><p class="lbl">공연 날 혼잡 시간</p><p class="bign" id="a1"></p><div id="a1t"></div><div class="attr" id="a1b" role="img"></div><div class="fgl al" id="a1l" aria-hidden="true"></div></div><figure class="fg" style="margin:0"><p class="fgt" id="a1c"></p><div class="fgl" aria-hidden="true"><span><i></i>서울시 실측</span><span><i class="d"></i>서울시 예보</span><span><i class="k"></i>공연 −30분 ~ 종료 +30분</span></div><div class="fig"><svg id="a1f" role="img"></svg></div></figure></div>
   <div class="ins"><div><p class="lbl">서울시 혼잡 예보</p><p class="bign" id="a2"></p><div id="a2t"></div></div><figure class="fg" style="margin:0"><p class="fgt">예보 시간별 혼잡 단계 적중률</p><div class="fig" style="height:200px"><svg id="a2f" role="img"></svg></div></figure></div>
   <div class="ins"><div><p class="lbl">공연 날 교통카드 하차</p><p class="bign" id="a3"></p><div id="a3t"></div></div><figure class="fg" style="margin:0"><p class="fgt">평소 대비 증가분</p><div class="fig" style="height:120px"><svg id="a3f" role="img"></svg></div></figure></div>
-  <div class="split" style="margin:96px 0 48px"><h2>공연 날 10분 단위</h2><p style="align-self:end;max-width:680px" class="cap">자료: 한국체육산업개발 입출차 2025.11–12 · 약 10만 건 · 전일 기록 9일 · 1년 결과: <a href="/hub#verify">검증 기록</a></p></div>
+  <div class="split" style="margin:96px 0 48px"><h2>공연 날 10분 단위</h2><p style="align-self:end;max-width:680px" class="cap">자료: 한국체육산업개발 입출차 2025.11–12 · 약 10만 건 · 전일 기록 9일 · 1년 결과: <a href="/hub#verify" target="_top">검증 기록</a></p></div>
   <div class="ins"><div><p class="lbl">공연 날 저녁</p><p class="bign" id="i1"></p><p id="i1t"></p></div><figure class="fg" style="margin:0"><p class="fgt">주차장 안 차량 (대, 10분)</p><div class="fgl" aria-hidden="true"><span><i></i>2025-12-06 토 공연일</span><span><i class="d"></i>공연 없는 평일 평균</span></div><div class="fig"><svg id="f1" role="img"></svg></div></figure></div>
   <div class="ins"><div><p class="lbl">공연 시작 앞뒤</p><p class="bign">2시간 전부터</p><dl class="kv"><div><dt>12/6 입차 최대</dt><dd>시작 −70 ~ −50분</dd></div><div><dt>공연 중 입차</dt><dd>20–30대 / 10분</dd></div><div><dt>12/6 출차 최대</dt><dd>종료 +80분</dd></div><div><dt>2025 큰 공연 28일 중앙값</dt><dd>입차 최대 시작 −90분 · 출차 최대 종료 +50분</dd></div></dl></div><figure class="fg" style="margin:0"><p class="fgt">10분 입차·출차 (대), 12/6</p><div class="fgl" aria-hidden="true"><span><i></i>들어온 차</span><span><i class="g"></i>나간 차</span><span><i class="b"></i>공연 시간</span></div><div class="fig"><svg id="f2" role="img"></svg></div></figure></div>
   <div class="ins"><div><p class="lbl">출구별 출차</p><p class="bign">10분에 124대</p><dl class="kv"><div><dt>12/6 10분 최대</dt><dd>남2문 124대 · 북2문 99 · 동2문 93</dd></div><div><dt>2025 큰 공연 76일, 20시 이후</dt><dd>북2 + 동2문 71% · 남2문 16%</dd></div><div><dt>12/6 출차 80% 완료</dt><dd id="i3t"></dd></div></dl></div><figure class="fg" style="margin:0"><p class="fgt">공연 뒤 출구별 10분 최대 (대)</p><div class="fig" style="height:176px"><svg id="f3" role="img"></svg></div></figure></div>
@@ -783,7 +783,7 @@ html:not(.only-story) #story{display:none}
 <footer class="ft"><div class="wrap ft4">
   <div><h2>올타임</h2><p>한국체육산업개발(주) 공공데이터 활용 경진대회 출품작 · 올림픽공원 공식 서비스 아님</p><p id="ftStamp" style="margin-top:8px">동기화 중</p><p style="margin-top:8px">출처: 한국체육산업개발(주) · 서울특별시 공공데이터 · 서울교통공사 · © OpenStreetMap&nbsp;기여자 · <a href="/hub#data">전체 목록</a></p></div>
   <nav aria-label="방문객"><h2>방문객</h2><ul><li><a href="#now">지금</a></li><li><a href="#plan">방문 계획</a></li><li><a href="#lost">분실물</a></li></ul></nav>
-  <nav aria-label="운영·검증"><h2>운영·검증</h2><ul><li><a href="/hub#ops">공연 날 시간표</a></li><li><a href="/hub#accuracy">예측 정확도</a></li><li><a href="/hub#verify">검증 기록</a></li><li><a href="/hub#data">사용한 데이터</a></li></ul></nav>
+  <nav aria-label="운영·검증"><h2>운영·검증</h2><ul><li><a href="/hub#ops">공연 날 시간표</a></li><li><a href="/hub#accuracy">예측 정확도</a></li><li><a href="/hub#verify" target="_top">검증 기록</a></li><li><a href="/hub#data">사용한 데이터</a></li></ul></nav>
   <nav aria-label="약관"><h2>약관</h2><ul><li><a href="/privacy">개인정보 처리방침</a></li><li><a href="/terms">이용약관</a></li></ul></nav>
 </div></footer>
 <noscript><p style="position:fixed;left:0;right:0;bottom:0;margin:0;padding:12px 20px;background:#0A0A0A;color:#FAFAFA;font-size:14px">자바스크립트 필요</p></noscript>

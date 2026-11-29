@@ -184,7 +184,7 @@ function opsAlerts(list,o){const shows=o.shows||[],day=o.day,out=[];
     const fc=m=>pAt(m)+bAt(bt,m-last.m)*(last.v-pAt(last.m));let t90=null,t70=null,mx={v:0,m:0};for(let m=last.m+10;m<1440;m+=10){const v=fc(m);if(v>mx.v)mx={v,m};if(t90==null&&v>=OPS.full)t90=m;if(t70==null&&v>=OPS.busy)t70=m}
     if(last.v>=OPS.full)out.push({lv:'hot',k:'full',b:'주차장 만차',t:`${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}%`+(mx.v>last.v?` · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`:'')});
     else if(t90!=null)out.push({lv:'hot',k:'full_eta',b:`만차(90%) ${hm(t90)} (예상, +${t90-last.m}분)`,t:`${hm(last.m)} ${num(last.v)}대`});
-    else if(last.v<OPS.busy&&t70!=null)out.push({lv:'warn',k:'busy_eta',b:`혼잡(70%) ${hm(t70)} (예상)`,t:`${hm(last.m)} ${num(last.v)}대 · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`});
+    else if(last.v<OPS.busy&&t70!=null)out.push({lv:'warn',k:'busy_eta',b:`약간 혼잡(70%) ${hm(t70)} (예상)`,t:`${hm(last.m)} ${num(last.v)}대 · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`});
     else out.push({lv:'',k:'park',b:'',t:`주차장 ${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}% · 만차 없음 (예상)`})}
   shows.forEach((x,i)=>{if(x.det)return out.push({lv:'',k:'exit_set',v:x.v,b:'',t:`${x.v}: 시간표 → 퇴장 시작 ${hm(x.e+OPS.lag)}`});
     const after=ppl.filter(p=>p.m>=x.s+90);let det=null;for(let j=0;j<after.length&&det==null;j++){const prev=after.filter(p=>p.m<=after[j].m-8&&p.m>=after[j].m-12).pop();if(prev&&prev.hi-after[j].hi>=OPS.drop)det=prev.m}
