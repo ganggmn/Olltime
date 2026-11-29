@@ -45,7 +45,7 @@ if(!ONLY)try{const j=await getJSON('/api/shows',1500);if(j&&j.ok&&Array.isArray(
 const EXITP50=45; /* 2025년 큰 공연 28일: 공연 뒤 나가는 차의 절반이 빠진 때는 시작 195분 뒤(러닝타임 150분이면 끝나고 45분 뒤), 90%는 끝나고 110분 뒤 */
 
 /* 상태: 서울시 데이터를 기다리는 중(pending), 받음(live), 못 받음(fail) */
-let STATE='pending',CITY,PARK=null,N,NOWM,TODAY,NEXTD,todayShows,VIEW=null,viewShows,TREF,T=300,userT=false;
+let STATE='pending',CITY,PARK=null,AG=null,N,NOWM,TODAY,NEXTD,todayShows,VIEW=null,viewShows,TREF,T=300,userT=false;
 const blankCity=()=>{const k=kst();return{now:{time:k.date+' '+hm(k.m),m:k.m,lvl:null,lo:null,hi:null,temp:null,ptype:'없음',pcp:'',air:''},actual:[],fcst:[]}};
 const pred=s=>{const st=toM(s.t),run=s.run||150;return{st,run,assumed:!s.run,inA:st-160,inPk:st-90,inB:st-30,end:st+run,outA:st+run+20,outPk:st+run+50,outB:st+run+110}};
 const runTxt=p=>p.assumed?'150분 가정 (미공지)':`${p.run}분`;
@@ -75,14 +75,14 @@ $$('i[data-ic]').forEach(n=>{n.outerHTML=ic(n.dataset.ic,n.id?` id="${n.id}"`:''
 
 /* 머리글 */
 let FLOORP=1030,FLOORD=false,PT=[],PP=[];const PCAP0=2200;
-const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending';
+const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending',fb=STATE==='fail'&&AG&&AG.stage&&AG.stage.car?AG.stage:null;
  $('#now').setAttribute('aria-busy',String(pend));
- $('#stamp').textContent=live?syncTxt(NOWM):pend?'동기화 중':'동기화 실패';
+ $('#stamp').textContent=live?syncTxt(NOWM):pend?'동기화 중':fb?'대체 모드 · '+syncTxt((k=>k.getUTCHours()*60+k.getUTCMinutes())(new Date(Date.parse(AG.at)+9*36e5))):'동기화 실패';
  $('#ftStamp').textContent=live?`서울시 ${hm(NOWM)} 측정 · 30분 늦게 공개돼요`:pend?'동기화 중':'서울시 자료를 받아오지 못했어요 · 과거 데이터로 예상해요';
  $('#heroCap').innerHTML=esc(dayLabel(TODAY))+(live?`<span class="mob"> · ${syncTxt(NOWM)}</span>`:pend?'':' · 서울시 연결 안 됨');
- $('#heroH').innerHTML=live?`지금 <span class="${LVC(N.lvl)}">${esc(N.lvl)}</span>`:pend?'불러오는 중':'연결 안 됨';
+ $('#heroH').innerHTML=live?`지금 <span class="${LVC(N.lvl)}">${esc(N.lvl)}</span>`:pend?'불러오는 중':fb?`주차 <span style="${fb.car.lvl==='만차'?'color:var(--bad)':fb.car.lvl==='혼잡'?'color:var(--warn)':''}">${esc(fb.car.lvl)}</span>`:'연결 안 됨';
  const S=todayShows;
- $('#heroLead').textContent=live?`${num(N.lo)}~${num(N.hi)}명`:'';
+ $('#heroLead').textContent=live?`${num(N.lo)}~${num(N.hi)}명`:fb&&fb.show?`${fb.show.venue} ${fb.show.phase} · ~${fb.show.to}`:'';
  const r=$('#retry');r.hidden=live||(pend&&!r.dataset.busy);r.disabled=pend;r.textContent=pend?'불러오는 중':'다시 불러오기';
  const ph='<span class="ph"></span>',PCAP=2200,plv=v=>{const r=v/PCAP;return r>=.9?['만차','var(--bad)']:r>=.7?['혼잡','var(--warn)']:r>=.5?['다소 혼잡','']:['여유','']},fl=Math.round(FLOORP);
  const fo=$('#facts .fx'),fop=fo&&fo.open?' open':'';
@@ -590,10 +590,13 @@ $('#lmore').addEventListener('click',e=>{if(e.target.closest('#lmb')){showAll=tr
 
 /* 처음 그리기: 서울시 데이터 없이 먼저 그리고, 들어오면 다시 그려요 */
 CITY=blankCity();derive();renderHero();renderView(true);renderQ();renderPass(false);renderLost();
+/* 대체 모드: 서울시 인구를 못 받으면 한국체육산업개발 자료(주차·공연 일정)로 낸 상태(/api/agency)로 넘어가요 */
+const loadAG=async()=>{try{const j=await getJSON('/api/agency',7000);AG=j&&j.ok?j:null}catch(e){AG=null}};
 const load=async()=>{STATE='pending';renderHero();
  const[cr,pr]=await Promise.allSettled([getJSON('/api/now',7000),getJSON('/api/parking',7000)]);
  const ok=cr.status==='fulfilled'&&cr.value&&cr.value.now&&cr.value.now.time&&cr.value.now.lo!=null;
- PARK=pr.status==='fulfilled'&&pr.value&&pr.value.ok?pr.value:null;STATE=ok?'live':'fail';CITY=ok?cr.value:blankCity();derive();
+ if(!ok)await loadAG();
+ PARK=pr.status==='fulfilled'&&pr.value&&pr.value.ok?pr.value:AG&&AG.park&&AG.park.sum!=null?{ok:true,sum:AG.park.sum,at:AG.at}:null;STATE=ok?'live':'fail';CITY=ok?cr.value:blankCity();derive();
  const hadF=document.activeElement===$('#retry');
  renderHero();renderView(false);renderQ();renderPass(false);renderW30();
  if(hadF)(STATE==='fail'?$('#retry'):$('#heroH')).focus()};
@@ -652,7 +655,8 @@ const refresh=async()=>{if(STATE==='pending')return;LASTR=Date.now();loadTrend()
  try{const[c,p]=await Promise.all([getJSON('/api/now',7000).catch(()=>null),getJSON('/api/parking',7000).catch(()=>null)]);let ch=false;
   if(p&&p.ok){PARK=p;ch=true}
   if(c&&c.now&&c.now.lo!=null&&!(STATE==='live'&&c.now.time===N.time)){STATE='live';CITY=c;derive();ch=true}
-  if(ch&&STATE==='live'){renderHero();renderView(false);renderPass(false)}}catch(e){}};
+  if(ch&&STATE==='live'){renderHero();renderView(false);renderPass(false)}
+  else if(STATE==='fail'){await loadAG();renderHero()}}catch(e){}};
 setInterval(()=>{if(document.visibilityState==='visible')refresh()},300000);
 /* 휴대폰에서 다른 앱을 보다 돌아오면 타이머가 멈춰 있었을 수 있어요: 1분 넘게 지났으면 바로 다시 받아요 */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-LASTR>60000)refresh()});

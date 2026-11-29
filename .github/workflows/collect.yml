@@ -1,0 +1,27 @@
+name: 5분 수집
+# 실시간 인구·주차 대수를 저장소(Supabase)에 남기는 /api/collect를 5분마다 불러요.
+# 정해진 시간 실행은 기본 브랜치(main)에서만 돌아요. 미리보기 주소는 부르지 않아요.
+# 같은 5분 칸이 이미 채워졌으면 /api/collect가 서울시·기관을 다시 부르지 않아서, 다른 예약 작업과 같이 돌아도 기록이 겹치지 않아요.
+# 넘겨받은 곳에서 할 일: 저장소 설정의 Variables에 SITE_URL(배포 주소), Vercel에 COLLECT_TOKEN을 정했다면 Secrets에도 같은 COLLECT_TOKEN.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: /api/collect 부르기
+        env:
+          SITE: ${{ vars.SITE_URL || 'https://olltime.vercel.app' }}
+          TOKEN: ${{ secrets.COLLECT_TOKEN }}
+        run: |
+          code=$(curl -sS -m 90 -o out.json -w '%{http_code}' -H "x-collect-token: $TOKEN" "$SITE/api/collect" || echo 000)
+          echo "HTTP $code"; head -c 300 out.json 2>/dev/null; echo
+          # 실패해도 작업을 실패로 끝내지 않아요(5분마다 실패 메일이 가지 않게). 못 받은 이유는 /api/collect가 collect_log에 남기고 운영자 화면 알림판에 떠요.
+          if [ "$code" != 200 ]; then echo "::warning::/api/collect HTTP $code"; fi

@@ -38,6 +38,7 @@
 | 올림픽공원 실시간 주차 (동2·남2·북2문) | 한국체육산업개발(주) | 주차 대수, 출차 혼잡 알림 |
 | 주차장 입출차 기록 (2024·2025), 차량 입출차·공연·날씨 연계 데이터 | 한국체육산업개발(주) | 주차 예측, 공연 끝 시각, 출차 혼잡 |
 | 올림픽공원 공연 일정 (누리집) | 한국체육산업개발(주) | 공연 일정 자동 연동 |
+| 공연정보(통합) 중 한국체육산업개발(주) 등록분 (API_CCA_144) | 문화공공데이터광장(한국문화정보원) | 누리집 일정과 번호 대조, 빠진 공연 시간 채움 (운영자 화면) |
 | KSPO DOME 실감형 3D (좌석·출구) | 한국체육산업개발(주) | 퇴장 시뮬레이션 |
 | 실시간 도시데이터 (올림픽공원·잠실 관광특구): 인구, 인구 예측, 성별·나이 비율, 도로, 따릉이 | 서울특별시 | 지금 단계, 비교 기준 |
 | 지하철 실시간 도착·열차 위치, 버스 정류장 승하차·차내 혼잡, 따릉이 대여 이력, 교통량(TOPIS) | 서울특별시 | 공연 날 교통 |
@@ -57,6 +58,7 @@
 - 11/26 공연 일정을 누리집에서 한 시간마다 읽어 옴. 수집을 잠실 관광특구 인구, 세 역 지하철, 열차 1분 기록, 버스 승하차·차내 혼잡, 따릉이, 도로 속도, 성별·나이 비율로 넓힘. KOPIS 티켓 판매수 받음.
 - 11/27 화면 구조를 다시 짬(메뉴 한 벌, 지도 탭, 운영·검증 한 페이지). 문구 159곳을 표준어로 바꾸고, 설명 문장 대신 숫자·식으로.
 - 11/28 수집에서 못 받은 값은 10초 뒤 한 번 더 받음(실제 사이트 반영).
+- 11/29 5분 수집 일정을 저장소 안(`.github/workflows/collect.yml`)에 넣음. 서울시 인구를 못 받으면 기관 자료(주차·공연 일정)로 넘어가는 대체 모드. 보행 밀도(명/㎡)와 운영자 기준. 공연정보 API 대조와 같은 날 행사 표시.
 
 ### 사람 수 예측
 
@@ -108,7 +110,7 @@
 | `api/` | 서버 함수: 서울시 실시간(`now`), 주차(`parking`), 5분 수집(`collect`), 추이(`trend`), 공연 일정(`shows`), KOPIS(`kopis`), 지하철·열차·버스(`subway`, `trains`, `buses`) 등 |
 | `src/` | 첫 화면 조각(`head.html`, `body.html`, `app.js`), 자료(`data/`), 미리 고정한 예측(`forecasts/`) |
 | `analysis/` | 분석·검증 스크립트와 결과 |
-| `scripts/`, `.github/workflows/` | 자료 받기 스크립트와 GitHub 자동 작업(테스트, KOPIS, 공연 일정, 버스·따릉이, 새 자료) |
+| `scripts/`, `.github/workflows/` | 자료 받기 스크립트와 GitHub 자동 작업(5분 수집, 테스트, KOPIS, 공연 일정, 버스·따릉이, 새 자료) |
 | `tests/` | `npm test` |
 | `privacy.html`, `terms.html` | 개인정보 처리방침, 이용약관 |
 
@@ -122,7 +124,9 @@
 
 Vercel 프로젝트 Settings → Environment Variables에 아래 이름으로 넣고 **Sensitive**를 켜요. 값은 맥의 `.env`와 Vercel에만 있어요. 넣은 뒤에는 다시 배포해야 적용돼요.
 
-`SEOUL_KEY`, `SEOUL_SUBWAY_KEY`, `KOPIS_KEY`, `DATA_GO_KR_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `COLLECT_TOKEN`
+`SEOUL_KEY`, `SEOUL_SUBWAY_KEY`, `KOPIS_KEY`, `DATA_GO_KR_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `COLLECT_TOKEN`, `KCISA_KEY_PERF`(문화공공데이터광장 공연정보)
+
+5분 수집(`.github/workflows/collect.yml`)은 main에서만 돌아요. GitHub 저장소 Settings → Secrets and variables → Actions에 `COLLECT_TOKEN`(Vercel과 같은 값)을, 배포 주소가 바뀌면 Variables에 `SITE_URL`을 넣어요.
 
 ## 지키는 것
 

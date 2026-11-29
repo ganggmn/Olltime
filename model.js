@@ -40,6 +40,8 @@ function addShows(list){const ch=[];const toM=t=>{const [a,b]=String(t).split(':
       else{cur.push([s.venue,m,s.run||0,s.short||s.name||'']);ch.push({d,venue:s.venue,add:s.t})}}
     cur.sort((a,b)=>a[1]-b[1]||(a[0]==='KSPO DOME'?-1:b[0]==='KSPO DOME'?1:0));EVT[d]=cur}
   return ch}
+/* 공연 시간 채우기(공연정보 API): 같은 날·공연장·시작 시각인데 길이가 비어 있으면 채워요. 바뀐 내용을 돌려줘요 */
+function fillRun(list){const ch=[];for(const s of list||[]){if(!(s.run>0)||!EVT[s.d]||!/^\d{1,2}:\d{2}$/.test(s.t))continue;const[a,b]=s.t.split(':').map(Number),m=a*60+b,e=EVT[s.d].find(e=>e[0]===s.venue&&e[1]===m&&!(e[2]>0));if(e){e[2]=s.run;ch.push({d:s.d,venue:s.venue,t:s.t,run:s.run})}}return ch}
 const bAt=(t,h)=>{if(h<=0)return 1;const x=h/20;if(x<=1)return 1+(t[0]-1)*x;const i=Math.min(t.length-1,Math.floor(x)-1),j=Math.min(t.length-1,i+1);return t[i]+(t[j]-t[i])*(x-i-1)};
 const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const num=n=>Math.round(n).toLocaleString('ko-KR');
@@ -139,6 +141,18 @@ function scoreDays(byDay,rules,logs,untils){const days=Object.keys(byDay).sort()
   return{rules:rules||{},usual:{car:usual.car==null?null:Math.round(usual.car),ppl:usual.ppl==null?null:Math.round(usual.ppl)},days:out,total:{car:tot('car'),carEx:tot('carEx'),ppl:tot('ppl'),pplEx:tot('pplEx')}}}
 /* 운영자가 넣은 기준을 숫자로: 분·명은 정수, %와 배수는 소수 한 자리 */
 function cleanRules(q){const f=(v,dec,lo,hi)=>{const n=Number(v);if(!isFinite(n)||n<=0)return null;const r=dec?Math.round(n*10)/10:Math.round(n);return Math.min(hi,Math.max(lo,r))};
-  return{win:f(q.win,0,5,180),dn:f(q.dn,0,1,100000),dp:f(q.dp,1,0.1,1000),k:f(q.k,1,0.1,100),stale:f(q.stale,0,10,720),gap:f(q.gap,0,10,720)}}
-globalThis.OLL={BETA,BETAP,PP,PPA,RIMB,FLOOR,AHEAD,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules};
+  return{win:f(q.win,0,5,180),dn:f(q.dn,0,1,100000),dp:f(q.dp,1,0.1,1000),k:f(q.k,1,0.1,100),stale:f(q.stale,0,10,720),gap:f(q.gap,0,10,720),dens:f(q.dens,1,0.1,6)}}
+/* ⑧ 보행 밀도(명/㎡): 1m 폭당 분당 지나가는 사람(명/m/분)을 Fruin 보행로 기준표의 단계 경계로 이어서 바꿔요.
+   경계: 23·33·49·66·82명/m/분 = 1인당 3.3·2.3·1.4·0.9·0.5㎡ (= 0.30·0.43·0.71·1.11·2.0명/㎡). 82명/m/분을 넘으면 정체(F)라 2.0명/㎡ 이상으로만 알 수 있어요 */
+const DENS=[[0,0],[23,1/3.3],[33,1/2.3],[49,1/1.4],[66,1/0.9],[82,2]];
+function densOf(pm){if(!(pm>0))return{k:0,over:false};if(pm>=82)return{k:2,over:pm>82};let i=1;while(DENS[i][0]<pm)i++;const[a,ka]=DENS[i-1],[b,kb]=DENS[i];return{k:ka+(kb-ka)*(pm-a)/(b-a),over:false}}
+/* ⑨ 대체 모드: 서울시 인구 자료 없이 한국체육산업개발 자료(실시간 주차 대수, 공연 일정)만으로 지금 상태를 내요. 사람 수는 내지 않아요.
+   주차 단계 = 2,200대 기준 50·70·90%(첫 화면 주차 칸과 같음). 공연 시간대 = 2025 입출차 기록으로 본 창(시작 160분 전~시작, 시작~끝+20분, 끝+20분~끝+110분) */
+const FB={cap:2200,th:[.5,.7,.9],lv:['여유','다소 혼잡','혼잡','만차'],big:['KSPO DOME','올림픽홀','핸드볼경기장'],run:150};
+function fbStage(o){const sum=o&&Number.isFinite(o.sum)?o.sum:null,m=o.m,car=sum==null?null:{sum,cap:FB.cap,pct:Math.round(sum/FB.cap*100),lvl:FB.lv[FB.th.filter(t=>sum/FB.cap>=t).length]};
+  const toM=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b};
+  const on=(o.shows||[]).filter(s=>FB.big.includes(s.venue)&&/^\d{1,2}:\d{2}$/.test(s.t)).map(s=>{const st=toM(s.t),end=st+(s.run>0?s.run:FB.run),w=[['입장',st-160,st],['공연 중',st,end+20],['퇴장',end+20,end+110]].find(x=>m>=x[1]&&m<x[2]);return w?{venue:s.venue,name:s.name||'',phase:w[0],from:hm(w[1]),to:hm(w[2])}:null}).filter(Boolean);
+  on.sort((a,b)=>FB.big.indexOf(a.venue)-FB.big.indexOf(b.venue));
+  return{car,show:on[0]||null}}
+globalThis.OLL={BETA,BETAP,PP,PPA,RIMB,FLOOR,AHEAD,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
 })();
