@@ -447,12 +447,13 @@ $('#pass').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(
 $('#pshow').addEventListener('click',e=>{const k=e.target.closest('[data-wc]');if(k){P.wcat=k.dataset.wc;P.course=null;renderPass(false);return}const b=e.target.closest('.wc');if(!b)return;P.course=+b.dataset.c;renderPass(false)});
 $('#pshow').addEventListener('change',e=>{if(e.target.id==='wsort'){P.wsort=e.target.value;P.course=null;renderPass(false)}});
 const num1=v=>(Math.round(v*10)/10).toLocaleString('ko-KR');
-/* 산책 코스: analysis/access/walkcourse.py가 OpenStreetMap 보행로로 이은 한 바퀴(src/data/walkcourse.json). 그늘 = 7월 한낮(11~16시) 나무 그림자에 드는 길 비율(%, Meta·WRI 나무 높이 지도) */
-const WCOURSE=(typeof WALKC!=='undefined'&&WALKC?WALKC.courses:[]).map(c=>({...c,from:c.frm,min:Math.round(c.m/67),sf:!c.steps&&c.dirt<10}));
+/* 산책 코스: analysis/access/walkcourse.py가 OpenStreetMap 보행로로 이은 길(src/data/walkcourse.json). 그늘 = 7월 한낮(11~16시) 나무 그림자에 드는 길 비율(%, Meta·WRI 나무 높이 지도)
+   off가 있는 코스(몽촌둘레길·역사문화길·토성언덕길)는 거리·시간·난이도를 올림픽공원 보행정보안내 값(서울시 UD 가이드북 2022)으로 써요. 난이도가 '쉬움'만인 코스만 교통약자 모드에 보여요 */
+const WCOURSE=(typeof WALKC!=='undefined'&&WALKC?WALKC.courses:[]).map(c=>{const o=c.off;return{...c,from:c.frm,mr:c.m,m:o?o.m:c.m,min:o?o.min:Math.round(c.m/67),sf:o?Math.max(...o.lv)===1&&!c.steps:!c.steps&&c.dirt<10}});
 /* 코스 길 안내: 갈림길에서 꺾는 쪽·방향(8방위)·거리, 가까운 이름(지도 이름표·출입문) */
 const DIR8=['북','북동','동','남동','남','남서','서','북서'];
-const wguide=c=>{const near=q=>{let best=null,bd=70;for(const o of [...PL.map(x=>[x[0],x[1],x[2]]),...GATES.map(x=>[x[0],x[1],x[2]])]){const dd=Math.hypot(o[1]-q[0],o[2]-q[1]);if(dd<bd){bd=dd;best=o[0]}}return best};
- let t=0;return c.g.map(([tn,d,m,x,y])=>{const to=[x,y],r={t,txt:`${tn<0?'왼쪽으로 꺾어 ':tn>0?'오른쪽으로 꺾어 ':''}${DIR8[d]}쪽으로 약 ${Math.max(10,Math.round(m/10)*10)}m`,lm:near(to),to};t+=m/67;r.te=t;return r})};
+const wguide=c=>{const near=q=>{let best=null,bd=50;for(const o of c.stops||[]){const dd=Math.hypot(o[1]-q[0],o[2]-q[1]);if(dd<bd){bd=dd;best=o[0]}}if(best)return best;bd=70;for(const o of [...PL.map(x=>[x[0],x[1],x[2]]),...GATES.map(x=>[x[0],x[1],x[2]])]){const dd=Math.hypot(o[1]-q[0],o[2]-q[1]);if(dd<bd){bd=dd;best=o[0]}}return best};
+ const f=c.min/(c.mr/67);let t=0;return c.g.map(([tn,d,m,x,y])=>{const to=[x,y],r={t,txt:`${tn<0?'왼쪽으로 꺾어 ':tn>0?'오른쪽으로 꺾어 ':''}${DIR8[d]}쪽으로 약 ${Math.max(10,Math.round(m/10)*10)}m`,lm:near(to),to};t+=m/67*f;r.te=t;return r})};
 /* 체감온도(기상청 식): 여름(5~9월) 습구온도 바탕, 겨울(10~4월) 기온 10도 이하·바람 1.3m/s 이상일 때 */
 const feel=(t,rh,v,mon)=>{if(t==null)return null;if(mon>=5&&mon<=9){if(rh==null)return null;const tw=t*Math.atan(.151977*Math.sqrt(rh+8.313659))+Math.atan(t+rh)-Math.atan(rh-1.67633)+.00391838*Math.pow(rh,1.5)*Math.atan(.023101*rh)-4.686035;return -.2442+.55399*tw+.45535*t-.0022*tw*tw+.00278*tw*t+3}
  if(v==null||t>10||v<1.3)return null;const k=Math.pow(v*3.6,.16);return 13.12+.6215*t-11.37*k+.3965*k*t};
@@ -523,7 +524,9 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
   if(k==='pt'&&wC.t){const t=wC.t,L=t.legs,tN=TR.name(t.to),S_=STN.find(x=>x[0]===tN+'역'),w=S_?wkTo(S_[3],S_[4]):t.walk,arr=dep+t.min-t.walk;
    R_=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',L[0]?xp(L[0]):''],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[arr,`${tN}역 도착`,'','soft'],[null,`도보 약 ${w}분`,'','wk']];t0=arr+w}
   else{const G_=k==='car'?GATES.find(x=>x[0]==='남2문'):null,w=G_?wkTo(G_[1],G_[2]):5,arr=dep+wM.min;R_=[[dep,`${org} 출발`,`${MODE[k][0]} ${dur(wM.min)}`,''],[arr,k==='car'?'주차장 도착':'올림픽공원 도착','','soft'],[null,`도보 약 ${w}분`,'','wk']];t0=arr+w}
-  R_.push([t0,`${c.from}에서 ${c.n} 시작`,'','']);let buf=[],last=c.from;G.forEach((g,n)=>{buf.push(g.txt);const end=n===G.length-1;if(end||(g.lm&&g.lm!==last)){R_.push([null,buf.join(' → '),'','wk']);buf=[];if(!end){R_.push([t0+Math.round(g.te),`${g.lm} 근처`,'','soft']);last=g.lm}}});R_.push([t0+c.min,`${c.from} 도착`,`한 바퀴 ${(c.m/1000).toFixed(1)}km`,'']);
+  R_.push([t0,`${c.from}에서 ${c.n} 시작`,'','']);let buf=[],last=c.from;
+  if(c.sp){let cum=0,j=0;const sc=c.min/c.mr;G.forEach((g,n)=>{buf.push(g.txt);cum+=c.g[n][2];while(j<c.sp.length&&c.sp[j][1]<=cum){if(buf.length)R_.push([null,buf.join(' → '),'','wk']);buf=[];R_.push([t0+Math.round(c.sp[j][1]*sc),`${c.sp[j][0]} 근처`,'','soft']);j++}});if(buf.length)R_.push([null,buf.join(' → '),'','wk'])}
+  else G.forEach((g,n)=>{buf.push(g.txt);const end=n===G.length-1;if(end||(g.lm&&g.lm!==last)){R_.push([null,buf.join(' → '),'','wk']);buf=[];if(!end){R_.push([t0+Math.round(g.te),`${g.lm} 근처`,'','soft']);last=g.lm}}});R_.push([t0+c.min,`${c.to||c.from} 도착`,`${c.to?'편도':'한 바퀴'} ${(c.m/1000).toFixed(1)}km`,'']);
   const today=P.day===TODAY&&N&&N.temp!=null,mon=+P.day.slice(5,7),J=today?wjudge(N.temp,N.hum??null,N.wind??null,N.ptype,mon):null,rain=today&&N.ptype&&N.ptype!=='없음',wic=ic(rain?'umbrella':'thermometer');
   const wx=!today?'':`<div class="wx1">${wic}<span><b>${num1(N.temp)}°</b><i>${rain?esc(N.ptype):'비 없음'}${J&&J.lv?` · 체감 ${num1(J.f)}° ${J.lv}`:''}</i></span></div>`;
   $('#pass').innerHTML=`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl${/^1/.test(hm(dep))?' d1':''}"><b>${hm(dep)}</b><p class="pmsg"><span>에 나서면</span> <span>혼잡하지 않아요</span></p></div>${wx}</div>${cmpHtml}${route&&k!=='pt'?`<p class="prt">${route}</p>`:''}${ptl(R_,true)}`}

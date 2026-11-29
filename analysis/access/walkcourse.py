@@ -16,7 +16,8 @@
 길 안내(g): 갈림길에서 30도 넘게 꺾는 곳마다 끊은 구간. [꺾는 쪽, 처음 20m 8방위, 길이 m, 끝 지도 x, y]
 경사: 높이 자료가 아직 없어 계산하지 않아요.
 결과: src/data/walkcourse.json
-  { made, how, courses: [{ n, frm, m, shade(%), cover(%), sun[9~18시 %], hid(%), water(%), steps(계단 수), dirt(%), g, pts: [[지도 x, y], ...] }] }
+  { made, how, courses: [{ n, frm, m(이은 길 길이), shade(%), cover(%), sun[9~18시 %], hid(%), water(%), steps(계단 수), dirt(%),
+    to(편도일 때 도착), off{m, min, lv, route, src}(공식 안내 값), stops[[이름, x, y]], sp[[이름, 코스 위 m, 선에서 떨어진 m]], g, pts: [[지도 x, y], ...] }] }
 --samples 파일: 나무 높이 지도에서 읽을 점(walkshade_browser.js 입력)
 사용: cd analysis/walkgrid && python3 ../access/walkcourse.py [--png 확인용.png]
 """
@@ -126,7 +127,7 @@ def snap(mx, my):
     return NODES[int(np.argmin((NX - X) ** 2 + (NY - Y) ** 2))]
 
 
-def route(a, b, nostep, used):
+def route(a, b, nostep, used, pref={}):
     g, prev, pq = {a: 0.0}, {}, [(0.0, a)]
     while pq:
         d, u = heapq.heappop(pq)
@@ -137,7 +138,7 @@ def route(a, b, nostep, used):
         for v, e in ADJ[u]:
             if nostep and e['step']:
                 continue
-            nd = d + e['w'] * (6 if frozenset((u, v)) in used else 1)
+            nd = d + e['w'] * pref.get(e['hw'], 1) * (6 if frozenset((u, v)) in used else 1)
             if nd < g.get(v, np.inf):
                 g[v] = nd
                 prev[v] = (u, e)
@@ -200,12 +201,27 @@ def guide(path):
     return G
 
 
-# 코스: 이름, 출발 이름, 지나갈 점(지도 좌표, 첫 점 = 출발·도착), 계단 피함
+# 코스: 이름, 출발 이름, 지나갈 점(지도 좌표, 첫 점 = 출발·도착), 계단 피함, 그 밖(opts)
+# opts: loop=False 편도(마지막 점 = 도착, to = 도착 이름) · trail=True 흙길(path) 0.6배로 가볍게(토성 능선길 따라가게)
+#       off = 공식 안내 값 · stops = 경유지 이름과 지도 좌표(길 안내 '근처' 이름에 먼저 써요)
+# 공식 3개(몽촌둘레길·역사문화길·토성언덕길): 서울시 「보행정보 안내환경 유니버설디자인 가이드북」(2022) 060쪽 '주요경로 안내'
+#   (올림픽공원 보행정보안내 사인 하단, 공공누리 제4유형). 거리·시간·난이도(1 쉬움 평지~1/12, 2 보통 1/12~1/8, 3 어려움 1/8~1/4, 030쪽)는 안내 값 그대로.
+#   경유지 위치: OSM(충헌공 김구묘역·한성백제박물관·움집터·몽촌역사관·야생화 체험장·88호수·88잔디마당), 카카오맵 장소(몽촌정 팔각정=팔각정1·피크닉장·지구촌공원·가족놀이동산·망월봉·서울역사편찬원).
+#   진입광장은 위치를 못 찾아 지나갈 점에서 뺐어요(한성백제박물관에서 북쪽으로 가는 길에 지나요).
+#   몽촌정 팔각정은 계단으로만 닿는 자리라(쉬움 코스) 지나갈 점은 해자 서쪽·북쪽 길로 잡았어요.
+#   지구촌공원·백제집자리전시관·서울역사편찬원은 큰길에서 들어가는 막다른 길 끝이라, 지나갈 점은 그 앞 큰길로 잡았어요(되돌아 나오는 길 없게).
+OFFSRC = '서울시 보행정보 안내환경 유니버설디자인 가이드북(2022) 060쪽'
 COURSES = [
-    ('몽촌해자 한 바퀴', '몽촌해자 남쪽', [(300, 488), (222, 330), (250, 190), (335, 165), (290, 300), (345, 400), (360, 480)], True),
-    ('몽촌토성 · 나홀로나무', '88잔디마당 서쪽', [(565, 410), (520, 250), (415, 190), (350, 300), (490, 381)], False),
-    ('88호수 둘레', '88호수 남쪽', [(640, 300), (612, 240), (640, 175), (712, 180), (690, 250), (668, 314)], True),
-    ('88잔디마당 둘레', '88잔디마당 북쪽', [(640, 346), (699, 410), (628, 488)], True),
+    ('몽촌해자 한 바퀴', '몽촌해자 남쪽', [(300, 488), (222, 330), (250, 190), (335, 165), (290, 300), (345, 400), (360, 480)], True, {}),
+    ('몽촌토성 · 나홀로나무', '88잔디마당 서쪽', [(565, 410), (520, 250), (415, 190), (350, 300), (490, 381)], False, {}),
+    ('88호수 둘레', '88호수 남쪽', [(640, 300), (612, 240), (640, 175), (712, 180), (690, 250), (668, 314)], True, {}),
+    ('88잔디마당 둘레', '88잔디마당 북쪽', [(640, 346), (699, 410), (628, 488)], True, {}),
+    ('몽촌둘레길', '몽촌해자', [(300, 488), (222, 330), (250, 190), (335, 165), (523, 99), (612, 240), (699, 410), (628, 488), (450, 528)], True,
+     dict(off=dict(m=3100, min=45, lv=[1], route=1), stops=[('몽촌해자', 292, 364), ('몽촌정 팔각정', 292, 151), ('피크닉장', 523, 99), ('88호수', 660, 245), ('88마당', 640, 418), ('지구촌공원', 414, 585)])),
+    ('역사문화길', '한성백제박물관', [(432, 633), (600, 280), (603, 121)], False,
+     dict(loop=False, to='몽촌역사관', off=dict(m=1200, min=20, lv=[1, 2], route=2), stops=[('한성백제박물관', 432, 633), ('백제집자리전시관', 616, 333), ('서울역사편찬원', 608, 245), ('몽촌역사관', 603, 121)])),
+    ('토성언덕길', '충헌공김구묘역', [(421, 370), (329, 247), (515, 249), (489, 413)], False,
+     dict(trail=True, off=dict(m=2300, min=40, lv=[1, 2, 3], route=3), stops=[('충헌공김구묘역', 421, 370), ('망월봉', 329, 247), ('가족놀이동산', 515, 249), ('야생화학습장', 489, 413)])),
 ]
 
 _sp = pathlib.Path(__file__).with_name('walkshade.json')
@@ -213,11 +229,13 @@ SHADE = {c['n']: c for c in json.load(open(_sp, encoding='utf-8'))['courses']} i
 CHM_BB0, CHM_BB3, CHM_RES = 14128008.812005699, 4539747.983913188, 1.1943285669557895
 CHMWIN = [18076, 22546, 20221, 24662]
 out, LINES = [], []
-for name, frm, wp, ns in COURSES:
+for name, frm, wp, ns, opt in COURSES:
     nodes = [snap(*p) for p in wp]
     used, path, edges = set(), [], []
-    for a, b in zip(nodes, nodes[1:] + nodes[:1]):
-        p, es = route(a, b, ns, used)
+    loop = opt.get('loop', True)
+    PREF = {'path': 0.6} if opt.get('trail') else {}
+    for a, b in zip(nodes, nodes[1:] + nodes[:1] if loop else nodes[1:]):
+        p, es = route(a, b, ns, used, PREF)
         used |= {frozenset((u, v)) for u, v, _ in es}
         path += p if not path else p[1:]
         edges += es
@@ -239,7 +257,21 @@ for name, frm, wp, ns in COURSES:
         shd = dict(shade=round(sum(mid) / len(mid)), cover=round(W_['cover']), sun=[round(v) for h, v in W_['sun']])
     else:
         shd = dict(shade=None, cover=None, sun=None)
-    out.append(dict(n=name, frm=frm, m=round(m), **shd, hid=round(sh * 100), water=round(wat * 100), steps=steps, dirt=round(dirt / m * 100), g=guide(path), pts=pts))
+    ext = {}
+    if not loop:
+        ext['to'] = opt['to']
+    if 'off' in opt:
+        ext['off'] = dict(opt['off'], src=OFFSRC)
+        ext['stops'] = [[n_, x_, y_] for n_, x_, y_ in opt['stops']]
+        # 경유지가 코스 선 위 몇 m 지점인지(가장 가까운 점). 출발·도착 30m 안과 출발·도착 이름은 빼요. 길 안내에서 이 순서대로 '근처' 줄을 넣어요
+        sp = []
+        for n_, x_, y_ in opt['stops']:
+            q = Point(*mapXY(x_, y_))
+            at_ = line.project(q) / line.length * m
+            if 30 < at_ < m - 30 and n_ not in (frm, opt.get('to')):
+                sp.append([n_, round(at_), round(line.distance(q))])
+        ext['sp'] = sorted(sp, key=lambda v: v[1])
+    out.append(dict(n=name, frm=frm, m=round(m), **shd, hid=round(sh * 100), water=round(wat * 100), steps=steps, dirt=round(dirt / m * 100), **ext, g=guide(path), pts=pts))
     by = collections.Counter()
     for _, _, e in edges:
         by[(e['hw'], e['sf'])] += e['d']
@@ -319,7 +351,7 @@ if '--png' in sys.argv:
     for k, adj in ADJ.items():
         for v, e in adj:
             d.line([tuple(toMap(*XY[k]) * S), tuple(toMap(*XY[v]) * S)], fill=(230, 0, 0) if e['step'] else (150, 150, 150), width=5 if e['step'] else 2)
-    pal = [(0, 0, 0), (200, 0, 160), (0, 90, 220), (230, 120, 0)]
+    pal = [(0, 0, 0), (200, 0, 160), (0, 90, 220), (230, 120, 0), (0, 160, 140), (150, 90, 0), (220, 30, 30)]
     for k, c in enumerate(out):
         d.line([(x * S, y * S) for x, y in c['pts']], fill=pal[k], width=5)
         for n, (x, y) in enumerate(COURSES[k][2]):
