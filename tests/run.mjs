@@ -57,6 +57,8 @@ await test('9호선 급행 정차역: 올림픽공원·석촌·종합운동장·
 const dest = TR.find('올림픽공원')[0], legs = n => TR.transit(TR.find(n)[0], dest).legs;
 await test('김포공항 → 올림픽공원: 9호선 급행 한 번', () => { const l = legs('김포공항'); ok(l.length === 1 && l[0].line === '9호선' && l[0].exp, JSON.stringify(l)); });
 await test('급행 구간과 일반 구간이 한 줄로 합쳐지지 않음', () => { for (const n of ['강남', '잠실', '노원', '인천', '수원', '삼성중앙']) { const h = TR.find(n); if (!h.length) continue; for (const l of TR.transit(h[0], dest).legs) if (l.line === '9호선' && l.exp) ok(exp9.has(l.from) && exp9.has(l.to), `${n}: 급행이 ${l.from}→${l.to}`); } });
+await test('내릴 역을 정해 길찾기(교통약자 모드 대체 길): 강동 → 몽촌토성은 천호에서 8호선', () => { const o = TR.find('강동')[0], d = [37.5192, 127.1272], a = TR.transit(o, d), b = TR.transit(o, d, ['몽촌토성']);
+  ok(TR.name(a.to) === '올림픽공원', TR.name(a.to)); ok(TR.name(b.to) === '몽촌토성', TR.name(b.to)); ok(b.legs.at(-1).line === '8호선' && b.legs.some(l => l.from === '천호'), JSON.stringify(b.legs.map(l => [l.line, l.from]))); });
 await test('강남 → KSPO DOME: 2호선 → 종합운동장 → 9호선 급행(신분당선은 2분 넘게 빠를 때만)', () => { const l = TR.transit(TR.find('강남')[0], [37.5192, 127.1272]).legs; ok(l.length === 2 && l[0].line === '2호선' && l[0].to === '종합운동장' && l[1].line === '9호선' && l[1].from === '종합운동장' && l[1].t1 > l[1].t0 && l[0].t1 < l[1].t0, JSON.stringify(l)); });
 await test('없는 역은 찾지 못함', () => ok(TR.find('부산역').length === 0));
 
@@ -230,6 +232,7 @@ await test('교통약자 모드: 계단 없는 길 자료(KSPO DOME·핸드볼�
   ok(S.speed_mps === 0.7 && R['KSPO DOME'] && R['핸드볼경기장'] && R['올림픽홀']);
   for (const v of Object.keys(R)) for (const g of v === '올림픽홀' ? ['동2문', '남2문', '올림픽공원역'] : ['북2문', '동2문', '남2문', '서2문', '올림픽공원역']) { const r = R[v][g]; ok(r && r.m >= r.m0 && r.pts.length >= 2 && r.m < 2500, v + ' ' + g); }
   ok(R['올림픽홀']['올림픽공원역'].m > 500 && R['올림픽홀']['올림픽공원역'].m < 750, '올림픽홀 역 ' + R['올림픽홀']['올림픽공원역'].m); /* 카카오 도보 편안한길 681m */
+  for (const v of ['KSPO DOME', '핸드볼경기장', '올림픽홀']) { const r = R[v]['몽촌토성역']; ok(r && r.m > 1300 && r.m < 2100 && r.pts.length > 10, v + ' 몽촌토성역 ' + (r && r.m)); } /* 카카오 도보 몽촌토성역 → KSPO DOME 1.8~2.1km */
   ok(R['올림픽홀']['남2문'].m > 400 && R['올림픽홀']['남2문'].m < 560, '올림픽홀 남2문 ' + R['올림픽홀']['남2문'].m); /* 카카오 도보 편안한길 471m */
   for (const g of ['동2문', '남2문', '올림픽공원역']) { const e = R['올림픽홀'][g].pts.at(-1); ok(e[0] < 756, '올림픽홀 ' + g + ' 끝점이 서쪽 광장 쪽 로비가 아님 ' + e); } /* 건물 가운데 지도 x 766, 무대는 남동쪽 */
   ok(R['KSPO DOME']['동2문'].m > 300 && R['KSPO DOME']['동2문'].m < 600, String(R['KSPO DOME']['동2문'].m));

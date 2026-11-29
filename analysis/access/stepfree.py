@@ -11,6 +11,7 @@
 출발: 사이트 지도 좌표(src/app.js GATES·STN)
   - 차를 대는 주차장 문: 북2·동2·남2·서2문 (차에서 내리는 곳 후보)
   - 올림픽공원역(지도 표시 자리)
+  - 몽촌토성역 4번 출구(엘리베이터): OSM 길 그래프로 따로(mongchon_osm.json), 올림픽공원역 엘리베이터 보수 중일 때 대체 길
 결과: src/data/stepfree.json
   { 공연장: { 출발: { m: 계단 없는 길 길이, m0: 계단 상관없는 가장 짧은 길, pts: [[지도 x, y], ...] } } }
 사용: cd analysis/walkgrid && python3 ../access/stepfree.py
@@ -135,6 +136,13 @@ for n, r in OH['routes'].items():
     pts = [[round(float(a), 1) for a in toMap(*_T.transform(lo, la))] for la, lo in r['pts']]
     out['올림픽홀'][n] = dict(m=r['m'], m0=r['m0'], snap=r['snap'], pts=pts, src='osm')
     print('올림픽홀', n, r['m'], 'm (OSM 길 그래프)')
+# 몽촌토성역 4번 출구: 5m 칸 자료 밖(서쪽 약 110m)이라 OpenStreetMap 길 그래프로 따로 계산한 결과(mongchon_osm.json).
+# 올림픽공원역 승강장 엘리베이터가 보수 중일 때 사이트가 대신 안내하는 길이에요.
+MC = json.load(open(pathlib.Path(__file__).with_name('mongchon_osm.json'), encoding='utf-8'))
+for v, r in MC['routes'].items():
+    pts = [[round(float(a), 1) for a in toMap(*_T.transform(lo, la))] for la, lo in r['pts']]
+    out[v]['몽촌토성역'] = dict(m=r['m'], m0=r['m0'], snap=r['snap'], pts=pts, src='osm')
+    print(v, '몽촌토성역', r['m'], 'm (OSM 길 그래프)')
 poly = shapely.Polygon(next(r['xy'] for r in R if r['kind'] == 'B' and r['id'] == '75956846'))
 print('올림픽홀 건물 가운데(지도 좌표)', [round(float(a)) for a in toMap(poly.centroid.x, poly.centroid.y)])
 

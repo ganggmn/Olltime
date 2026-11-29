@@ -289,6 +289,9 @@ const doorLoad=n=>{if(!n||DOOR[n])return;DOOR[n]={st:'wait',list:[]};getJSON(`/a
 /* 그 노선으로 from에서 와서 n에 내릴 때, 가는 방향 앞쪽 역(급행 포함)에 맞는 문 번호 */
 const doorTag=(n,line,from)=>{const D=DOOR[n],a=TR.llOf(n),f=TR.llOf(from);if(!D||D.st!=='ok'||!a||!f)return'';const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),ahead=TR.nbOf(n,line).filter(x=>d([x[1],x[2]],f)>d(a,f)).map(x=>x[0]);
  const L=[...new Set(D.list.filter(x=>(!x.line||x.line.includes(line.replace('호선',''))||line.includes(x.line))&&ahead.includes(x.toward)).map(x=>x.door))];return L.length?`<span class="xp acc">엘리베이터 가까운 문 ${esc(L.slice(0,2).join('·'))}</span>`:''};
+/* 그 노선으로 from에서 와서 n에 내릴 때 쓰는 승강장 엘리베이터(가는 방향 쪽)가 모두 보수 중이면 그 방향 이름 */
+const platBad=(n,line,from)=>{const e=ELV[n],a=TR.llOf(n),f=TR.llOf(from);if(!e||e.st!=='ok'||!a||!f)return null;const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),ahead=TR.nbOf(n,line).filter(x=>d([x[1],x[2]],f)>d(a,f)).map(x=>x[0]);
+ const L=e.list.filter(x=>!x.out&&x.toward&&ahead.includes(x.toward)&&(!x.line||x.line===line));return L.length&&L.every(x=>x.ok===false)?L[0].toward:null};
 const elvTag=(name,line)=>{const r=elvOut(name,line);if(!r)return'';const t=`엘리베이터 ${r.exits.join('·')}번 출구`;return r.broken?`<span class="xp bad">${t} 보수 중</span>`:`<span class="xp acc">${t}</span>`};
 const planDays=()=>{const fut=[...new Set(SHOWS.filter(s=>s.d>TODAY).map(s=>s.d))];return[TODAY,...fut]};
 const dayShort=d=>(SHOWS.find(s=>s.d===d)?.day||dayLabel(d)).replace(/요일$/,'');
@@ -320,10 +323,15 @@ $('#pf').addEventListener('submit',e=>e.preventDefault());
  inp.addEventListener('blur',()=>{close();const q=inp.value.trim();if(!q||(P.org!==null&&inp.value===TR.name(P.org)+'역'))return;const h=TR.find(q),ex=h.find(i=>TR.name(i).replace(/\s/g,'')===nq(q));if(ex!==undefined)pick(ex);else if(!h.length)miss()})}
 
 /* 교통수단 비교 */
-const compare=(dest,hour,hol,show)=>{const o=P.org,t=TR.transit(o,dest),c=TR.car(o,dest,hour,hol),b=TR.bike(o,dest),w=TR.walk(o,dest);
+const compare=(dest,hour,hol,show)=>{const o=P.org;let t=TR.transit(o,dest),alt=null;
+ /* 교통약자 모드: 올림픽공원역에서 내리는 쪽 승강장 엘리베이터가 보수 중이면 몽촌토성역(8호선, 4번 출구 엘리베이터)으로 바꿔 안내해요.
+    9호선 승강장과 공원 쪽 3번 출구 엘리베이터는 가동 상태를 받을 곳이 없어 바꾸지 못해요 */
+ if(P.acc&&t&&TR.name(t.to)==='올림픽공원'&&t.legs.length){elvLoad(['올림픽공원','몽촌토성']);const ll=t.legs[t.legs.length-1],bad=platBad('올림픽공원',ll.line,ll.from);
+  if(bad){const t2=TR.transit(o,dest,['몽촌토성']),mo=elvOut('몽촌토성','8호선');if(t2&&TR.name(t2.to)==='몽촌토성'&&!(mo&&mo.broken)){alt={stn:'올림픽공원',toward:bad};t=t2}}}
+ const c=TR.car(o,dest,hour,hol),b=TR.bike(o,dest),w=TR.walk(o,dest);
  /* 교통약자 모드: 올림픽공원역에서 내리면 계단 없는 길·느린 걸음으로 걷는 시간을 바꿔 넣고, 따릉이 자리에 장애인콜택시(운전 시간은 자동차와 같고, 문 앞에서 내려 계단 없는 길로 걸음) */
- const SR=SFV(),sr=SR&&t&&TR.name(t.to)==='올림픽공원'&&SR['올림픽공원역'],sfx=sr?accMin(sr.m)-t.walk:0;
- const g=SR?Object.entries(SR).filter(([n])=>n!=='올림픽공원역').sort((a,b)=>a[1].m-b[1].m)[0]:null,tx=P.acc?{k:'taxi',drive:c.min-8,gate:g?g[0]:'',gm:g?g[1].m:0,wk:g?accMin(g[1].m):0,km:c.km,fare:fareOf(c.km)}:null;
+ const SR=SFV(),sr=SR&&t&&SR[TR.name(t.to)+'역'],sfx=sr?accMin(sr.m)-t.walk:0;
+ const g=SR?Object.entries(SR).filter(([n])=>!n.endsWith('역')).sort((a,b)=>a[1].m-b[1].m)[0]:null,tx=P.acc?{k:'taxi',drive:c.min-8,gate:g?g[0]:'',gm:g?g[1].m:0,wk:g?accMin(g[1].m):0,km:c.km,fare:fareOf(c.km)}:null;
  if(tx){tx.min=tx.drive+tx.wk;tx.ok=true;tx.txt=`${c.km}km · 요금 약 ${num(tx.fare)}원`}
  const badWx=P.day===TODAY&&STATE==='live'&&(N.ptype!=='없음'||N.temp<0);
  const back=show?{pt:t?t.min+15:999,car:EXITP50+c.min-8,bike:b.min,walk:w.min,taxi:c.min-8}:null;
@@ -337,7 +345,7 @@ const compare=(dest,hour,hol,show)=>{const o=P.org,t=TR.transit(o,dest),c=TR.car
  const score=m=>m.min+(back?back[m.k]:0);
  /* 장애인콜택시는 가입한 중증보행장애인만 탈 수 있어 먼저 고르지 않아요(유아차·어르신도 이 모드를 써요) */
  const rec=M.filter(m=>m.ok&&m.k!=='taxi').sort((a,b)=>score(a)-score(b))[0]||M[0];
- return{M,rec,t,c,b,w,back,late}};
+ return{M,rec,t,c,b,w,back,late,alt}};
 const modeRows=(M,sel)=>`<div class="pmodes" role="group" aria-label="교통수단">${M.map(m=>{const mm=m.min>=999?'없음':dur(m.min);return`<button type="button" class="pmd${m.ok?'':' x'}" data-m="${m.k}" aria-pressed="${m.k===sel}"><span class="pmn">${ic(MODE[m.k][1])}<span>${MODE[m.k][0]}</span></span><span class="sr">, </span><span class="pmt">${mm}</span><span class="sr">, ${esc(m.txt)}</span></button>`}).join('')}</div>`;
 $('#pass').addEventListener('click',e=>{const b=e.target.closest('.pmd');if(!b)return;P.mode=b.dataset.m;renderPass(true)});
 
@@ -409,9 +417,9 @@ const renderPass=say=>{let cap,title,sub,bigT,bigS,bigH='',msg='',msgH='',why=''
     rows=[[dep,`${org} 출발`,'',''],[arr,m.gate==='동2문'&&KSPO_ACC.viaMeet[s.venue]?'동2문으로 들어와 그래피티의 벽 주차장에서 내리기':m.gate?`${m.gate} 앞에서 내리기`:`${destName} 근처에서 내리기`,'','soft'],...(m.gate?[[null,`${m.gate==='동2문'&&KSPO_ACC.viaMeet[s.venue]?KSPO_ACC.ramp+' · ':'계단 없는 길 '}약 ${num(Math.round(m.gm/10)*10)}m · ${m.wk}분`,'','wk']]:[]),[arr+m.wk,`${destName} 도착`,'','']];
     if(G){pst={name:`${m.gate} 내리는 곳`,lines:[],x:G[1],y:G[2],acc:true,exit:''};ppath=R_[m.gate].pts;pwk=m.wk;pwt=`계단 없는 길 ${m.wk}분`}}
    else{
-    if(k==='pt'){const t=C.t,L=t.legs,pl=l=>lineP(l.line),xp=l=>l.exp?'<span class="xp">급행</span>':'';pst=stnOf(TR.name(t.to),s.venue);pwk=t.walk;const SR=SFV(),sw=SR&&TR.name(t.to)==='올림픽공원'?SR['올림픽공원역']:null;
+    if(k==='pt'){const t=C.t,L=t.legs,pl=l=>lineP(l.line),xp=l=>l.exp?'<span class="xp">급행</span>':'';pst=stnOf(TR.name(t.to),s.venue);pwk=t.walk;const SR=SFV(),sw=SR?SR[TR.name(t.to)+'역']||null:null;
      const oN=TR.name(P.org),tN=TR.name(t.to),lL=L.length?L[L.length-1].line:'';if(P.acc){elvLoad([oN,tN].filter(n=>!ELV_FIX[n]));doorLoad(tN);const r=elvOut(tN,lL);if(pst){pst.acc=true;pst.exit=r?`엘리베이터 ${r.exits.join('·')}번 출구${r.broken?' 보수 중':''}`:''}}
-     rows=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',(L[0]?xp(L[0]):'')+(P.acc&&L[0]?elvTag(oN,L[0].line):'')],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[dep+t.min-t.walk,`${tN}역 도착`,'','soft','',P.acc?elvTag(tN,lL)+(L.length?doorTag(tN,lL,L[L.length-1].from):''):''],[null,sw?`${KSPO_ACC.viaMeet[s.venue]?'만남의광장 지나 ':''}계단 없는 길 약 ${num(Math.round(sw.m/10)*10)}m · ${accMin(sw.m)}분`:`도보 약 ${t.walk}분`,'','wk'],[p.st-45,`${destName} 도착`,'','']];
+     rows=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',(L[0]?xp(L[0]):'')+(P.acc&&L[0]?elvTag(oN,L[0].line):'')],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[dep+t.min-t.walk,`${tN}역 도착`,'','soft','',P.acc?elvTag(tN,lL)+(L.length?doorTag(tN,lL,L[L.length-1].from):'')+(C.alt?`<em class="pnote">${esc(C.alt.stn)}역 ${esc(C.alt.toward)} 방면 승강장 엘리베이터가 보수 중이라 ${esc(tN)}역으로 안내해요</em>`:''):''],[null,sw?`${tN==='올림픽공원'&&KSPO_ACC.viaMeet[s.venue]?'만남의광장 지나 ':''}계단 없는 길 약 ${num(Math.round(sw.m/10)*10)}m · ${accMin(sw.m)}분`:`도보 약 ${t.walk}분`,'','wk'],[p.st-45,`${destName} 도착`,'','']];
      if(sw){ppath=sw.pts;pwk=accMin(sw.m);pwt=`계단 없는 길 ${pwk}분`}}
     else rows=[[dep,`${org} 출발`,'',''],[p.st-45,`${destName} 도착`,'','']]}}
   else{const wk=s.venue==='KSPO DOME'?8:Math.max(5,(TR.transit(OPS,dest)||{walk:8}).walk);pst=stnOf('올림픽공원',s.venue);pwk=wk;bigT=hm(p.st-45);bigS=`${s.venue} 도착`;why='';src=cap;cap='';
