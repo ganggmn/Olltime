@@ -28,8 +28,8 @@ li b{font-weight:600}li .lv{font-weight:600;white-space:nowrap}li .cap{grid-colu
 </style><style>.em main,.em .w{margin:0;padding:0 0 8px}.days{border:0!important;gap:4px;width:auto!important;max-width:100%;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 0 8px!important}.days::-webkit-scrollbar{display:none}.days button{border:0!important;border-radius:8px;background:transparent!important;color:var(--ink-2)!important;padding:0 14px!important;min-height:44px;white-space:nowrap;font-size:15px!important;display:inline-flex!important;align-items:center;cursor:pointer}.days button:hover{background:var(--surface-2)!important;color:var(--ink)!important}.days button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;font-weight:600}.note,.sub{max-width:72ch}</style><style>.mapfail{display:grid;place-items:center;height:100%;margin:0;padding:16px;text-align:center;font-size:14px;color:var(--ink-2);background:var(--surface-2)}</style><script>addEventListener('load',function(){setTimeout(function(){document.querySelectorAll('.days').forEach(function(d){var b=d.querySelector('[aria-pressed=true]');if(b&&d.scrollWidth>d.clientWidth)d.scrollLeft=Math.max(0,b.offsetLeft-d.offsetLeft-d.clientWidth/2+b.offsetWidth/2)})},300)})</script><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="/"]');if(!a||top===self)return;try{if(top.location.pathname!=='/hub')return}catch(x){return}var u=new URL(a.href),n={'/ops':'ops','/trend':'trend','/sections':'sections','/verify':'verify'}[u.pathname],h=u.pathname==='/hub'?u.hash.slice(1):n?n+(u.hash?'/'+u.hash.slice(1):''):'';if(!h)return;e.preventDefault();top.location.hash=h})</script></head><body><main>
 <p class="top" style="display:flex;justify-content:space-between;align-items:center;margin:0 0 28px"><b style="font-weight:600;font-size:20px">올타임</b><span style="display:flex;flex-wrap:wrap;gap:0 14px;justify-content:flex-end;font-size:14px"><a href="/" style="color:var(--ink-2);padding:12px 0">처음</a><a href="/trend" style="color:var(--ink-2);padding:12px 0">오늘의 추이</a><a href="/ops" style="color:var(--ink-2);padding:12px 0">운영자 화면</a><a href="/verify" style="color:var(--ink-2);padding:12px 0">검증 기록</a></span></p>
 <h1>구간 혼잡도</h1>
-<p class="sub" id="lead">기준: 관객 ≥ 9,000명 공연일 · 공연장 → 역·문 구간별 인원</p>
-<p class="hbase">2025 큰 공연 날 보통 모습 · 오늘 실측 아님</p>
+<p class="sub" id="lead">관객이 9,000명 넘는 공연 날, 공연장에서 역과 문까지 가는 길이 구간마다 얼마나 붐비는지 보여 줘요.</p>
+<p class="hbase">2025년 큰 공연 날의 보통 모습이에요. 오늘 실제로 잰 값이 아니에요.</p>
 <div class="days" id="ven" role="group" aria-label="출발하는 공연장"></div>
 <p class="now" id="now"></p>
 <div class="sl"><input id="rg" type="range" min="0" max="5" step="1" value="4" aria-label="공연 기준 시각"></div>
@@ -38,11 +38,11 @@ li b{font-weight:600}li .lv{font-weight:600;white-space:nowrap}li .cap{grid-colu
 <p class="lg" id="lg"></p>
 
 <h2>걸어서</h2><p class="sub" id="vn"></p><ul id="walk"></ul>
-<h2>차로 <span style="font-weight:400" id="carlg">(네모 = 문 · 선 = 사람 · 네모 = 차)</span></h2><ul id="car"></ul>
-<p class="note emn">인원 = 교통카드 + 생활인구 확인분 (≤ 실제) · 차 대수 미사용 · 단계 기준 = 올타임 · © OpenStreetMap 기여자</p>
-<details class="mth"><summary>근거·방법</summary><dl class="kv"><div><dt>구간 인원</dt><dd>Σ 그 구간을 지나는 모든 방향</dd></div><div><dt>방향 옆 단계</dt><dd>길 전체 거리 가중 평균</dd></div></dl>
-<h3 class="kvh" style="font-size:14px;font-weight:600;margin:20px 0 0">인원 근거</h3><dl class="kv"><div><dt>동·서</dt><dd>역 승하차 증가 (교통카드, 같은 요일 대비) · 80일 · 종료 후 62일 (출차 시작 기준 정렬)</dd></div><div><dt>남·북</dt><dd>둘레 750m 안 250m 격자 생활인구 증가 (같은 요일 공연 없는 날 대비) · 68일 · 머문 사람만 (통과자 거의 없음)</dd></div><div><dt>지하철 확인분</dt><dd>종료 후 승차 증가 = 관객의 약 28% → 실제 ≥ 표시</dd></div><div><dt>역 앞 격자</dt><dd>역 출입의 1–3분 분량만 검출</dd></div><div><dt>버스</dt><dd>공연 날 증가 = 올림픽공원역 정류장 약 180명/일 · 남쪽 5곳 = 평소</dd></div><div><dt>미포함</dt><dd>택시 · 원거리 도보</dd></div><div><dt>기준 자료</dt><dd>2025 KSPO DOME 공연일</dd></div></dl>
-<h3 class="kvh" style="font-size:14px;font-weight:600;margin:20px 0 0">단계·한계</h3><dl class="kv"><div><dt>단계 (1시간)</dt><dd>300 · 900 · 1,500명 (올타임 기준, 공원 안 상대 비교)</dd></div><div><dt>보행 서비스수준 (도로용량편람)</dt><dd>명/m/분: A ≤ 20 · B ≤ 32 · C ≤ 46 · D ≤ 70 · E ≤ 106 · 길 폭 미상 → 미변환</dd></div><div><dt>예 (폭 4m)</dt><dd>940명 ÷ 10분 ÷ 4m = 약 24명/m/분 = B (최소치)</dd></div><div><dt>해상도</dt><dd>1시간 · 11/22 종료 후 10분 공원 인원 −5,000명</dd></div><div><dt>차로 단계</dt><dd>문별 5분 출차 최대 약 45대 기준 (76일)</dd></div><div><dt>걷는 시간</dt><dd>거리 ÷ 75m/분</dd></div><div><dt>출처</dt><dd>서울특별시 공공데이터 · 서울교통공사 · 한국체육산업개발 · © OpenStreetMap 기여자</dd></div></dl>
+<h2>차로 <span style="font-weight:400" id="carlg">(지도에서 문 네모의 색은 나가는 차, 길 선의 색은 걷는 사람이에요)</span></h2><ul id="car"></ul>
+<p class="note emn">사람 수는 교통카드와 생활인구로 확인된 만큼만 세서 실제보다 적을 수 있어요. 주차 대수는 쓰지 않았고, 혼잡 단계는 올타임이 정한 기준이에요. © OpenStreetMap 기여자</p>
+<details class="mth"><summary>근거·방법</summary><dl class="kv"><div><dt>구간 인원</dt><dd>그 구간을 지나는 모든 방향의 사람 수를 더해요.</dd></div><div><dt>방향 옆 단계</dt><dd>그 방향 길 전체를 구간 길이만큼 무게를 둬 평균 낸 단계예요.</dd></div></dl>
+<h3 class="kvh" style="font-size:14px;font-weight:600;margin:20px 0 0">인원 근거</h3><dl class="kv"><div><dt>동·서</dt><dd>교통카드로 본 역 승하차가 같은 요일 평소보다 늘어난 만큼이에요. 80일을 봤고, 끝난 뒤는 차가 나가기 시작한 시각에 맞춰 62일을 봤어요.</dd></div><div><dt>남·북</dt><dd>공원 둘레 750m 안 생활인구(250m 칸)가 같은 요일 공연 없는 날보다 늘어난 만큼이에요. 68일을 봤어요. 머문 사람만 잡히고 지나가기만 한 사람은 거의 잡히지 않아요.</dd></div><div><dt>지하철로 확인된 사람</dt><dd>끝난 뒤 늘어난 승차는 관객의 약 28%예요. 그래서 실제 인원은 화면 값보다 많아요.</dd></div><div><dt>역 앞 구역</dt><dd>역을 드나드는 사람 중 1~3분 분량만 잡혀요.</dd></div><div><dt>버스</dt><dd>공연 날 올림픽공원역 정류장에서 하루 약 180명 늘어요. 남쪽 정류장 5곳은 평소와 같아요.</dd></div><div><dt>넣지 않은 것</dt><dd>택시, 멀리까지 걸어가는 사람</dd></div><div><dt>기준 자료</dt><dd>2025년 KSPO DOME 공연 날</dd></div></dl>
+<h3 class="kvh" style="font-size:14px;font-weight:600;margin:20px 0 0">단계·한계</h3><dl class="kv"><div><dt>단계 (1시간)</dt><dd>1시간에 300명, 900명, 1,500명을 경계로 나눠요. 올타임이 공원 안 구간끼리 견주려고 정한 기준이에요.</dd></div><div><dt>보행 서비스수준 (도로용량편람)</dt><dd>길 폭 1m를 1분에 지나는 사람 수로 A 20명 이하, B 32명 이하, C 46명 이하, D 70명 이하, E 106명 이하예요. 길 폭을 몰라 이 등급으로 바꾸지는 않았어요.</dd></div><div><dt>예 (폭 4m)</dt><dd>폭 4m 길을 10분에 940명이 지나면 1m에 1분 약 24명이라 B 등급이에요(가장 적게 잡은 값).</dd></div><div><dt>시간 단위</dt><dd>1시간 단위로 봐요. 실제로는 11월 22일 공연이 끝나고 10분 만에 공원 인원이 5,000명 줄기도 했어요.</dd></div><div><dt>차로 단계</dt><dd>문마다 5분에 최대 약 45대가 나가는 것을 기준으로 해요(76일 기록).</dd></div><div><dt>걷는 시간</dt><dd>1분에 75m를 걷는다고 보고 계산해요.</dd></div><div><dt>출처</dt><dd>서울특별시 공공데이터 · 서울교통공사 · 한국체육산업개발 · © OpenStreetMap 기여자</dd></div></dl>
 </details>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -59,14 +59,14 @@ const LV=[['여유','#A1A1AA'],['보통','#52525B'],['약간 혼잡','#F2B200'],
 const F={e:[680,1070,1040,20,3450,310],s:[360,320,230,120,340,430],w:[0,0,0,0,0,0],m:[0,0,0,0,0,0],n:[110,170,100,120,100,0]};
 const lvOf=v=>v>=TH[2]?3:v>=TH[1]?2:v>=TH[0]?1:0,flow=(c,i)=>[...c.m].reduce((a,k)=>a+F[k][i],0);
 const WALK=[
- {n:'올림픽공원역 방향 (동쪽)',k:'e',why:'근거: 5·9호선 올림픽공원역 승하차 증가 · 동2문–역 출구 60m → 사람·차 합류'},
- {n:'남2문·방이동 방향 (남쪽)',k:'s',why:'근거: 남쪽 격자(방이동) 체류 증가 (기지국) · 평소 > 30,000명 → 오차 큼 · 남쪽 버스 승차 = 평소'},
- {n:'한성백제역 방향 (서쪽)',k:'w',why:'한성백제역 승하차 차이 ≤ 20명 (공연 날)'},
- {n:'몽촌토성역 방향 (서쪽 끝)',k:'m',why:'몽촌토성역 승하차 = 평소 (공연 날)'},
- {n:'북2문·성내동 방향 (북쪽)',k:'n',why:'근거: 북쪽 격자(성내동) 체류 증가 약 +100명 (기지국) · 성내동 유동인구 센서 변화 없음'}];
+ {n:'올림픽공원역 방향 (동쪽)',k:'e',why:'근거: 5·9호선 올림픽공원역 승하차가 늘어난 만큼이에요. 동2문에서 역 출구까지 60m 구간에서 걷는 사람과 나가는 차가 만나요.'},
+ {n:'남2문·방이동 방향 (남쪽)',k:'s',why:'근거: 기지국 자료로 본 남쪽 방이동 구역에 머문 사람이 늘어난 만큼이에요. 이 구역은 평소에도 3만 명이 넘어 오차가 커요. 남쪽 버스 승차는 평소와 같아요.'},
+ {n:'한성백제역 방향 (서쪽)',k:'w',why:'공연 날 한성백제역 승하차는 평소와 20명 넘게 차이 나지 않아요.'},
+ {n:'몽촌토성역 방향 (서쪽 끝)',k:'m',why:'공연 날 몽촌토성역 승하차는 평소와 같아요.'},
+ {n:'북2문·성내동 방향 (북쪽)',k:'n',why:'근거: 기지국 자료로 본 북쪽 성내동 구역에 머문 사람이 약 100명 늘었어요. 성내동 유동인구 센서는 변화가 없어요.'}];
 const CAR=[
- {n:'북2문, 동2문',lv:[1,2,2,0,3,2],why:'20시 이후 출차 71% · 최대 약 45대/5분 · 지속 20–25분'},
- {n:'남2문',lv:[0,1,1,0,1,0],why:'출차 16% (같은 주차장 연결)'}];
+ {n:'북2문, 동2문',lv:[1,2,2,0,3,2],why:'20시 이후 나가는 차의 71%가 이 두 문으로 나가요. 5분에 최대 약 45대가 나가고, 이 상태가 20~25분 이어져요.'},
+ {n:'남2문',lv:[0,1,1,0,1,0],why:'나가는 차의 16%가 이 문으로 나가요(같은 주차장과 이어져 있어요).'}];
 const BOX=[[37.5120,127.1118],[37.5245,127.1345]];
 const map=L.map('map',{zoomControl:true,scrollWheelZoom:false});map.attributionControl.setPrefix('Leaflet');map.fitBounds(BOX);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
@@ -79,14 +79,14 @@ function build(){grp.clearLayers();CH=CHS[ven];const v=VEN[ven];
  lines=CH.map(c=>L.polyline(c.p,{lineJoin:'round',lineCap:'round',interactive:false,smoothFactor:0}).addTo(grp));
  L.circleMarker(v.p,{radius:7,color:'#0A0A0A',fillColor:'#0A0A0A',fillOpacity:1,interactive:false}).addTo(grp).bindTooltip(v.n,{permanent:true,direction:v.d,offset:[v.d==='left'?-8:8,0],className:'lb'});
  $('#ven').innerHTML=Object.entries(VEN).map(([k,x])=>`<button type="button" data-v="${k}" aria-pressed="${k===ven}">${x.n}</button>`).join('');
- $('#vn').textContent=ven==='dome'?'':VIS?'공연 기록이 적어 혼잡 단계 없이 길과 거리만 보여줘요':`${v.n} 단독 공연일 n=${ven==='hall'?8:5} (2025) → 단계 없음 · 길·거리만`}
+ $('#vn').textContent=ven==='dome'?'':VIS?'공연 기록이 적어 혼잡 단계 없이 길과 거리만 보여줘요':`${v.n}만 공연한 날이 2025년에 ${ven==='hall'?8:5}일뿐이라 혼잡 단계 없이 길과 거리만 보여 줘요`}
 const len=k=>CH.filter(c=>c.m.includes(k)).reduce((a,c)=>a+c.len,0);
 const parts=(k,i)=>{const out=[];CH.filter(c=>c.m.includes(k)).forEach(c=>{const l=lvOf(flow(c,i)),last=out[out.length-1];if(last&&last.l===l)last.len+=c.len;else out.push({l,len:c.len})});return out};
 const row=(x,i,walk)=>{const on=sel===x.n,has=ven==='dome';let lvHtml,seg='',cap=x.why,ttl=x.n;
  if(walk){const m=len(x.k);ttl+=` <span style="font-weight:400;color:var(--ink-2)">걸어서 약 ${Math.round(m/75)}분 (${(Math.round(m/10)*10).toLocaleString('ko-KR')}m)</span>`;
   if(has){const ps=parts(x.k,i),avg=Math.round(ps.reduce((a,p)=>a+p.l*p.len,0)/m);lvHtml=`<i style="background:${LV[avg][1]}"></i>${LV[avg][0]}`;
-   if(ps.length>1)seg=`<span class="cap seg">${ps.map((p,j)=>`${j?'그다음':'처음'} ${(Math.round(p.len/10)*10).toLocaleString('ko-KR')}m <b>${LV[p.l][0]}</b>`).join(' → ')}</span>`;
-   cap=(F[x.k][i]>=50?(x.k==='s'||x.k==='n'?`바깥 격자 체류 +${F[x.k][i].toLocaleString('ko-KR')}명 (통과자 거의 없음). `:`이 방향으로 확인된 사람: 1시간에 약 ${F[x.k][i].toLocaleString('ko-KR')}명. `):(avg>0?'이 역 방향 거의 없음 · 첫 구간만 다른 방향과 공유. ':'이 방향으로 확인된 사람: 거의 없음. '))+cap}
+   if(ps.length>1)seg=`<span class="cap seg">${ps.map((p,j)=>`${j?'그다음':'처음'} ${(Math.round(p.len/10)*10).toLocaleString('ko-KR')}m <b>${LV[p.l][0]}</b>`).join(', ')}</span>`;
+   cap=(F[x.k][i]>=50?(x.k==='s'||x.k==='n'?`공원 바깥 구역에 머문 사람이 ${F[x.k][i].toLocaleString('ko-KR')}명 늘었어요(지나가기만 한 사람은 거의 잡히지 않아요). `:`이 방향으로 확인된 사람: 1시간에 약 ${F[x.k][i].toLocaleString('ko-KR')}명. `):(avg>0?'이 역 쪽으로 가는 사람은 거의 없어요. 첫 구간만 다른 방향과 같이 써요. ':'이 방향으로 확인된 사람: 거의 없음. '))+cap}
   else{lvHtml=`<i style="background:${NA}"></i>단계 없음`;cap=''}}
  else lvHtml=`<i style="background:${LV[x.lv[i]][1]}"></i>${LV[x.lv[i]][0]}`;
  if(VIS)cap='';

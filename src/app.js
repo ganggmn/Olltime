@@ -488,7 +488,7 @@ const base=REF.base.rows,sat=REF.sat.rows;
 const eve=r=>r[0]>=960&&r[0]<1200;
 const satEve=Math.max(...sat.filter(eve).map(r=>r[1])),baseEve=Math.max(...base.filter(eve).map(r=>r[1]));
 $('#i1').textContent=`${(satEve/baseEve).toFixed(1)}배`;
-$('#i1t').textContent=`16–20시 최대: 공연 날 ${num(satEve)}대 ÷ 평일 ${num(baseEve)}대`;
+$('#i1t').textContent=`16~20시에 가장 많을 때 공연 날 ${num(satEve)}대, 평일 ${num(baseEve)}대예요.`;
 const ln=(pts,o={})=>`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('')}" fill="none" stroke="${o.c||'#0A0A0A'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${o.dash?' stroke-dasharray="6 4"':''}/>`;
 const yax=(ticks,L,R,W,Y,fmt)=>ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E5E5E5"/><text x="${L-8}" y="${Y(v)+4.5}" text-anchor="end">${fmt(v)}</text>`).join('');
 const xax=(ticks,X,H,B,fmt)=>ticks.map(t=>`<text x="${X(t)}" y="${H-B+22}" text-anchor="middle">${fmt(t)}</text>`).join('');
@@ -514,7 +514,7 @@ mk('#f4',`한 시간 동안 들어온 차량 수. 눈이 온 12월 4일 저녁 7
  $('#i3t').textContent=ks.map(t=>`${by[t].join('·')} ${hm(t)}`).join(' · ')}
 
 /* 주차장 예측 정확도: 2025년 입출차 1년치, 한 달씩 빼 두고 예측하는 검증 (2026-11-24 계산) */
-{const LAD=[['시간대만',79.8,'하루 중 시각',''],['요일',83.7,'월–목 · 금 · 토 · 일','p < 0.01'],['공휴일과 명절',86.0,'공휴일 · 낀 공휴일 · 설·추석','p < 0.01'],['공연 정보',86.7,'공연 유무 · 관객 규모 (한국체육산업개발)','p < 0.01'],['지난주 실측',87.7,'직전 7일 실측','+0.9%p · 유의 아님'],['2시간 전 실제 값',92.3,'2시간 전 실측 (실시간 주차현황) 보정','p < 0.01']];
+{const LAD=[['시간대만',79.8,'하루 중 시각',''],['요일',83.7,'월~목, 금, 토, 일','우연일 가능성 1% 미만'],['공휴일과 명절',86.0,'공휴일, 평일에 낀 공휴일, 설·추석','우연일 가능성 1% 미만'],['공연 정보',86.7,'공연이 있는지, 관객이 얼마나 되는지 (한국체육산업개발)','우연일 가능성 1% 미만'],['지난주 실측',87.7,'바로 앞 7일 실제 값','0.9포인트 올랐지만 우연과 구별되지 않아요'],['2시간 전 실제 값',92.3,'2시간 전 실제 값(실시간 주차현황)으로 고침','우연일 가능성 1% 미만']];
  $('#lad').innerHTML=LAD.map(([n,v,d,j],i)=>`<li><span class="n">${i?'+ ':''}${n}<span class="cap">${d}${j?`<br>${j}`:''}</span></span><span class="bar"><i style="width:${v}%${i>=4?';background:var(--ink)':''}"></i></span><b>${v.toFixed(1)}%</b></li>`).join('');
  $('#lad').setAttribute('aria-label',LAD.map(([n,v])=>`${n} ${v}%`).join(', '))}
 
@@ -523,17 +523,17 @@ const ACCP=getJSON('/api/acc',7000).catch(()=>null);
 if(ACC){const H=ACC.horizon,h3=H.find(x=>x.h===3)||H[0],nF=H.reduce((a,x)=>a+x.n,0),pd=ACC.period;
  const fd=s=>`${+s.slice(5,7)}월 ${+s.slice(8,10)}일 ${+s.slice(11,13)}시`;
  const man=v=>v>=10000?(v/10000).toFixed(v%10000?1:0)+'만':v>=1000?(v/1000)+'천':String(v);
- $('#accLead').textContent=`주차장: 입출차 2025 · 혼잡 시간·예보: 서울시 실시간 (5분 간격)`;
+ $('#accLead').textContent=`주차장은 2025년 입출차 기록으로, 혼잡 시간과 예보는 서울시 실시간 자료(5분 간격)로 확인했어요.`;
  const S=ACC.show;
  if(S&&S.days){const R=S.detail.flatMap(d=>d.rows),n=R.length,both=R.filter(r=>r.ok_seoul&&r.ok_ours).length,fix=R.filter(r=>!r.ok_seoul&&r.ok_ours),worse=R.filter(r=>r.ok_seoul&&!r.ok_ours).length,miss=n-both-fix.length-worse,pc=v=>Math.round(100*v/n);
   $('#a1').textContent=`${S.seoul}% → ${S.ours}%`;
-  $('#a1t').innerHTML=`<dl class="kv"><div><dt>대상</dt><dd>${S.detail.map(d=>mdLabel(d.date)).join(', ')} · 14–23시 정시 ${n}개</dd></div><div><dt>서울시 예보 (3시간 전)</dt><dd>${S.seoul}%</dd></div><div><dt>+ 공연 −30분 ~ 종료 +30분</dt><dd>${S.ours}%${fix.length?` (${fix.map(r=>+r.t.slice(0,2)+'시').join(', ')} 보정)`:''}</dd></div><div><dt>공연일 수</dt><dd>${S.days}</dd></div></dl>`;
-  const seg=[[both,'#0A0A0A',`예보 적중 ${pc(both)}%`],[fix.length,'#6B6B74',`공연 보정 +${pc(fix.length)}%`],[worse,'#FCA5A5',`보정 오류 ${pc(worse)}%`],[miss,'#E5E5E5',`미적중 ${pc(miss)}%`]].filter(x=>x[0]);
+  $('#a1t').innerHTML=`<dl class="kv"><div><dt>대상</dt><dd>${S.detail.map(d=>mdLabel(d.date)).join(', ')} 14~23시 정시 ${n}번</dd></div><div><dt>서울시 예보 (3시간 전)</dt><dd>${S.seoul}%</dd></div><div><dt>+ 공연 30분 전 ~ 끝나고 30분을 혼잡으로 고침</dt><dd>${S.ours}%${fix.length?` (${fix.map(r=>+r.t.slice(0,2)+'시').join(', ')}을 고침)`:''}</dd></div><div><dt>공연일 수</dt><dd>${S.days}</dd></div></dl>`;
+  const seg=[[both,'#0A0A0A',`예보 적중 ${pc(both)}%`],[fix.length,'#6B6B74',`공연 시간으로 고쳐 맞힘 ${pc(fix.length)}%`],[worse,'#FCA5A5',`고쳐서 틀림 ${pc(worse)}%`],[miss,'#E5E5E5',`못 맞힘 ${pc(miss)}%`]].filter(x=>x[0]);
   $('#a1b').innerHTML=seg.map(([v,c])=>`<span style="flex:${v};background:${c}"></span>`).join('');$('#a1b').setAttribute('aria-label',seg.map(x=>x[2]).join(', '));
   $('#a1l').innerHTML=seg.map(([v,c,t])=>`<span><i style="width:12px;height:12px;border:0;background:${c}"></i>${t}</span>`).join('')}
  const C=ACC.case;
  if(C){const sh=C.shows[0],st=toM(sh.t),w0=st-30,w1=st+(sh.run||150)+30,mid=r=>(r[1]+r[2])/2;
-  $('#a1c').textContent=`${mdLabel(C.date)} ${sh.name} · 공원 인구 (명) · 예보 발표 ${C.issued} · 실측 = 5분 값 3개 중앙값`;
+  $('#a1c').textContent=`${mdLabel(C.date)} ${sh.name} 공연 날 공원 인구 (명) · 예보는 ${C.issued} 발표 · 실측은 5분 값 3개의 중앙값`;
   const pk=C.fcst.reduce((m,r)=>r[2]>m[2]?r:m,C.fcst[0]),apk=C.actual.reduce((m,r)=>r[2]>m[2]?r:m,C.actual[0]);
   mk('#a1f',`예보 최대 ${hm(pk[0])} ${num(pk[1])}~${num(pk[2])}명 (발표 ${C.issued}) · 실측 최대 ${hm(apk[0])} ${num(apk[1])}~${num(apk[2])}명`,(W,Hh)=>{const L=48,R=8,T=8,B=30,x0=720,x1=1410,ym=20000,X=t=>L+(t-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-v/ym)*(Hh-T-B);
    const a0=C.actual.filter(r=>r[0]>=x0&&r[0]<=x1),a=a0.map((r,i)=>{const v=[a0[i-1]||r,r,a0[i+1]||r].map(mid).sort((p,q)=>p-q)[1];return[r[0],v,v]}); /* 한 번 튀는 값은 앞뒤 3개의 중앙값으로 걸러요 */
@@ -543,14 +543,14 @@ if(ACC){const H=ACC.horizon,h3=H.find(x=>x.h===3)||H[0],nF=H.reduce((a,x)=>a+x.n
   return yax([0,50,100],L,R,W,Y,v=>v+'%')+H.map((x,i)=>{const xx=L+i*bw+bw*.2,w=bw*.6;return`<rect x="${xx}" y="${Y(x.level)}" width="${w}" height="${Y(0)-Y(x.level)}" rx="2" fill="${x.h===3?'#0A0A0A':'#A1A1AA'}"/>`+(sel.includes(x.h)?`<text class="v" x="${xx+w/2}" y="${Y(x.level)-6}" text-anchor="middle">${x.level}%</text><text x="${xx+w/2}" y="${Hh-B+22}" text-anchor="middle">${x.h}시간</text>`:'')}).join('')};
  const A2=(Hx,per)=>{A2H=Hx;const h3=Hx.find(x=>x.h===3)||Hx[0],nF=Hx.reduce((a,x)=>a+x.n,0);
   $('#a2').textContent=`${Math.min(...Hx.map(x=>x.level))}–${Math.max(...Hx.map(x=>x.level))}%`;
-  $('#a2t').innerHTML=`<dl class="kv"><div><dt>비교</dt><dd>예보 ${num(nF)}건 · 1–12시간 전 발표 · ${per}</dd></div><div><dt>3시간 전 예보</dt><dd>${h3.level}%</dd></div><div><dt>인원 구간 일치 (${per0})</dt><dd>${Math.min(...H.map(x=>x.band))}–${Math.max(...H.map(x=>x.band))}%</dd></div><div><dt>인원 평균 오차 (${per0})</dt><dd>${num(Math.min(...H.map(x=>x.err)))}–${num(Math.max(...H.map(x=>x.err)))}명</dd></div></dl>`;
+  $('#a2t').innerHTML=`<dl class="kv"><div><dt>비교</dt><dd>1~12시간 전에 발표한 예보 ${num(nF)}건 (${per})</dd></div><div><dt>3시간 전 예보</dt><dd>${h3.level}%</dd></div><div><dt>인원 범위가 맞은 비율 (${per0})</dt><dd>${Math.min(...H.map(x=>x.band))}–${Math.max(...H.map(x=>x.band))}%</dd></div><div><dt>인원 평균 차이 (${per0})</dt><dd>${num(Math.min(...H.map(x=>x.err)))}–${num(Math.max(...H.map(x=>x.err)))}명</dd></div></dl>`;
   const sv=$('#a2f');sv.setAttribute('aria-label',Hx.map(x=>`${x.h}시간 후 ${x.level}%`).join(', '));if(sv.clientWidth)sv.innerHTML=a2draw(sv.clientWidth,sv.clientHeight)};
  mk('#a2f','',a2draw);A2(H,per0);
  ACCP.then(j=>{if(j&&j.ok&&Array.isArray(j.horizon)&&j.horizon.length>=6)A2(j.horizon,`최근 ${j.days}일`)});
  const M=ACC.share;
  if(M&&M.subway_pct!==null){const tot=M.subway+M.bus;
   $('#a3').textContent=`대중교통 중 지하철 ${M.subway_pct}%`;
-  $('#a3t').innerHTML=`<dl class="kv"><div><dt>대상</dt><dd>금요일 KSPO DOME 공연일 ${M.days.map(d=>mdLabel(d)).join(', ')}</dd></div><div><dt>하차 증가</dt><dd>+${num(tot)}명 = 지하철 ${num(M.subway)} + 버스 ${num(M.bus)}</dd></div><div><dt>제외</dt><dd>자동차 · 택시 · 도보</dd></div></dl><p class="cap">출처: 서울시 교통카드 승하차</p>`;
+  $('#a3t').innerHTML=`<dl class="kv"><div><dt>대상</dt><dd>금요일 KSPO DOME 공연일 ${M.days.map(d=>mdLabel(d)).join(', ')}</dd></div><div><dt>더 내린 사람</dt><dd>평소보다 ${num(tot)}명 더 내렸어요. 지하철 ${num(M.subway)}명, 버스 ${num(M.bus)}명이에요.</dd></div><div><dt>넣지 않은 것</dt><dd>자동차, 택시, 걸어온 사람</dd></div></dl><p class="cap">출처: 서울시 교통카드 승하차</p>`;
   mk('#a3f',`지하철 ${num(M.subway)}명, ${M.subway_pct}%. 버스 ${num(M.bus)}명, ${100-M.subway_pct}%.`,(W,Hh)=>{const L=0,R=0,w=W-L-R,a=w*M.subway/tot;
    return`<rect x="${L}" y="20" width="${a-1}" height="28" rx="2" fill="#0A0A0A"/><rect x="${L+a+1}" y="20" width="${w-a-1}" height="28" rx="2" fill="#A1A1AA"/><text class="v" x="${L}" y="72">지하철 ${M.subway_pct}%</text><text x="${L}" y="92">${num(M.subway)}명</text><text class="v" x="${W}" y="72" text-anchor="end">버스 ${100-M.subway_pct}%</text><text x="${W}" y="92" text-anchor="end">${num(M.bus)}명</text>`})}}
 
