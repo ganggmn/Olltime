@@ -1140,12 +1140,12 @@ const ELV={};
 const ELV0={'몽촌토성':[{line:'',out:true,exit:'4',ok:null}]};
 /* 서울교통공사 가동현황에는 올림픽공원역 5호선 것만 있어서(밖과 이어진 건 2번 출구, 양재대로 건너 아파트 쪽) 공원 쪽 3번 출구 엘리베이터가 빠져 있어요.
    국토교통부 철도산업정보센터(KRIC) 교통약자 이동경로(카카오맵 '교통약자' 탭, 2026-11-29 확인): 5·9호선 모두 3번 출입구 근처 엘리베이터 → 지하 1층 대합실 → 승강장 엘리베이터.
-   그래서 올림픽공원역은 3번 출구로 안내해요. 이 엘리베이터는 가동 상태를 받을 곳이 없어 '보수 중'은 표시하지 못해요. */
+   그래서 올림픽공원역은 3번 출구로 안내해요. 이 엘리베이터(9호선 EL-2, 승강기번호 0129912)는 한국승강기안전공단 운행 상태·고장 신고로만 '보수 중'을 표시해요. */
 const ELV_FIX={'올림픽공원':{exits:['3'],broken:false}};
 const elvLoad=names=>{const need=names.filter(n=>n&&!ELV[n]);if(!need.length)return;need.forEach(n=>ELV[n]={st:'wait',list:[]});
  getJSON(`/api/subway?t=elv&s=${encodeURIComponent(need.join(','))}`,9000).then(j=>{if(!j||!j.ok)throw 0;need.forEach(n=>ELV[n]={st:'ok',list:(j.list||[]).filter(x=>x.stn===n)})}).catch(()=>need.forEach(n=>ELV[n]={st:'fail',list:ELV0[n]||[]})).finally(()=>renderPass(false))};
 /* 그 역에서 밖과 이어진 엘리베이터 출입구. 같은 호선 것이 없으면 역 전체에서(올림픽공원 9호선처럼 출입구를 같이 쓰는 역) */
-const elvOut=(name,line)=>{if(ELV_FIX[name])return ELV_FIX[name];const e=ELV[name];if(!e||e.st==='wait')return null;const o=e.list.filter(x=>x.out&&x.exit),m=o.filter(x=>x.line===line);const L=(m.length?m:o);if(!L.length)return null;
+const elvOut=(name,line)=>{if(ELV_FIX[name]){const e=ELV[name],k=e&&e.st==='ok'&&e.list.find(x=>x.src==='kr'&&ELV_FIX[name].exits.includes(x.exit));return{...ELV_FIX[name],broken:!!(k&&k.ok===false)}}const e=ELV[name];if(!e||e.st==='wait')return null;const o=e.list.filter(x=>x.out&&x.exit),m=o.filter(x=>x.line===line);const L=(m.length?m:o);if(!L.length)return null;
  const by={};for(const x of L)(by[x.exit]=by[x.exit]||[]).push(x);const ex=Object.keys(by).sort((a,b)=>a-b),good=ex.filter(k=>by[k].some(x=>x.ok!==false));return{exits:good.length?good:ex,broken:!good.length,known:L.every(x=>x.ok!==null)}};
 /* 한국체육산업개발 올림픽공원 누리집 '주차 안내'(목적지별 주차장, 만남의광장 휠체어 진입로)·'공원이용시설'(안내센터 무료 대여)·자주 묻는 질문, 2026-11-29 확인.
    자주 묻는 질문은 공공데이터포털 '한국체육산업개발주식회사_자주 묻는 질문정보'와 같은 내용이에요. */
@@ -1289,7 +1289,7 @@ const renderPass=say=>{let cap,title,sub,bigT,bigS,bigH='',msg='',msgH='',why=''
     if(G){pst={name:`${m.gate} 내리는 곳`,lines:[],x:G[1],y:G[2],acc:true,exit:''};ppath=R_[m.gate].pts;pwk=m.wk;pwt=`계단 없는 길 ${m.wk}분`}}
    else{
     if(k==='pt'){const t=C.t,L=t.legs,pl=l=>lineP(l.line),xp=l=>l.exp?'<span class="xp">급행</span>':'';pst=stnOf(TR.name(t.to),s.venue);pwk=t.walk;const SR=SFV(),sw=SR?SR[TR.name(t.to)+'역']||null:null;
-     const oN=TR.name(P.org),tN=TR.name(t.to),lL=L.length?L[L.length-1].line:'';if(P.acc){elvLoad([oN,tN].filter(n=>!ELV_FIX[n]));doorLoad(tN);const r=elvOut(tN,lL);if(pst){pst.acc=true;pst.exit=r?`엘리베이터 ${r.exits.join('·')}번 출구${r.broken?' 보수 중':''}`:''}}
+     const oN=TR.name(P.org),tN=TR.name(t.to),lL=L.length?L[L.length-1].line:'';if(P.acc){elvLoad([oN,tN]);doorLoad(tN);const r=elvOut(tN,lL);if(pst){pst.acc=true;pst.exit=r?`엘리베이터 ${r.exits.join('·')}번 출구${r.broken?' 보수 중':''}`:''}}
      rows=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',(L[0]?xp(L[0]):'')+(P.acc&&L[0]?elvTag(oN,L[0].line):'')],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[dep+t.min-t.walk,`${tN}역 도착`,'','soft','',P.acc?elvTag(tN,lL)+(L.length?doorTag(tN,lL,L[L.length-1].from):'')+(C.alt?`<em class="pnote">${esc(C.alt.stn)}역 ${esc(C.alt.toward)} 방면 승강장 엘리베이터가 보수 중이라 ${esc(tN)}역으로 안내해요</em>`:''):''],[null,sw?`${tN==='올림픽공원'&&KSPO_ACC.viaMeet[s.venue]?'만남의광장 지나 ':''}계단 없는 길 약 ${num(Math.round(sw.m/10)*10)}m · ${accMin(sw.m)}분`:`도보 약 ${t.walk}분`,'','wk'],[p.st-45,`${destName} 도착`,'','']];
      if(sw){ppath=sw.pts;pwk=accMin(sw.m);pwt=`계단 없는 길 ${pwk}분`}}
     else rows=[[dep,`${org} 출발`,'',''],[p.st-45,`${destName} 도착`,'','']]}}
