@@ -296,11 +296,13 @@ h1{font-size:28px;line-height:1.35}h2{font-size:20px;line-height:1.5}.ins .bign{
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .hubgo{font-size:14px;line-height:1;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--surface);white-space:nowrap;flex:none}
 .hubgo:hover{background:var(--surface-2)}
-.ptabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
-@media(max-width:760px){.ptabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ptabs::-webkit-scrollbar{display:none}.ptabs button{flex:none}}
-.ptabs button{border:0;background:transparent;color:var(--ink-2);font-size:15px;padding:0 16px;min-height:44px;border-radius:8px;cursor:pointer;white-space:nowrap}
-.ptabs button:hover{background:var(--surface-2);color:var(--ink)}
-.ptabs button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.ptabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
+.ptabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 4px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-2);font-size:15px;white-space:nowrap;cursor:pointer}
+.ptabs button .ic{width:20px;height:20px}
+.ptabs button:hover{color:var(--ink)}
+.ptabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.ptabs button:focus-visible{outline-offset:-4px}
+@media(max-width:760px){.ptabs button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:64px;padding:8px 4px;font-size:14px}.ptabs button .ic{width:22px;height:22px}}
 .pframe{display:block;width:100%;border:0;min-height:480px}
 html:not(.only-story) #story{display:none}
 .only-story .hd,.only-story .hero,.only-story #plan,.only-story #lost,.only-story .ft,.only-story .skip{display:none}
@@ -312,7 +314,7 @@ html:not(.only-story) #story{display:none}
 @media(max-width:760px){.hubgo{border:0;background:none;border-radius:0;padding:0 2px;min-height:44px;display:inline-flex;align-items:center;font-size:13px;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}.hubgo:hover{background:none;color:var(--ink)}}
 /* 컨테이너 분리 시안 */
 .mod{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
-.mod .ptabs{margin:0;padding:8px;border-bottom:1px solid var(--line-weak)}
+.mod .ptabs{margin:0;padding:0 8px;border-bottom:1px solid var(--line)}
 .mod .vsw{margin:0;padding:0 18px}
 .mod .mapbox{border:0;border-bottom:1px solid var(--line-weak)}
 .modb{padding:12px 24px 24px}
