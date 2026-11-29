@@ -21,16 +21,16 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .skip{position:absolute;left:-9999px}.skip:focus{position:static;display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--ink)}
 
 /* 맨 위: 날짜와 자료(무엇을 돌리는지) */
-.bar{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.brow{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:16px;align-items:center;padding:14px 0}.brow+.brow{border-top:1px solid var(--line-weak)}
-.bl{font-size:16px;font-weight:600;color:var(--ink)}
-.bv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.bv input{width:220px;font-size:16px}.bv .cap{font-size:14px;color:var(--ink-2)}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink-2);border-radius:8px;overflow:hidden;max-width:720px}
-.seg button{font:inherit;display:grid;gap:2px;justify-items:center;text-align:center;border:0;background:var(--surface);color:var(--ink);min-height:56px;padding:8px 12px;cursor:pointer}.seg button+button{border-left:1px solid var(--ink-2)}
-.seg button b{font-size:16px;line-height:1.35}.seg button small{font-size:13px;line-height:1.35;color:var(--ink-2)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.bgrp{display:flex;align-items:center;gap:10px;min-width:0}
+.bl{font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap}
+.bgrp input{width:160px;font-size:15px}
+.bar .cap{flex-basis:100%;margin:-4px 0 0;font-size:13px;color:var(--ink-2)}
+.seg{display:inline-flex;border:1px solid var(--ink-2);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;font-weight:600;line-height:1.3;white-space:nowrap;border:0;background:var(--surface);color:var(--ink);min-height:40px;padding:0 14px;cursor:pointer}.seg button+button{border-left:1px solid var(--ink-2)}
 .seg button:hover{background:var(--surface-2)}
-.seg button:focus-visible{outline-offset:-4px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.seg button[aria-pressed=true] small{color:#D4D4D8}
-.seg button:disabled{color:var(--ink-3);cursor:not-allowed;background:var(--surface)}.seg button:disabled small{color:var(--ink-3)}
+.seg button:focus-visible{outline-offset:-4px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:disabled{color:var(--ink-3);cursor:not-allowed;background:var(--surface)}
 
 /* 첫 화면과 같은 틀: 왼쪽 = 그 시각 이용자 화면 값 + 검증, 오른쪽 = 탭 묶음 */
 .hgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;margin-top:32px}
@@ -117,7 +117,6 @@ ol.tl time{font-weight:600;font-variant-numeric:tabular-nums}ol.tl span{display:
 .mt .cap{font-size:13px;line-height:1.5}.mt .v{font-size:20px;font-weight:600;line-height:1.45;margin-top:2px;font-variant-numeric:tabular-nums}
 .src{font-size:13px;color:var(--ink-2);margin-top:36px}
 @media(max-width:1000px){.hgrid{grid-template-columns:minmax(0,1fr)}.h-t{padding-right:0}.h-m{padding-left:0;border-left:0;margin-top:36px}}
-@media(max-width:640px){.brow{grid-template-columns:minmax(0,1fr);gap:8px}}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.two>div+div{margin-top:24px}.metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mt:nth-child(3n+1){padding-left:16px;border-left:1px solid var(--line-weak)}.mt:nth-child(odd){padding-left:0;border-left:0}.hh{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.btn:active{transform:none}}
 </style>
@@ -129,9 +128,10 @@ ol.tl time{font-weight:600;font-variant-numeric:tabular-nums}ol.tl span{display:
 <form id="f" onsubmit="return false">
 <a class="skip" href="#res" id="skip">결과 바로가기</a>
 <div class="bar">
-  <div class="brow"><label class="bl" for="day">시뮬레이션 날짜</label><div class="bv"><input type="date" id="day" min="2026-01-01" max="2026-12-31"><span class="cap" id="realrange"></span></div></div>
-  <div class="brow"><span class="bl" id="lbMode">사용 데이터</span><div class="seg" id="mode" role="group" aria-labelledby="lbMode"><button type="button" data-v="agency"><b>기관 데이터만</b><small>실시간 주차 · 2025 입출차 · 공연 일정</small></button><button type="button" data-v="all"><b>기관 + 서울시·교통공사</b><small>+ 서울시 인원 · 지하철 승하차</small></button></div></div>
-  <div class="brow"><span class="bl" id="lbBase">주차·인원 값</span><div class="seg" id="base" role="group" aria-labelledby="lbBase"><button type="button" data-v="pattern"><b>2025년 패턴 (모의)</b><small>2025년 비슷한 날로 만든 값</small></button><button type="button" data-v="real"><b>실측 기록</b><small>그날 5분마다 수집한 값</small></button></div></div>
+  <div class="bgrp"><label class="bl" for="day">시뮬레이션 날짜</label><input type="date" id="day" min="2026-01-01" max="2026-12-31"></div>
+  <div class="bgrp"><span class="bl" id="lbMode">사용 데이터</span><div class="seg" id="mode" role="group" aria-labelledby="lbMode"><button type="button" data-v="agency" title="실시간 주차 · 2025 입출차 · 공연 일정">기관 데이터만</button><button type="button" data-v="all" title="+ 서울시 인원 · 지하철 승하차">기관 + 서울시·교통공사</button></div></div>
+  <div class="bgrp"><span class="bl" id="lbBase">주차·인원 값</span><div class="seg" id="base" role="group" aria-labelledby="lbBase"><button type="button" data-v="pattern" title="2025년 비슷한 날로 만든 값">2025년 패턴 (모의)</button><button type="button" data-v="real" title="그날 5분마다 수집한 값">실측 기록</button></div></div>
+  <p class="cap" id="realrange"></p>
 </div>
 <div class="hgrid">
 <div class="h-t" id="res" tabindex="-1">
