@@ -170,5 +170,33 @@ function fbStage(o){const sum=o&&Number.isFinite(o.sum)?o.sum:null,m=o.m,car=sum
   const on=(o.shows||[]).filter(s=>FB.big.includes(s.venue)&&/^\d{1,2}:\d{2}$/.test(s.t)).map(s=>{const st=toM(s.t),end=st+(s.run>0?s.run:FB.run),w=[['입장',st-160,st],['공연 중',st,end+20],['퇴장',end+20,end+110]].find(x=>m>=x[1]&&m<x[2]);return w?{venue:s.venue,name:s.name||'',phase:w[0],from:hm(w[1]),to:hm(w[2])}:null}).filter(Boolean);
   on.sort((a,b)=>FB.big.indexOf(a.venue)-FB.big.indexOf(b.venue));
   return{car,show:on[0]||null}}
-globalThis.OLL={BETA,BETAP,PP,PPA,RIMB,FLOOR,AHEAD,CARRY,carryPrev,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
+/* ⑩ 운영판 '지금 알림': 운영판 화면과 서버의 5분 기록(/api/collect → forecast_log)이 같은 식을 써요.
+   list = 그날 기록 [[분, 주차, 인원 아래, 인원 위, 단계], ...], shows = [{v 공연장, s 시작(분), e 끝(분), a 관객 수, nm 이름, det 감지로 맞춘 끝}]
+   주차: 2025 같은 종류 날 문별 중앙값 + (지금 − 중앙값) × 유지율로 남은 하루를 10분마다 내다보고, 2,200대의 90%(1,980대)·70%(1,540대)를 언제 넘는지.
+   퇴장: 시작 90분 뒤부터 서울시 인원 범위 위 끝이 10분에 2,000명 넘게 줄면 퇴장 감지. 끝 + 25분 + 15분이 지나도 없으면 지연 가능.
+   돌려주는 값: [{lv:'hot'|'warn'|'', k:종류, v:공연장, b:굵은 앞부분, t:뒷부분, fit:{i,t}}] */
+const OPS={dur:150,cap:{'KSPO DOME':13000,'올림픽홀':3000,'핸드볼경기장':5000},lag:25,full:1980,busy:1540,drop:2000,big:9000};
+const opsShows=d=>(EVT[d]||[]).map(([v,s,run,nm])=>({v,s,e:s+(run||OPS.dur),a:OPS.cap[v],nm:nm||''}));
+function opsAlerts(list,o){const shows=o.shows||[],day=o.day,out=[];
+  const car=list.filter(r=>r[1]!=null).map(r=>({m:r[0],v:r[1]})),ppl=list.filter(r=>r[3]!=null).map(r=>({m:r[0],hi:r[3]}));
+  if(car.length>=3){const last=car[car.length-1],big=shows.some(x=>x.a>=OPS.big),wd=new Date(day+'T12:00:00+09:00').getUTCDay(),b0=wd===0?'hol':wd===6?'sat':wd===5?'fri':'wk',k=big&&b0!=='wk'?b0+'_show':b0,bt=BETA[big?'show':'noshow'];
+    const prof=GP.slots_min.map((m,i)=>({m,v:['북2문','동2문','남2문'].reduce((a,g)=>a+GP.gates[g][k][i],0)+FLOOR})),pAt=m=>{const i=Math.max(0,Math.min(71,Math.floor(m/20))),a=prof[i],b=prof[Math.min(71,i+1)];return a.v+(b.v-a.v)*(m-a.m)/20};
+    const fc=m=>pAt(m)+bAt(bt,m-last.m)*(last.v-pAt(last.m));let t90=null,t70=null,mx={v:0,m:0};for(let m=last.m+10;m<1440;m+=10){const v=fc(m);if(v>mx.v)mx={v,m};if(t90==null&&v>=OPS.full)t90=m;if(t70==null&&v>=OPS.busy)t70=m}
+    if(last.v>=OPS.full)out.push({lv:'hot',k:'full',b:'주차장 만차',t:`${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}%`+(mx.v>last.v?` · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`:'')});
+    else if(t90!=null)out.push({lv:'hot',k:'full_eta',b:`만차(90%) ${hm(t90)} (예상, +${t90-last.m}분)`,t:`${hm(last.m)} ${num(last.v)}대`});
+    else if(last.v<OPS.busy&&t70!=null)out.push({lv:'warn',k:'busy_eta',b:`혼잡(70%) ${hm(t70)} (예상)`,t:`${hm(last.m)} ${num(last.v)}대 · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`});
+    else out.push({lv:'',k:'park',b:'',t:`주차장 ${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}% · 만차 없음 (예상)`})}
+  shows.forEach((x,i)=>{if(x.det)return out.push({lv:'',k:'exit_set',v:x.v,b:'',t:`${x.v}: 시간표 → 퇴장 시작 ${hm(x.e+OPS.lag)}`});
+    const after=ppl.filter(p=>p.m>=x.s+90);let det=null;for(let j=0;j<after.length&&det==null;j++){const prev=after.filter(p=>p.m<=after[j].m-8&&p.m>=after[j].m-12).pop();if(prev&&prev.hi-after[j].hi>=OPS.drop)det=prev.m}
+    if(det!=null){if(Math.abs(det-(x.e+OPS.lag))>10)out.push({lv:'hot',k:'exit',v:x.v,b:`${x.v}: 퇴장 감지 ${hm(det)}`,t:`공원 인원 ≤ −2,000명/10분 · 시간표 ${hm(x.e+OPS.lag)}`,fit:{i,t:det}});else out.push({lv:'',k:'exit',v:x.v,b:'',t:`${x.v}: 퇴장 감지 ${hm(det)} = 시간표`})}
+    else if(ppl.length&&ppl[ppl.length-1].m>x.e+OPS.lag+15)out.push({lv:'warn',k:'late',v:x.v,b:`${x.v}: 종료 ${hm(x.e)} 경과 · 퇴장 신호 없음`,t:'지연 가능'})});
+  return out}
+const opsText=a=>a.b?(a.t?a.b+' · '+a.t:a.b):a.t;
+/* 하루 알림 기록 묶기: [[분, [알림…]], …](5분마다 그때 뜬 알림) → 같은 종류·공연장이 15분 안에 이어지면 하나로.
+   [{k,v,lv(그동안 가장 높은 단계),from,to,n(5분 칸 수),first(처음 문구),last(마지막 문구)}] */
+function alertRuns(slots){const out=[],open=new Map(),rk=l=>l==='hot'?2:l==='warn'?1:0;
+  for(const [m,items] of slots)for(const a of items||[]){const key=a.k+'|'+(a.v||''),txt=a.text||opsText(a),c=open.get(key);
+    if(c&&m-c.to<=15){c.to=m;c.n++;c.last=txt;if(rk(a.lv)>rk(c.lv))c.lv=a.lv}else{const r={k:a.k,v:a.v||'',lv:a.lv,from:m,to:m,n:1,first:txt,last:txt};out.push(r);open.set(key,r)}}
+  return out.sort((a,b)=>a.from-b.from).map(r=>({...r,from:hm(r.from),to:hm(r.to)}))}
+globalThis.OLL={BETA,BETAP,PP,PPA,RIMB,FLOOR,AHEAD,CARRY,carryPrev,OPS,opsShows,opsAlerts,opsText,alertRuns,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
 })();
