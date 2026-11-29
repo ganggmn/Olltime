@@ -264,7 +264,7 @@ const accMin=m=>Math.max(1,Math.round(m/(STEPFREE.speed_mps||.7)/60));
 /* 서울시설공단 장애인콜택시 요금: 5km까지 1,500원, 5~10km 1km마다 280원, 10km 넘으면 1km마다 70원, 시간·지역 할증 없음, 100원 아래 버림 */
 const fareOf=km=>Math.floor((1500+280*Math.max(0,Math.min(km,10)-5)+70*Math.max(0,km-10))/100)*100;
 const ACC_IC='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.36 3.5"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="M13.76 17.5a5 5 0 0 0-6.88-6"/></svg>';
-const P={day:null,what:'show',show:0,org:null,mode:null,auto:true,acc:false}; /* auto: 아직 날짜와 할 일을 고르지 않았어요. acc: 교통약자 모드(휠체어·유아차·어르신) */
+const P={day:null,what:'show',show:0,org:null,mode:null,auto:true,acc:false,open:null}; /* auto: 아직 날짜와 할 일을 고르지 않았어요. acc: 교통약자 모드(휠체어·유아차·어르신) */
 try{P.acc=localStorage.getItem('olltime.acc')==='1'}catch(e){}
 /* 교통약자 모드: 역 엘리베이터(서울교통공사 가동현황, /api/subway?t=elv). 역 이름 → {st:'wait'|'ok'|'fail', list} */
 const ELV={};
@@ -309,11 +309,12 @@ const renderQ=()=>{const a=document.activeElement,keep=a&&a.tagName==='SELECT'&&
 $('#pf').addEventListener('change',e=>{const t=e.target;P.auto=false;if(t.name==='day')P.day=t.value;else if(t.name==='what'){if(t.value==='walk')P.what='walk';else{P.what='show';P.show=+t.value.slice(1)}}else return;P.mode=null;renderQ();renderPass(true)});
 $('#pf').addEventListener('submit',e=>e.preventDefault());
 /* 출발역 찾기 */
+const toPlan=el=>{if(!el||!matchMedia('(max-width:760px)').matches)return;el.scrollIntoView({block:'start',behavior:smooth()})};
 {const inp=$('#org'),box=$('#orgList'),msg=$('#omsg'),DEF='';let hits=[],cur=-1;
  const nq=q=>q.replace(/\(.*?(\)|$)/g,'').replace(/\s/g,'').replace(/역$/,'');
  const close=()=>{box.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');cur=-1};
  const draw=()=>{box.innerHTML=hits.map((i,k)=>`<button type="button" tabindex="-1" role="option" id="og${k}" data-i="${i}" aria-selected="${k===cur}"><span>${esc(TR.name(i))}</span><span class="cap">${esc(TR.linesOf(i).join(', '))}</span></button>`).join('');box.hidden=!hits.length;inp.setAttribute('aria-expanded',String(!!hits.length));if(cur>=0)inp.setAttribute('aria-activedescendant','og'+cur);else inp.removeAttribute('aria-activedescendant')};
- const pick=pickOrg=i=>{P.org=i;P.mode=null;inp.value=TR.name(i)+'역';msg.classList.remove('err');msg.textContent=`출발: ${TR.name(i)}역`;close();renderPass(true)};
+ const pick=pickOrg=i=>{P.org=i;P.mode=null;inp.value=TR.name(i)+'역';msg.classList.remove('err');msg.textContent=`출발: ${TR.name(i)}역`;close();renderPass(true);toPlan($('#pass'))};
  const miss=()=>{msg.classList.add('err');msg.textContent=`'${inp.value.trim()}' 없음`;if(P.org!==null){P.org=null;try{renderPass(false)}catch(e){}}};
  inp.addEventListener('input',()=>{hits=TR.find(inp.value).slice(0,6);cur=-1;draw();msg.classList.remove('err');msg.textContent=DEF;if(!inp.value.trim()&&P.org!==null){P.org=null;renderPass(true)}});
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(cur>=0)return pick(hits[cur]);const h=TR.find(inp.value);if(h.length)pick(h[0]);else if(inp.value.trim())miss();return}
@@ -350,7 +351,7 @@ const modeRows=(M,sel)=>`<div class="pmodes" role="group" aria-label="교통수�
 $('#pass').addEventListener('click',e=>{const b=e.target.closest('.pmd');if(!b)return;P.mode=b.dataset.m;renderPass(true)});
 
 /* 시간표: [시각, 할 일, 덧붙일 말, 종류]. 종류 'wk'는 걷는 구간(발자국 아이콘 + 점선), 덧붙일 말은 산책·운동에서만 보여요 */
-const ptl=(rows,caps)=>`<ol class="ptl">${rows.map((r,i)=>r[3]==='wk'?`<li class="sg wk">${ic('footprints')}<span>${esc(r[1])}</span></li>`:`<li class="${i===rows.length-1?'end':r[3]==='soft'?'soft':''}"><span class="t">${hmN(r[0])}</span><span class="l">${r[4]?`<span class="lps">${r[4]}</span>`:''}${esc(r[1])}${r[5]||''}${caps&&r[2]?`<span class="cap">${esc(r[2])}</span>`:''}</span></li>`).join('')}</ol>`;
+const ptl=(rows,caps)=>`<ol class="ptl">${rows.map((r,i)=>r[3]==='wk'?`<li class="sg wk">${ic('footprints')}<span>${esc(r[1])}</span></li>`:`<li class="${[i===rows.length-1?'end':r[3]==='soft'?'soft':'',rows[i+1]&&rows[i+1][3]==='wk'?'pw':''].filter(Boolean).join(' ')}"><span class="t">${hmN(r[0])}</span><span class="l">${r[4]?`<span class="lps">${r[4]}</span>`:''}${esc(r[1])}${r[5]||''}${caps&&r[2]?`<span class="cap">${esc(r[2])}</span>`:''}</span></li>`).join('')}</ol>`;
 /* 방문 계획의 작은 지도: 위 지도 바탕에서 주차장 칸을 빼고, 고른 공연장만 검게 */
 const PMAP=(()=>{const w=$('#world');if(!w)return null;const at=(e,k)=>e.getAttribute(k),kids=[...w.children];
  const base=kids.filter(e=>!(e.tagName==='path'&&at(e,'fill')==='#F4F4F5'&&at(e,'stroke')==='#D4D4D8')).map(e=>{const c=e.cloneNode(false);c.removeAttribute('id');return c.outerHTML}).join('');
@@ -396,10 +397,12 @@ const showHead=s=>{const m=s.short&&s.short!==s.name&&s.name.startsWith(s.short)
 const schedList=()=>{const x=new Date(TODAY+'T12:00:00+09:00');x.setUTCDate(x.getUTCDate()+7);const end=x.toISOString().slice(0,10);
  const dT=d=>(d===TODAY?'오늘 · ':'')+dayShort(d),row=(d,w,i,a,b)=>`<li><button type="button" class="pei" data-d="${d}" data-w="${w}" data-i="${i}"><b>${esc(a)}</b><span>${esc(b)}</span></button></li>`;
  const days=[...new Set([TODAY,...SHOWS.filter(s=>s.d>=TODAY&&s.d<=end).map(s=>s.d)])];
- return days.map(d=>`<h4 class="ped">${esc(dT(d))}</h4><ul class="pel">${SHOWS.map((s,i)=>s.d===d?row(d,'show',i,s.name,`${s.venue} · ${s.t}`):'').join('')}${d===TODAY?row(d,'walk',-1,'산책·운동','올림픽공원'):''}</ul>`).join('')};
+ const op=P.open&&P.open.some(d=>days.includes(d))?P.open:[days.find(d=>SHOWS.some(s=>s.d===d))||TODAY];
+ return days.map((d,k)=>{const o=op.includes(d);return`<h4 class="ped"><button type="button" class="pdt" data-d="${d}" aria-expanded="${o}" aria-controls="pel${k}">${esc(dT(d))}${ic('chevron-down')}</button></h4><ul class="pel" id="pel${k}"${o?'':' hidden'}>${SHOWS.map((s,i)=>s.d===d?row(d,'show',i,s.name,`${s.venue} · ${s.t}`):'').join('')}${d===TODAY?row(d,'walk',-1,'산책·운동','올림픽공원'):''}</ul>`}).join('')};
 {const b=$('#accBtn');if(b){b.insertAdjacentHTML('afterbegin',ACC_IC);b.setAttribute('aria-pressed',String(P.acc));b.addEventListener('click',()=>{P.acc=!P.acc;b.setAttribute('aria-pressed',String(P.acc));try{localStorage.setItem('olltime.acc',P.acc?'1':'0')}catch(e){}renderPass(true)})}}
 ICONS.acc=ACC_IC.replace(' class="ic"','').replace(' aria-hidden="true"','');
-$('#pshow').addEventListener('click',e=>{const b=e.target.closest('.pei');if(!b)return;P.auto=false;P.day=b.dataset.d;P.what=b.dataset.w;if(P.what==='show')P.show=+b.dataset.i;P.mode=null;renderQ();renderPass(true)});
+$('#pshow').addEventListener('click',e=>{const b=e.target.closest('.pdt');if(!b)return;const o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(o));$('#'+b.getAttribute('aria-controls')).hidden=!o;P.open=$$('#pshow .pdt[aria-expanded="true"]').map(x=>x.dataset.d);const el=$('#pshow .psi');el&&el.dispatchEvent(new Event('scroll'))});
+$('#pshow').addEventListener('click',e=>{const b=e.target.closest('.pei');if(!b)return;P.auto=false;P.day=b.dataset.d;P.what=b.dataset.w;if(P.what==='show')P.show=+b.dataset.i;P.mode=null;renderQ();renderPass(true);toPlan($('#plan .ptop'))});
 /* 출발역을 아직 안 넣었을 때 가운데 칸: 역 찾기 */
 const orgHits=q=>TR.find(q).slice(0,6).map(i=>`<button type="button" data-o="${i}"><span>${esc(TR.name(i))}역</span><span class="lps">${TR.linesOf(i).map(lineP).join('')}</span></button>`).join('');
 $('#pass').addEventListener('input',e=>{if(e.target.id==='org2')$('#org2List').innerHTML=orgHits(e.target.value)});
@@ -448,6 +451,7 @@ const renderPass=say=>{let cap,title,sub,bigT,bigS,bigH='',msg='',msgH='',why=''
  else if(P.auto)$('#pass').innerHTML=`<p class="psec" role="heading" aria-level="3">도착 정보</p><p class="pmsg pask">일정을 정해 주세요</p>`;
  if(km){const el=$(`#pass .pmd[data-m="${km}"]`);el&&el.focus()}
  /* 왼쪽: 공연 정보 */
+ $('#pshow').dataset.k=P.auto?'pick':sh?'show':'walk';
  if(P.auto){$('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><div class="psl"><div class="psi">${schedList()}</div></div>`;{const el=$('#pshow .psi'),f=()=>el.parentNode.classList.toggle('end',el.scrollHeight-el.scrollTop-el.clientHeight<4);el.addEventListener('scroll',f,{passive:true});f()}fitPmap()}else{const p=sh&&pred(sh),[ti,by]=sh?showHead(sh):[title,sub],key=sh?`${sh.d}|${sh.venue}|${sh.t}`:'';
   const dl=sh?[['공연 날짜',sh.day.replace(/\s?(.)요일$/,' ($1)')],['공연 시각',p.assumed?`${sh.t} ~`:`${sh.t} ~ ${hm(p.end)}`],['장소',sh.venue]]:[['날짜',P.day==='none'?'공연 없는 날':dayShort(P.day).replace(/\s(.)$/,' ($1)')],['장소','올림픽공원']];
   $('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><h3 id="passH" tabindex="-1">${esc(ti)}</h3>${by?`<p class="pby">${esc(by)}</p>`:''}<div class="ppos" id="ppos" data-k="${esc(key)}"><span>${esc(destName)}</span></div><dl class="pdl">${dl.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;fitPmap();
