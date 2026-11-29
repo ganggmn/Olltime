@@ -63,7 +63,7 @@ function dayAlerts(list,log,o,now){const agency=o.mode==='agency',slots=[];
   for(const r of list){if(r[0]>now)break;const L=list.filter(x=>x[0]<=r[0]),Lc=agency?L.map(x=>[x[0],x[1],null,null,'']):L;slots.push([r[0],O.opsAlerts(Lc,{day:o.day,shows:o.shows||[]})])}
   const S=step(list,log,o,now),out=O.alertRuns(slots).map(a=>({from:a.from,to:a.to,lv:a.lv,text:a.last,kind:'알림'}));
   if(S.n2!=null)out.push({from:hm(S.n2),to:hm(S.n2),lv:'warn',text:'출차 혼잡 시작 · 주차 10분 감소 78대 두 번 연속',kind:'알림'});
-  for(const [key,lv,name] of [['error','hot','오류'],['warn','warn','경고'],['unknown','','미확인']])for(const e of S.bd[key])out.push({from:e.from,to:e.to,lv,text:e.text.replace(/^\d\d:\d\d(~\d\d:\d\d)? /,''),kind:name});
+  for(const [key,lv,name] of [['error','hot','오류'],['warn','warn','경고'],['unknown','','미확인']])for(const e of S.bd[key]){const t=/^(\d\d:\d\d)(?:~(\d\d:\d\d))? /.exec(e.text);out.push({from:t?t[1]:e.from,to:t?t[2]||t[1]:e.to,lv,text:e.text.replace(/^\d\d:\d\d(~\d\d:\d\d)? /,''),kind:name})}
   return out.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0)}
 /* ⑤ 공연 날 체크 목록(인력 배치 위치·시각): 운영판 시간표와 같은 계산 + 그날 알림 */
 function checklist(list,log,o,now,S){const out=[],shows=o.shows||[],agency=o.mode==='agency';if(!shows.length)return out;
