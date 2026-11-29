@@ -123,6 +123,14 @@ const EM=document.documentElement.classList.contains('em');let MORE=!EM;
 if(EM){const wd=new Date(Date.now()+9*36e5).getUTCDay();DAY=wd===0?2:wd===6?1:0;document.querySelector('.pane').appendChild($('det'));if(document.documentElement.classList.contains('r')){const h=$('det').querySelector('p');if(h)h.textContent=h.textContent.replace('오른쪽 줄','왼쪽 줄')}} /* 끼울 때 주차장 상세는 표 아래(오른쪽)로 */
 const kakao=i=>{const r=D.lots[i];if(r.ws!=='route'||KW[r.code]||KWL.has(r.code))return;KWL.add(r.code);detail(i);
  fetch((location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk?lot='+encodeURIComponent(r.code),{cache:'no-store'}).then(x=>x.json().catch(()=>({ok:false,note:'응답 형식이 다름'}))).catch(()=>({ok:false,note:'서버에 닿지 못함'})).then(j=>{KW[r.code]=j;KWL.delete(r.code);draw();if(ON===i)hl(i)})};
+/* 표의 도보 시간: 처음엔 미리 잰 어림값('약 N분'), 곧 카카오 값으로 바꿔요. 카카오는 한 번에 길 하나라서
+   /api/walk?lots=a,b,c 가 DOME을 경유지로 끼운 길 하나로 3곳씩 받아요(주차장 → DOME 구간만). 누른 곳은 따로 정확한 길(KW)을 받아요 */
+const KB={},KBL=new Set();
+const batch=list=>{const todo=list.filter(r=>r.ws==='route'&&!KW[r.code]&&!KB[r.code]&&!KBL.has(r.code)).map(r=>r.code);
+ for(let k=0;k<todo.length;k+=3){const g=todo.slice(k,k+3);g.forEach(c=>KBL.add(c));
+  fetch((location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk?lots='+g.map(encodeURIComponent).join(','),{cache:'no-store'}).then(x=>x.json()).catch(()=>null)
+   .then(j=>{if(j&&j.ok)for(const x of j.lots||[])KB[x.code]={min:x.min,m:x.m};g.forEach(c=>KBL.delete(c));draw();if(ON>=0)hl(ON)})}};
+const shown=()=>{let n=0;return D.lots.filter(r=>r.ok&&(MORE||++n<=5))};
 const [dx,dy]=D.dome;
 {const c=el('circle',{cx:dx,cy:dy,fill:'#0A0A0A'});SZ.push([c,{r:4}]);T(dx,dy,'KSPO DOME',{fs:13,fw:600,a:'middle',dy:-10})}
 D.gate.forEach(([n,x,y])=>{const r=el('rect',{fill:'#6B6B74'});SZ.push([r,{x:k=>x-3*k,y:k=>y-3*k,width:6,height:6}]);T(x,y,n,{fs:12,fill:'#6B6B74',dx:6,dy:14})});
@@ -150,7 +158,7 @@ const rtx=r=>r.rt?`빈자리 ${Math.max(r.cap-r.rt.cur,0)}면`:RT===0?'':RT<0?'�
 const rtsub=r=>r.rt?`${r.rt.cur}대/${r.cap}면 · ${Math.round(r.rt.cur/r.cap*100)}%${r.rt.cur/r.cap>=.7?' · 70% 넘음':''} · ${rtAt(r.rt.at)}`:'';
 function detail(i){const r=D.lots[i],dn=DAYS[DAY];
  const rows=[['위치',`${r.addr} · ${r.side}쪽<small>가까운 문 ${r.gate} · ${r.stn} ${r.stn_m.toLocaleString('ko-KR')}m</small>`],
-  ['도보',(()=>{const k=KW[r.code];if(r.ws!=='route')return `약 ${r.w}분 · 약 ${r.wm.toLocaleString('ko-KR')}m<small>KSPO DOME까지 직선 ${r.m.toLocaleString('ko-KR')}m × 1.3 어림</small>`;const ln=`<a href="${(k&&k.link)||r.kl}" target="_blank" rel="noopener">카카오맵으로 길찾기</a>`;if(k&&k.ok)return `${k.min}분 · ${k.m.toLocaleString('ko-KR')}m<small>${new Date(k.at).toTimeString().slice(0,5)} 기준 · ${ln}</small>${k.steps&&k.steps.length?`<small>${k.steps.slice(0,8).map(x=>x.text).join(' → ')}</small>`:''}`;return `${r.w}분 · ${r.wm.toLocaleString('ko-KR')}m<small>${KWL.has(r.code)?'길 불러오는 중…':k?(k.note||'길을 불러오지 못함'):'누르면 길과 시간을 불러와요'} · ${ln}</small>`})()],
+  ['도보',(()=>{const k=KW[r.code];if(r.ws!=='route')return `약 ${r.w}분 · 약 ${r.wm.toLocaleString('ko-KR')}m<small>KSPO DOME까지 직선 ${r.m.toLocaleString('ko-KR')}m × 1.3 어림</small>`;const ln=`<a href="${(k&&k.link)||r.kl}" target="_blank" rel="noopener">카카오맵으로 길찾기</a>`;if(k&&k.ok)return `${k.min}분 · ${k.m.toLocaleString('ko-KR')}m<small>${new Date(k.at).toTimeString().slice(0,5)} 기준 · ${ln}</small>${k.steps&&k.steps.length?`<small>${k.steps.slice(0,8).map(x=>x.text).join(' → ')}</small>`:''}`;const b=KB[r.code];return `${b?`${b.min}분 · ${b.m.toLocaleString('ko-KR')}m`:`약 ${r.w}분 · 약 ${r.wm.toLocaleString('ko-KR')}m`}<small>${KWL.has(r.code)?'길 불러오는 중…':k?(k.note||'길을 불러오지 못함'):'누르면 길과 시간을 불러와요'} · ${ln}</small>`})()],
   ['운영시간',`평일 ${hrs(r.h[0])} · 토 ${hrs(r.h[1])} · 일·공휴일 ${hrs(r.h[2])}`],
   ['출차 마감',`${dn} ${close(r.h[DAY])}`],
   ['요금',`${r.rate}${r.dmax?` · 하루 최대 ${r.dmax.toLocaleString('ko-KR')}원`:''}`],
@@ -162,19 +170,19 @@ function detail(i){const r=D.lots[i],dn=DAYS[DAY];
 function hl(i){const kw=i>=0?KW[D.lots[i].code]:null,kp=kw&&kw.ok&&kw.path&&kw.path.length>1;
  rts.forEach((q,k)=>{if(!q)return;const on=k===i&&!kp;q.p.setAttribute('stroke',on?'#0A0A0A':'#71717A');q.p.setAttribute('opacity',on?1:(i>=0?.18:.35));q.a['stroke-width']=on?3:2;if(on)DOTS.add(q.p);else{DOTS.delete(q.p);q.p.removeAttribute('stroke-dasharray')}if(on)RG.appendChild(q.p)});
  if(kp){KL.setAttribute('d','M'+kw.path.map(([lo,la])=>LL(lo,la).map(f).join(' ')).join(' L'));KL.setAttribute('display','');G.parentNode.insertBefore(KL,G)}else KL.setAttribute('display','none');
- if(i>=0&&(kp||rts[i])){const q=kp?KL:rts[i].p,L=q.getTotalLength(),pt=q.getPointAtLength(L*.5);PW.innerHTML=FOOT+`도보 ${kp?kw.min:D.lots[i].w}분`;LP=[pt.x,pt.y]}else LP=null;
+ if(i>=0&&(kp||rts[i])){const q=kp?KL:rts[i].p,L=q.getTotalLength(),pt=q.getPointAtLength(L*.5);PW.innerHTML=FOOT+`도보 ${kp?kw.min:KB[D.lots[i].code]?KB[D.lots[i].code].min:'약 '+D.lots[i].w}분`;LP=[pt.x,pt.y]}else LP=null;
  ON=i;mk.forEach((m,k)=>{const on=k===i,okk=D.lots[k].ok;m.c.setAttribute('stroke',on?'#0A0A0A':m.col);m.c.setAttribute('fill',okk&&!on?'#0A0A0A':'#fff');if(m.t)m.t.setAttribute('fill',on?'#0A0A0A':'#fff');m.cw=on?2.5:m.w;m.cr=on&&!okk?6.5:m.rad;if(on)m.g.parentNode.appendChild(m.g)});setV();
  document.querySelectorAll('#tb tr').forEach(tr=>tr.classList.toggle('on',+tr.dataset.i===i));if(i>=0)detail(i)}
 function draw(){mk.forEach((m,k)=>{m.g.style.display=(ALL||D.lots[k].ok)?'':'none'});$('thF').textContent=`${HR}시간 요금`;
  let nshow=0;const LIM=MORE?1e9:5,NOK=D.lots.filter(r=>r.ok).length;
- $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r.ok)||(r.ok&&++nshow>LIM)?'':`<tr data-i="${i}" class="${r.ok?'':'off'}"><td class="k">${r.ok?i+1:''}</td><td>${r.n}<small>${r.ok?r.addr:r.why.join(' · ')}</small></td><td class="n">${(k=>k&&k.ok?`${k.min}분<small>${k.m.toLocaleString('ko-KR')}m</small>`:`${r.ws==='route'?'':'약 '}${r.w}분<small>${r.wm.toLocaleString('ko-KR')}m</small>`)(KW[r.code])}</td><td class="nw">${hrs(r.h[DAY])}</td><td class="n">${won(fee(r,HR))}</td><td>${r.rt?`<b>${rtx(r)}</b><small>${rtsub(r)}</small>`:'무'}</td></tr>`).join('');
+ $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r.ok)||(r.ok&&++nshow>LIM)?'':`<tr data-i="${i}" class="${r.ok?'':'off'}"><td class="k">${r.ok?i+1:''}</td><td>${r.n}<small>${r.ok?r.addr:r.why.join(' · ')}</small></td><td class="n">${(k=>k&&k.ok?`${k.min}분<small>${k.m.toLocaleString('ko-KR')}m</small>`:KB[r.code]?`${KB[r.code].min}분<small>${KB[r.code].m.toLocaleString('ko-KR')}m</small>`:`약 ${r.w}분<small>${r.wm.toLocaleString('ko-KR')}m</small>`)(KW[r.code])}</td><td class="nw">${hrs(r.h[DAY])}</td><td class="n">${won(fee(r,HR))}</td><td>${r.rt?`<b>${rtx(r)}</b><small>${rtsub(r)}</small>`:'무'}</td></tr>`).join('');
  $('more').hidden=MORE||NOK<=5;
  $('vA').setAttribute('aria-pressed',String(!ALL));$('vB').setAttribute('aria-pressed',String(ALL));
  document.querySelectorAll('#sD button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===DAY)));document.querySelectorAll('#sH button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===HR)));
  if(ON>=0)hl(ON)}
 DAYS.forEach((d,k)=>{const b=document.createElement('button');b.type='button';b.dataset.d=k;b.textContent=d;b.onclick=()=>{DAY=k;draw()};$('sD').appendChild(b)});
 [2,3,4,5,6].forEach(h=>{const b=document.createElement('button');b.type='button';b.dataset.h=h;b.textContent=h+'시간';b.onclick=()=>{HR=h;draw()};$('sH').appendChild(b)});
-$('more').onclick=()=>{MORE=true;draw()};
+$('more').onclick=()=>{MORE=true;draw();batch(shown())};
 $('vA').onclick=()=>{ALL=false;if(ON>=0&&!D.lots[ON].ok)ON=-1;draw()};$('vB').onclick=()=>{ALL=true;draw()};
 $('tb').addEventListener('mouseover',e=>{const tr=e.target.closest('tr[data-i]');if(tr)hl(+tr.dataset.i)});
 $('tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const i=+tr.dataset.i,r=D.lots[i];V=[r.x-V[2]/2,r.y-V[3]/2,V[2],V[3]];setV();hl(i);kakao(i)});
@@ -187,7 +195,7 @@ box.addEventListener('wheel',e=>{if(EM&&!e.ctrlKey)return;e.preventDefault();con
 box.addEventListener('pointerdown',e=>{if(e.target.closest('.ctl')||e.target.closest('.mk'))return;drag=[e.clientX,e.clientY,V[0],V[1]];box.setPointerCapture(e.pointerId)});
 box.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),s=Math.max(V[2]/r.width,V[3]/r.height);V[0]=drag[2]-(e.clientX-drag[0])*s;V[1]=drag[3]-(e.clientY-drag[1])*s;setV()});
 box.addEventListener('pointerup',()=>{drag=null});
-setV();draw();
+setV();draw();batch(shown());
 /* 실시간 빈자리: 처음에 한 번, 열어 둔 동안 5분마다(화면이 보일 때만). 서울시가 실시간을 주는 곳의 값만 바꿔요 */
 const loadRt=()=>fetch('/api/nearrt',{cache:'no-store'}).then(x=>x.json()).then(j=>{if(!j||!j.ok)throw 0;D.lots.forEach(r=>{const v=j.lots&&j.lots[r.code];r.rt=v?{cur:Math.min(v.cur,Math.max(v.cap,r.cap)),at:v.at}:null;if(v&&v.cap&&v.cap!==r.cap)r.cap=v.cap});RT=1}).catch(()=>{RT=RT===1?1:-1}).then(()=>{draw();if(ON>=0)detail(ON)});
 loadRt();setInterval(()=>{if(document.visibilityState==='visible')loadRt()},300000);
