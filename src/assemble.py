@@ -68,7 +68,8 @@ def build():
     import json as _j
     acc = _j.dumps(_j.loads(acc), ensure_ascii=False, separators=(',', ':'))
     exits = _j.dumps(exit_tables(), ensure_ascii=False, separators=(',', ':'))
-    for k, v in (('__DATA__', piece('data.js') + '\nconst ACC=' + acc + ';\nconst EXITS=' + exits + ';'), ('__TRAVEL__', piece('travel.js'))):
+    sf = (D / 'stepfree.json').read_text(encoding='utf-8').strip() if (D / 'stepfree.json').exists() else 'null'
+    for k, v in (('__DATA__', piece('data.js') + '\nconst ACC=' + acc + ';\nconst EXITS=' + exits + ';\nconst STEPFREE=' + sf + ';'), ('__TRAVEL__', piece('travel.js'))):
         assert app.count(k) == 1, k
         app = app.replace(k, v)
     out = head + body + app
