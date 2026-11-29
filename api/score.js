@@ -5,7 +5,8 @@
    recorded = 수집 함수가 5분마다 예측 기록(forecast_log, 고치기·지우기 막힘)에 남긴 그때의 알림(2026-11-30부터).
    replay   = 저장된 5분 원자료(samples)로 그 시각까지의 값만 써서 운영판 식(model.js opsAlerts)을 다시 돌린 알림. 기록이 생기기 전 날짜의 복구용이에요.
               운영자가 화면에서 바꾼 시간표·관객 수와 그때의 코드 차이는 반영되지 않아요.
-   errors   = 수집 기록(collect_log)에 남은 '값을 못 받음'(운영판 '오류'와 같은 식). */
+   errors   = 수집 기록(collect_log)에 남은 '값을 못 받음'(운영판 '오류'와 같은 식).
+   runs     = 화면에 보일 하루 목록: 첫 기록 전 시각은 replay, 그 뒤는 recorded. 묶음마다 rec(기록에서 온 5분 칸 수)와 n(전체 칸 수). */
 import '../gp.js';
 import '../model.js';
 import { fetchShows, monthsFrom } from './_shows.js';
@@ -80,12 +81,15 @@ async function alertsView(req, res, base, key, OLL) {
     const rep = list.map((r, i) => [r[0], OLL.opsAlerts(list.slice(0, i + 1), { day, shows })]);
     const log = lg.map(x => ({ m: mOf(x.ts), city: x.city, parking: x.parking }));
     const errors = list.length ? OLL.board(OLL.run(list, { day }), [], log, {}, 1435).error : [];
+    const first = rec.length ? rec[0][0] : Infinity;
+    const merged = rep.filter(x => x[0] < first).map(([m, a]) => [m, a.map(x => ({ ...x, text: OLL.opsText(x), src: 'r' }))]).concat(rec.map(([m, a]) => [m, a.map(x => ({ ...x, src: 'f' }))]));
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({
       ok: true, day, shows: shows.map(x => ({ v: x.v, nm: x.nm, s: OLL.hm(x.s), e: OLL.hm(x.e) })),
       recorded: { slots: rec.length, runs: OLL.alertRuns(rec) },
       replay: { slots: rep.length, runs: OLL.alertRuns(rep) },
-      errors
+      errors,
+      runs: OLL.alertRuns(merged)
     });
   } catch (e) {
     res.setHeader('Cache-Control', 's-maxage=30');

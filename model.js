@@ -193,10 +193,10 @@ function opsAlerts(list,o){const shows=o.shows||[],day=o.day,out=[];
   return out}
 const opsText=a=>a.b?(a.t?a.b+' · '+a.t:a.b):a.t;
 /* 하루 알림 기록 묶기: [[분, [알림…]], …](5분마다 그때 뜬 알림) → 같은 종류·공연장이 15분 안에 이어지면 하나로.
-   [{k,v,lv(그동안 가장 높은 단계),from,to,n(5분 칸 수),first(처음 문구),last(마지막 문구)}] */
+   [{k,v,lv(그동안 가장 높은 단계),from,to,n(5분 칸 수),rec(그중 남긴 기록에서 온 칸 수, src:'f'),first(처음 문구),last(마지막 문구)}] */
 function alertRuns(slots){const out=[],open=new Map(),rk=l=>l==='hot'?2:l==='warn'?1:0;
   for(const [m,items] of slots)for(const a of items||[]){const key=a.k+'|'+(a.v||''),txt=a.text||opsText(a),c=open.get(key);
-    if(c&&m-c.to<=15){c.to=m;c.n++;c.last=txt;if(rk(a.lv)>rk(c.lv))c.lv=a.lv}else{const r={k:a.k,v:a.v||'',lv:a.lv,from:m,to:m,n:1,first:txt,last:txt};out.push(r);open.set(key,r)}}
+    const f=a.src==='f'?1:0;if(c&&m-c.to<=15){c.to=m;c.n++;c.rec+=f;c.last=txt;if(rk(a.lv)>rk(c.lv))c.lv=a.lv}else{const r={k:a.k,v:a.v||'',lv:a.lv,from:m,to:m,n:1,rec:f,first:txt,last:txt};out.push(r);open.set(key,r)}}
   return out.sort((a,b)=>a.from-b.from).map(r=>({...r,from:hm(r.from),to:hm(r.to)}))}
 globalThis.OLL={BETA,BETAP,PP,PPA,RIMB,FLOOR,AHEAD,CARRY,carryPrev,OPS,opsShows,opsAlerts,opsText,alertRuns,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
 })();
