@@ -33,6 +33,15 @@ h1{font-size:28px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
 .ft .wrap{display:flex;flex-wrap:wrap;gap:8px 24px}.ft a{display:inline-block;padding:10px 0}
 @media(max-width:760px){:root{--pad:20px}.hd .wrap{height:56px;gap:20px}.tabs{gap:4px}.tabs a{font-size:15px}h1{font-size:22px}.pv{padding:16px 16px 20px}.hubgo{padding:10px}}
 .kv{margin:8px 0 0;display:grid;border-top:1px solid var(--line-weak, #E5E5E5)}.kv div{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line-weak, #E5E5E5);font-size:14px;line-height:1.55}.kv dt{color:var(--ink-2)}.kv dd{margin:0;font-variant-numeric:tabular-nums}@media(max-width:560px){.kv div{grid-template-columns:minmax(0,1fr);gap:2px}}
+.je{margin-top:28px}.je h2{font-size:14px;font-weight:600;margin:0 0 10px;color:var(--ink-2)}
+.je a{text-decoration:none;color:inherit}
+.ja .jg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ja .jg a{display:grid;gap:4px;padding:20px 24px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.ja .jg a:hover{border-color:var(--ink)}
+.ja .jl{font-size:14px;color:var(--ink-2)}.ja b{font-size:28px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums}
+.ja .js{font-size:13px;line-height:1.5;color:var(--ink-2)}
+.ja .jt{margin-top:8px;font-size:14px;font-weight:600}.ja .jt::after{content:" →"}
+@media(max-width:760px){.ja .jg{grid-template-columns:minmax(0,1fr)}.ja .jg a{padding:16px}.ja b{font-size:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
 <body>
@@ -44,6 +53,7 @@ h1{font-size:28px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
 <main><div class="wrap">
   <h1>운영·검증</h1>
   <p class="lead">운영자용 · 시간표 · 추이 · 구간 · 정확도 · 검증 기록 · 자료</p>
+  <section class="je ja" aria-label="심사는 여기부터"><h2>심사는 여기부터</h2><div class="jg"><a href="#accuracy"><span class="jl">주차장 예측</span><b>87.7% → 92.3%</b><span class="js">내일 예측 → 당일 보정 (2시간 전)</span><span class="jt">예측 정확도</span></a><a href="#verify"><span class="jl">검증 기록</span><b>20건</b><span class="js">적용 13 · 확인 1 · 점검 1 · 참고 2 · 미적용 2 · 대기 1</span><span class="jt">검증 기록</span></a><a href="#data"><span class="jl">사용한 데이터</span><b>2,411,225건</b><span class="js">한국체육산업개발 입출차 2025 외</span><span class="jt">사용한 데이터</span></a></div></section>
   <div class="box">
     <div class="ptabs" role="tablist" aria-label="운영·검증 보기">
       <button type="button" role="tab" id="t-ops" aria-controls="p-ops">공연 날 시간표·알림</button>
