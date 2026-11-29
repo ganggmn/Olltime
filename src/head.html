@@ -326,23 +326,7 @@ html:not(.only-story) #story{display:none}
 .h-i .tips li b{font-weight:600;font-size:15px}
 .h-i>.train[hidden]{display:none}
 .secsub{color:var(--ink-2);margin:-12px 0 24px;max-width:680px}
-.lostcard{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-.lhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line-weak)}
-.lhead .lostbar{flex:1 1 320px}
-.lhead .search{height:44px;border-radius:8px}
-.lhead .search input{height:42px}
-.lhead .lf{margin:0;border:0;gap:4px}
-.lhead .lf button{border-radius:8px;padding:0 14px;min-height:44px;font-size:15px}
-.lhead .lf button::after{display:none}
-.lhead .lf button:hover{background:var(--surface-2);color:var(--ink)}
-.lhead .lf button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.lbody{padding:8px 24px 24px}
-.lbody .lmsg{margin-top:8px}
-.lostcard .contact{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;border-top:1px solid var(--line-weak);background:var(--surface-2);border-radius:0 0 12px 12px}
-.lostcard .contact div{padding:16px 24px;border:0}
-.lostcard .contact div+div{border-left:1px solid var(--line-weak)}
-@media(max-width:960px){.lostcard .contact{grid-template-columns:repeat(2,minmax(0,1fr))}.lostcard .contact div:nth-child(3){border-left:0}.lostcard .contact div:nth-child(n+3){border-top:1px solid var(--line-weak)}}
-@media(max-width:760px){.modb,.modp{padding-left:16px;padding-right:16px}.lbody{padding:8px 16px 16px}.lostcard .contact div{padding:12px 16px}.h-i{margin-top:0}}
+@media(max-width:760px){.modb,.modp{padding-left:16px;padding-right:16px}.h-i{margin-top:0}}
 /* 3판: 설명 대신 숫자 */
 .h-t h1{font-size:48px;line-height:1.2;letter-spacing:-.03em}
 .hnum{margin-top:8px;font-size:24px;line-height:1.3;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;min-height:1.3em}
@@ -661,7 +645,32 @@ html:not(.only-story) #story{display:none}
  .pgrid>.pmapc{margin-top:28px;padding-top:28px!important}
  .psl::after{content:none}.pans .pfind,.pans .pfl{display:none}.pshow[data-k=walk]{display:none!important}.pgrid:has(.pshow[data-k=walk])>.pans{padding-top:0!important;border-top:0}
  .ptl li{padding-bottom:20px}}
-@media(max-width:760px){.band{scroll-margin-top:-25px}.brand{display:inline-flex;align-items:center;min-height:44px}.tabs a{min-width:44px;justify-content:center}.psearch input{height:44px}.pacc{height:44px}.pcall p{flex-wrap:wrap}.pcall a{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}.tnow.pl{min-height:44px;margin:-10px 0}.lostcard .contact a{display:inline-flex;align-items:center;min-height:44px}.ft p a{padding:14px 0;margin:-14px 0}.lr a.s{min-height:44px;margin:-10px 0}.secsub{margin-top:4px}.mapctl button{width:44px;height:44px}.pmd .pmn{white-space:normal;text-align:left;line-height:1.25}}
+@media(max-width:760px){.band{scroll-margin-top:-25px}.brand{display:inline-flex;align-items:center;min-height:44px}.tabs a{min-width:44px;justify-content:center}.psearch input{height:44px}.pacc{height:44px}.pcall p{flex-wrap:wrap}.pcall a{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}.tnow.pl{min-height:44px;margin:-10px 0}#lost .contact a{display:inline-flex;align-items:center;min-height:44px}.ft p a{padding:14px 0;margin:-14px 0}.lr a.s{min-height:44px;margin:-10px 0}.secsub{margin-top:4px}.mapctl button{width:44px;height:44px}.pmd .pmn{white-space:normal;text-align:left;line-height:1.25}}
+
+/* 분실물: 방문 계획과 같은 틀(제목 줄 + 굵은 선 + 세 칸: 상태 · 습득물 · 문의). 목록은 높이를 고정하고 안에서 넘겨 봐요 */
+#lost .lptop{align-items:center}
+#lost .lsearch{min-width:0}#lost .lsearch .ic{width:18px;height:18px;color:var(--ink-2)}
+#lost .lsearch input{width:22em;font-size:17px;color:var(--ink)}
+#lost .lgrid{margin-top:40px;grid-template-columns:minmax(0,2.6fr) minmax(0,6.2fr) minmax(0,3.2fr)}
+#lost .lgrid>*{padding:0 44px}#lost .lgrid>:first-child{padding-left:0}#lost .lgrid>:last-child{padding-right:0}
+#lost .lmsg{margin:0 0 12px}
+#lost .lscroll{position:relative;height:600px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border-top:1px solid var(--line-weak);-webkit-mask-image:linear-gradient(#000 calc(100% - 56px),transparent);mask-image:linear-gradient(#000 calc(100% - 56px),transparent)}
+#lost .lscroll.end{-webkit-mask-image:none;mask-image:none}
+#lost .lscroll:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#lost .lscroll .lr:first-child{border-top:0}
+#lost .lr .d{white-space:nowrap}
+#lost .contact{margin:0;border-top:1px solid var(--line-weak);display:block;background:none}
+#lost .contact div{display:block;padding:14px 0;border:0;border-bottom:1px solid var(--line-weak)}
+#lost .contact dt{font-size:13px}
+#lost .lsrc{margin-top:16px}
+#lost .lf{display:flex;flex-direction:column;gap:0;margin:0;border:0;border-top:1px solid var(--line-weak)}
+#lost .lf button{position:relative;display:flex;justify-content:space-between;align-items:center;background:none;border:0;border-bottom:1px solid var(--line-weak);border-radius:0;padding:0;min-height:48px;font-size:16px;color:var(--ink-2);cursor:pointer;white-space:nowrap;text-align:left}
+#lost .lf button::after{display:none}
+#lost .lf button:hover{color:var(--ink);background:none}
+#lost .lf button[aria-pressed=true]{color:var(--ink);font-weight:600;background:none}
+#lost .lf .n{font-variant-numeric:tabular-nums;color:var(--ink-2);font-weight:400}
+#lost .lf button[aria-pressed=true] .n{color:var(--ink)}
+@media(max-width:1000px){#lost .lgrid{grid-template-columns:minmax(0,1fr);margin-top:24px}#lost .lgrid>*{padding:0!important;border-left:0!important}#lost .lgrid>*+*{margin-top:32px}#lost .lfc .psec{display:none}#lost .lf{flex-direction:row;gap:20px;border:0;overflow-x:auto;scrollbar-width:none}#lost .lf button{border:0;min-height:44px;gap:6px;font-size:15px}#lost .lf button[aria-pressed=true]{box-shadow:inset 0 -2px 0 var(--ink)}#lost .lgrid>.lmain{margin-top:16px}#lost .lsearch{flex:1}#lost .lsearch input{width:auto;flex:1}#lost .lostbar{flex:1 1 100%;display:flex}#lost .lscroll{height:480px}}
 </style>
 <script>if(new URLSearchParams(location.search).get('only')==='story')document.documentElement.classList.add('only-story')</script>
 </head>
