@@ -26,6 +26,14 @@ const SLAG=30;
 /* 끝난 뒤 사람 수: 예상 끝(시작 + 공연 시간 + 45분, 시간 모름이면 시작 + 170분; 2025년 KSPO DOME 차 기준 퇴장 시작의 중앙값)부터
    공연 중 수준 × (1 − (1 − 0.442) × g) — g·0.442는 2026-11-22 서울시 5분 값으로 정한 것(analysis/end_detect_prereg.json, 11/27 뒤로 고정) */
 const POST={t:[0,10,15,20,25,30,35,40,55,60,75],g:[0,0,0.28,0.52,0.66,0.72,0.79,0.86,0.86,0.93,1],ratio:0.442,lag:45,onset:170};
+/* 같은 공연 둘째 날 이후 '전날 보정': 사람 수 예상의 바탕(새벽 값 + 시작 맞춤 모양)에 0.8 × 전날 오차(전날 추정 − 전날 바탕)를 더해요.
+   전날 오차는 공연 시작 기준으로 옮기고(시작 시각이 달라도 시작에 맞춤), 시작 −6시간 ~ +6시간만 더하며, 그 안의 빈 칸은 앞뒤를 이어 채워요.
+   같은 공연 = 전날과 오늘 모두 KSPO DOME이고 공연 이름이 같음. 전날 기록이 그 12시간 안에 3시간치(5분 36칸)보다 적으면 쓰지 않아요.
+   근거: 2025 둘째 날 이후 큰 공연 81 → 89%(analysis/showmodel.py), 모델 고정 2024·2025 +3.2·+2.3%p(analysis/showday_fixed_2024_2025.json),
+   조용필 11/28·29에 미리 고정해 둔 규칙의 실시간 채점 28경우 모두 나음(analysis/tenmin_score_20261127_29.json) */
+const CARRY={a:0.8,lo:-6,hi:6,min:36};
+const prevOf=d=>new Date(Date.parse(d+'T00:00:00Z')-864e5).toISOString().slice(0,10);
+const carryPrev=d=>{const e=(EVT[d]||[]).find(x=>x[0]==='KSPO DOME'),p=prevOf(d),q=(EVT[p]||[]).find(x=>x[0]==='KSPO DOME');return e&&q&&e[3]&&e[3]===q[3]?p:null};
 const gAt=x=>{const T=POST.t,G=POST.g;if(x<=0)return 0;if(x>=T[T.length-1])return 1;let i=0;while(T[i+1]<x)i++;return G[i]+(G[i+1]-G[i])*(x-T[i])/(T[i+1]-T[i])};
 /* 큰 공연 일정: [공연장, 시작(0시부터 몇 분), 공연 길이(분, 공연 안내에 있을 때만), 이름]. 첫 화면의 공연 목록과 같아야 해요(자동 점검이 확인). */
 const EVT={'2026-11-22':[['KSPO DOME',1020,0,'로이킴']],'2026-11-27':[['KSPO DOME',1140,130,'조용필'],['올림픽홀',1200,0,'다이나믹 듀오']],'2026-11-28':[['KSPO DOME',1080,130,'조용필'],['올림픽홀',1080,0,'다이나믹 듀오']],'2026-11-29':[['KSPO DOME',1020,130,'조용필'],['올림픽홀',1020,0,'다이나믹 듀오']],'2026-12-04':[['KSPO DOME',1140,120,'이승철']],'2026-12-05':[['KSPO DOME',960,120,'이승철'],['올림픽홀',1080,120,'비']],'2026-12-06':[['KSPO DOME',960,120,'이승철'],['올림픽홀',1020,120,'비']]};
@@ -74,6 +82,14 @@ function run(list,o){const day=o.day,isToday=!!o.isToday,isShow=bigShow(day),k=c
   const paAt=t=>{const x=(t-PPA.tau0)*60/PPA.step;if(x<=0)return pa[0];if(x>=pa.length-1)return pa[pa.length-1];const i=Math.floor(x);return pa[i]+(pa[i+1]-pa[i])*(x-i)};
   const cellBase=pa?m=>pn+paAt((m-SLAG-ev[1])/60)+(k==='wk'&&pp?RIMB*hAt(pp.rim,m):0):pp?m=>pn+hAt(pp.p,m)+(k==='wk'?RIMB*hAt(pp.rim,m):0):null;
   const est=cellBase&&ppl.length?estimate3(ppl,cellBase):estimate(ppl);
+  /* 전날 보정: 추정(est)은 그대로 두고 예상의 바탕(fBase)만 고쳐요 */
+  let carry=null,fBase=cellBase;
+  const pd=pa&&o.prev&&o.prev.length?carryPrev(day):null;
+  if(pd){const P=run(o.prev,{day:pd}),pev=(EVT[pd]||[]).find(e=>e[0]==='KSPO DOME');
+    const pts=P.base?P.pe.map(p=>({t:(p.m-pev[1])/60,e:p.v-P.base(p.m)})).filter(x=>x.t>=CARRY.lo&&x.t<CARRY.hi).sort((a,b)=>a.t-b.t):[];
+    if(pts.length>=CARRY.min){const eAt=t=>{if(t<=pts[0].t)return pts[0].e;const l=pts[pts.length-1];if(t>=l.t)return l.e;let i=1;while(pts[i].t<t)i++;const a=pts[i-1],b=pts[i];return a.e+(b.e-a.e)*(t-a.t)/(b.t-a.t)};
+      fBase=m=>{const t=(m-ev[1])/60;return cellBase(m)+(t>=CARRY.lo&&t<CARRY.hi?CARRY.a*eAt(t):0)};
+      carry={prev:pd,n:pts.length,a:CARRY.a,shift:ev[1]-pev[1]}}}
   /* ③ 주차 예상: 2025년 같은 종류 날의 중앙값 + (기준 시각의 실제 값과 예상의 차이 × 그 차이가 남는 비율) */
   const profAll=GP.slots_min.map((m,i)=>({m,v:['북2문','동2문','남2문'].reduce((a,g)=>a+GP.gates[g][k][i],0)+FLOOR}));
   const pAt=m=>{const i=Math.max(0,Math.min(71,Math.floor(m/20))),a=profAll[i],b=profAll[Math.min(71,i+1)];return a.v+(b.v-a.v)*(m-a.m)/20};
@@ -87,14 +103,14 @@ function run(list,o){const day=o.day,isToday=!!o.isToday,isShow=bigShow(day),k=c
   const E=pa?ev[1]+(ev[2]?ev[2]+POST.lag:POST.onset):null;
   /* 공연 중에는 늘지 않음: 2025년 61개 공연에서 공연 중 최고점은 56번이 시작 직후였고, 그 뒤 1시간 변화 77번 중 76번이 감소,
      10% 넘게 는 공연 0번(99% 상한 7.3%). 그래서 기준 시각이 공연 중(시작+30분 뒤)이면 예상 끝 전까지는 지금 값을 넘지 않게 해요 */
-  const fcCell=(m,e0)=>{const f=Math.max(0,cellBase(m)+bAt(btp,m-e0.m)*(e0.v-cellBase(e0.m)));if(!pa)return f;
+  const fcCell=(m,e0)=>{const f=Math.max(0,fBase(m)+bAt(btp,m-e0.m)*(e0.v-fBase(e0.m)));if(!pa)return f;
     if(m-SLAG<=E){const t0=e0.m-SLAG;return t0>=ev[1]+30&&t0<=E?Math.min(f,e0.v):f}
     /* 예상 끝 뒤: 기준 시각이 공연 중이면 그 값을, 아니면 그 시각 모양으로 낸 끝 직전 값을 공연 중 수준으로 */
-    const t0=e0.m-SLAG,inShow=t0>=ev[1]+30&&t0<=E,plat=inShow?e0.v:Math.max(0,cellBase(E+SLAG-15)+bAt(btp,E+SLAG-15-e0.m)*(e0.v-cellBase(e0.m)));
+    const t0=e0.m-SLAG,inShow=t0>=ev[1]+30&&t0<=E,plat=inShow?e0.v:Math.max(0,fBase(E+SLAG-15)+bAt(btp,E+SLAG-15-e0.m)*(e0.v-fBase(e0.m)));
     return Math.max(0,plat*(1-(1-POST.ratio)*gAt(m-SLAG-E)))};
   const pPast=[],pFut=[];
   if(pmode){slots.forEach(m=>{if(m<=lastP.m){const e0=before(pe,m-AHEAD);if(e0)pPast.push({m,v:fcCell(m,e0)})}else if(isToday&&lastP.m<1400)pFut.push({m,v:fcCell(m,lastP)})});if(pFut.length)pFut.unshift({m:lastP.m,v:lastP.v})}
-  return{day,k,isShow,nd:GP.n[k]||0,bt,btp,ppl,odd,car,carMap,est,pn,pe,profAll,pAt,fcCar,carPast,carFut,pPast,pFut,pmode}}
+  return{day,k,isShow,nd:GP.n[k]||0,bt,btp,ppl,odd,car,carMap,est,pn,pe,profAll,pAt,fcCar,carPast,carFut,pPast,pFut,pmode,base:cellBase,fbase:fBase,carry}}
 /* ⑤ 채점용 오차 목록: 2시간 앞서 낸 예상과 실제(주차) 또는 추정(사람 수)의 차이 */
 function errors(R){const rowAt=new Map(R.ppl.map(r=>[r[0],r])),em=new Map(R.pe.map(p=>[p.m,p.v]));
   return{car:R.carPast.filter(p=>R.carMap.has(p.m)).map(p=>({m:p.m,f:p.v,a:R.carMap.get(p.m),e:Math.abs(p.v-R.carMap.get(p.m))})),
@@ -129,14 +145,14 @@ function board(R,ev,log,rules,until){const r=rules||{},warn=[],error=[],unknown=
   const by=(x,y)=>x.from<y.from?-1:x.from>y.from?1:0;return{warn:warn.sort(by),error:error.sort(by),unknown:unknown.sort(by)}}
 const stat=(xs)=>{if(!xs.length)return{n:0,mae:null,pct:null};const mae=xs.reduce((s,x)=>s+x.e,0)/xs.length,pct=xs.reduce((s,x)=>s+(x.a>0?x.e/x.a:0),0)/xs.length*100;return{n:xs.length,mae:Math.round(mae*10)/10,pct:Math.round(pct*10)/10}};
 /* ⑦ 하루 채점: 전체와, 이상 징후로 표시된 시간(시작부터 끝 뒤 2시간까지)을 뺀 것 두 가지 */
-function score(list,o){const R=run(list,{day:o.day,isToday:false}),E=errors(R),ev=anomalies(R,E,o.rules,o.usual);
+function score(list,o){const R=run(list,{day:o.day,isToday:false,prev:o.prev}),E=errors(R),ev=anomalies(R,E,o.rules,o.usual);
   const inEv=m=>ev.some(e=>m>=e.from&&m<=e.to+AHEAD),carX=E.car.filter(x=>!inEv(x.m)),pplX=E.ppl.filter(x=>!inEv(x.m));
   const P=stat(E.ppl),PX=stat(pplX);P.inband=E.ppl.length?Math.round(E.ppl.filter(x=>x.inb).length/E.ppl.length*100):null;PX.inband=pplX.length?Math.round(pplX.filter(x=>x.inb).length/pplX.length*100):null;
-  return{day:o.day,kind:R.k,records:list.length,pmode:R.pmode,car:stat(E.car),carEx:stat(carX),ppl:P,pplEx:PX,board:board(R,ev,o.log,o.rules,o.until),events:ev.map(e=>({from:hm(e.from),at:hm(e.m),to:hm(e.to),kind:e.kind,text:e.text})),errs:{car:E.car.map(x=>x.e),ppl:E.ppl.map(x=>x.e)}}}
+  return{day:o.day,kind:R.k,records:list.length,pmode:R.pmode,carry:R.carry,car:stat(E.car),carEx:stat(carX),ppl:P,pplEx:PX,board:board(R,ev,o.log,o.rules,o.until),events:ev.map(e=>({from:hm(e.from),at:hm(e.m),to:hm(e.to),kind:e.kind,text:e.text})),errs:{car:E.car.map(x=>x.e),ppl:E.ppl.map(x=>x.e)}}}
 /* 여러 날을 한 번에: 평소 오차(모든 날 오차의 중앙값)를 먼저 구하고 그걸로 이상 징후를 판정 */
-function scoreDays(byDay,rules,logs,untils){const days=Object.keys(byDay).sort(),first=days.map(d=>score(byDay[d],{day:d}));
+function scoreDays(byDay,rules,logs,untils){const days=Object.keys(byDay).sort(),pv=d=>{const p=carryPrev(d);return p&&byDay[p]?byDay[p]:null},first=days.map(d=>score(byDay[d],{day:d,prev:pv(d)}));
   const usual={car:med(first.flatMap(s=>s.errs.car)),ppl:med(first.flatMap(s=>s.errs.ppl))};
-  const out=days.map(d=>{const s=score(byDay[d],{day:d,rules,usual,log:(logs||{})[d]||[],until:(untils||{})[d]});delete s.errs;return s});
+  const out=days.map(d=>{const s=score(byDay[d],{day:d,prev:pv(d),rules,usual,log:(logs||{})[d]||[],until:(untils||{})[d]});delete s.errs;return s});
   const tot=k=>{const xs=out.filter(s=>s[k].n);const n=xs.reduce((a,s)=>a+s[k].n,0);return n?{n,mae:Math.round(xs.reduce((a,s)=>a+s[k].mae*s[k].n,0)/n*10)/10,pct:Math.round(xs.reduce((a,s)=>a+s[k].pct*s[k].n,0)/n*10)/10}:{n:0,mae:null,pct:null}};
   return{rules:rules||{},usual:{car:usual.car==null?null:Math.round(usual.car),ppl:usual.ppl==null?null:Math.round(usual.ppl)},days:out,total:{car:tot('car'),carEx:tot('carEx'),ppl:tot('ppl'),pplEx:tot('pplEx')}}}
 /* 운영자가 넣은 기준을 숫자로: 분·명은 정수, %와 배수는 소수 한 자리 */
@@ -154,5 +170,5 @@ function fbStage(o){const sum=o&&Number.isFinite(o.sum)?o.sum:null,m=o.m,car=sum
   const on=(o.shows||[]).filter(s=>FB.big.includes(s.venue)&&/^\d{1,2}:\d{2}$/.test(s.t)).map(s=>{const st=toM(s.t),end=st+(s.run>0?s.run:FB.run),w=[['입장',st-160,st],['공연 중',st,end+20],['퇴장',end+20,end+110]].find(x=>m>=x[1]&&m<x[2]);return w?{venue:s.venue,name:s.name||'',phase:w[0],from:hm(w[1]),to:hm(w[2])}:null}).filter(Boolean);
   on.sort((a,b)=>FB.big.indexOf(a.venue)-FB.big.indexOf(b.venue));
   return{car,show:on[0]||null}}
-globalThis.OLL={BETA,BETAP,PP,PPA,RIMB,FLOOR,AHEAD,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
+globalThis.OLL={BETA,BETAP,PP,PPA,RIMB,FLOOR,AHEAD,CARRY,carryPrev,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
 })();

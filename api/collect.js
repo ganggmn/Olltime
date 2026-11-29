@@ -53,12 +53,15 @@ async function logForecast(base, auth, slot) {
   if (!r.ok) return `읽기 실패 ${r.status}`;
   const list = (await r.json()).map(x => [Math.round((Date.parse(x.ts) - Date.parse(from)) / 60000), x.parking, x.ppl_lo, x.ppl_hi, x.lvl]);
   if (!list.length) return '오늘 기록 없음';
-  const R = OLL.run(list, { day, isToday: true }), rd = v => (v == null ? null : Math.round(v));
+  /* 같은 공연 둘째 날 이후면 전날 기록도 읽어 전날 보정에 써요(model.js CARRY). 못 읽으면 보정 없이 냄 */
+  const pd = OLL.carryPrev(day); let prev = null;
+  if (pd) { try { const pf = new Date(`${pd}T00:00:00+09:00`).toISOString(), q = await fetch(`${base}/rest/v1/samples?select=ts,parking,ppl_lo,ppl_hi,lvl&ts=gte.${encodeURIComponent(pf)}&ts=lt.${encodeURIComponent(from)}&order=ts.asc&limit=400`, { headers: auth, signal: AbortSignal.timeout(6000) }); if (q.ok) prev = (await q.json()).map(x => [Math.round((Date.parse(x.ts) - Date.parse(pf)) / 60000), x.parking, x.ppl_lo, x.ppl_hi, x.lvl]); } catch (e) { prev = null; } }
+  const R = OLL.run(list, { day, isToday: true, prev }), rd = v => (v == null ? null : Math.round(v));
   const ks = (OLL.EVT[day] || []).find(e => e[0] === 'KSPO DOME');
   const payload = {
     m: list[list.length - 1][0], k: R.k, show: R.isShow, shows: OLL.EVT[day] || [],
     car: { now: R.car.length ? R.car[R.car.length - 1].v : null, fut: R.carFut.map(p => [p.m, rd(p.v)]) },
-    ppl: { now: R.pe.length ? rd(R.pe[R.pe.length - 1].v) : null, fut: R.pFut.map(p => [p.m, rd(p.v)]) },
+    ppl: { now: R.pe.length ? rd(R.pe[R.pe.length - 1].v) : null, fut: R.pFut.map(p => [p.m, rd(p.v)]), carry: R.carry },
     exit_n2: ks ? { st: ks[1], run: ks[2] || 150, fire: n2Fire(list.map(x => [x[0], x[1]]), ks[1], ks[2] || 150) } : null
   };
   const w = await fetch(`${base}/rest/v1/forecast_log`, {

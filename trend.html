@@ -67,7 +67,8 @@ async function load(){
   $('#evt').textContent=(EVT[day]||[]).map(e=>e[1]).join(', ')||'큰 공연 0';
   let j;try{j=await (await fetch(`${API}?day=${day}`)).json()}catch(e){j={ok:false}}
   if(!j.ok||!j.list.length){$('#pb').textContent='기록 연결 실패';$('#cb').textContent='';$('#c1').innerHTML='';$('#c2').innerHTML='';return}
-  const isToday=day===today,R=OLL.run(j.list,{day,isToday}),{ppl,odd,car,carMap,est,pe,profAll,carPast,carFut,pPast,pFut,k,nd}=R,lastCar=car[car.length-1];
+  const pd=OLL.carryPrev(day);let pv=null;if(pd){try{const q=await (await fetch(`${API}?day=${pd}`)).json();if(q.ok&&q.list.length)pv=q.list}catch(e){}}
+  const isToday=day===today,R=OLL.run(j.list,{day,isToday,prev:pv}),{ppl,odd,car,carMap,est,pe,profAll,carPast,carFut,pPast,pFut,k,nd}=R,lastCar=car[car.length-1];
   /* 사람 수 그래프 */
   {const pk=pe.reduce((b,p)=>p.v>b.v?p:b,{v:0,m:0}),fk=pFut.reduce((b,p)=>p.v>b.v?p:b,{v:0,m:0});
    const rowAt=new Map(ppl.map(r=>[r[0],r])),cmp=pPast.filter(p=>rowAt.has(p.m)).map(p=>{const r=rowAt.get(p.m);return p.v<r[1]?r[1]-p.v:p.v>r[2]?p.v-r[2]:0}),inb=cmp.filter(d=>d===0).length,outs=cmp.filter(d=>d>0),em0=new Map(pe.map(p=>[p.m,p.v])),df=pPast.filter(p=>em0.has(p.m)).map(p=>[Math.abs(p.v-em0.get(p.m)),em0.get(p.m)]),da=df.reduce((a,b)=>a+b[0],0)/(df.length||1),dr=df.reduce((a,b)=>a+b[0]/b[1],0)/(df.length||1)*100;
