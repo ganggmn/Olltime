@@ -78,6 +78,9 @@ tr.off td{color:var(--ink-2)}
 .det dl{margin:6px 0 0;display:grid;grid-template-columns:1fr 1fr;column-gap:28px;border-top:0}
 .det dl div{grid-template-columns:110px 1fr;padding:7px 0}.det dd small{display:block;color:var(--ink-2);font-size:12.5px}.det a{color:var(--ink)}
 .mk{cursor:pointer}
+.pwk{position:absolute;z-index:2;width:max-content;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px var(--line);font-size:13px;color:var(--ink-2);white-space:nowrap;line-height:1.6;pointer-events:none}
+.pwk[hidden]{display:none}
+.pwk svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:1180px){.grid2{grid-template-columns:1fr}.box{height:60vh}.pane{max-height:none}.det dl{grid-template-columns:1fr}}
 '''
 page = head + css + '''</style></head><body><main>
@@ -88,9 +91,9 @@ page = head + css + '''</style></head><body><main>
 <span class="sep"></span><b>요일</b><span id="sD" style="display:flex;gap:14px"></span>
 <span class="sep"></span><b>머무는 시간</b><span id="sH" style="display:flex;gap:14px"></span></div>
 <div class="grid2"><div>
-<div class="box" id="box"><div class="ctl"><button type="button" id="zin" aria-label="확대">+</button><button type="button" id="zout" aria-label="축소">−</button><button type="button" id="zr" aria-label="처음 크기" style="font-size:13px">전체</button></div>
+<div class="box" id="box"><span class="pwk" id="pwk" hidden></span><div class="ctl"><button type="button" id="zin" aria-label="확대">+</button><button type="button" id="zout" aria-label="축소">−</button><button type="button" id="zr" aria-label="처음 크기" style="font-size:13px">전체</button></div>
 ''' + svg + '''</div>
-<p class="lg"><span><i style="background:#0A0A0A;border-radius:50%"></i>누구나 쓸 수 있는 곳(번호 = 걸어서 빠른 순, 크기 = 면 수)</span><span><i style="background:#fff;border:1px solid #A1A1AA;border-radius:50%"></i>조건부</span><span><i style="width:20px;height:0;border-top:2.5px solid #0A0A0A;vertical-align:3px"></i>걷는 길</span><span><i class="g"></i>KSPO DOME에서 직선 500m · 1km · 1.5km</span></p>
+<p class="lg"><span><i style="background:#0A0A0A;border-radius:50%"></i>누구나 쓸 수 있는 곳(번호 = 걸어서 빠른 순, 크기 = 면 수)</span><span><i style="background:#fff;border:1px solid #A1A1AA;border-radius:50%"></i>조건부</span><span><i style="width:22px;height:3px;vertical-align:2px;background:radial-gradient(circle,#0A0A0A 1.5px,transparent 1.6px) 0 50%/8px 3px repeat-x"></i>걷는 길</span><span><i class="g"></i>KSPO DOME에서 직선 500m · 1km · 1.5km</span></p>
 <div class="det" id="det"><p style="margin-top:12px">지도 점이나 오른쪽 줄에 마우스를 올리면 그 주차장 정보가 보이고, 누르면 도보 길과 시간을 불러와요.</p></div>
 </div><div class="pane">
 <table><thead><tr><th></th><th>주차장</th><th class="n">도보</th><th>운영</th><th class="n" id="thF">요금</th><th>실시간</th></tr></thead><tbody id="tb"></tbody></table>
@@ -109,7 +112,11 @@ page = head + css + '''</style></head><body><main>
 const D=''' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ''';
 const f=v=>Math.round(v*100)/100,NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
 const svg=$('svg');const SZ=[];const sc=()=>{const r=svg.getBoundingClientRect();return Math.max(V[2]/(r.width||1),V[3]/(r.height||1))};
-const setV=()=>{svg.setAttribute('viewBox',V.map(f).join(' '));const k=sc();SZ.forEach(([e,a])=>{for(const n in a)e.setAttribute(n,f(typeof a[n]==='function'?a[n](k):a[n]*k))})};
+/* 걷는 길 시간표: 방문 계획 지도와 같은 둥근 칸(발자국 + '도보 N분'), 길 가운데에 */
+let LP=null;const PW=$('pwk'),FOOT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg>';
+const placeL=()=>{if(!LP){PW.hidden=true;return}const m=svg.getScreenCTM(),b=$('box').getBoundingClientRect();if(!m)return;const q=new DOMPoint(LP[0],LP[1]).matrixTransform(m);PW.style.left=f(q.x-b.left)+'px';PW.style.top=f(q.y-b.top)+'px';PW.hidden=false};
+const DOTS=new Set();
+const setV=()=>{svg.setAttribute('viewBox',V.map(f).join(' '));const k=sc();SZ.forEach(([e,a])=>{for(const n in a)e.setAttribute(n,f(typeof a[n]==='function'?a[n](k):a[n]*k))});DOTS.forEach(e=>e.setAttribute('stroke-dasharray',`0 ${f(8*k)}`));placeL()};
 const OK=D.lots.filter(r=>r.ok);const xs=OK.map(r=>r.x).concat(D.dome[0]),ys=OK.map(r=>r.y).concat(D.dome[1]);
 const V0=[Math.min(...xs)-70,Math.min(...ys)-60,Math.max(...xs)-Math.min(...xs)+140,Math.max(...ys)-Math.min(...ys)+120];let V=V0.slice();
 const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||$('dyn')).appendChild(e);return e};
@@ -122,9 +129,9 @@ const [dx,dy]=D.dome;[[500,'500m'],[1000,'1km'],[1500,'1.5km']].forEach(([m,s])=
 D.gate.forEach(([n,x,y])=>{const r=el('rect',{fill:'#6B6B74'});SZ.push([r,{x:k=>x-3*k,y:k=>y-3*k,width:6,height:6}]);T(x,y,n,{fs:12,fill:'#6B6B74',dx:6,dy:14})});
 D.stn.forEach(([n,x,y])=>{const r=el('rect',{fill:'#fff',stroke:'#0A0A0A'});SZ.push([r,{x:k=>x-5*k,y:k=>y-5*k,width:10,height:10,'stroke-width':1.5}]);T(x,y,n,{fs:12.5,fw:600,dx:9,dy:5})});
 const RG=el('g',{});const rts=D.lots.map((r,i)=>{if(!r.rp)return null;const p=el('path',{d:r.rp,fill:'none',stroke:'#71717A','stroke-linejoin':'round','stroke-linecap':'round',opacity:.35},RG);const a={'stroke-width':2};SZ.push([p,a]);return {p,a}});
-const KL=el('path',{fill:'none',stroke:'#0A0A0A','stroke-linejoin':'round','stroke-linecap':'round',display:'none'},RG.parentNode);const KLa={'stroke-width':3.5};SZ.push([KL,KLa]);
+/* 고른 주차장의 걷는 길: 방문 계획 지도와 같은 점선(굵기 3px 둥근 점, 8px 간격) */
+const KL=el('path',{fill:'none',stroke:'#0A0A0A','stroke-linejoin':'round','stroke-linecap':'round',display:'none'},RG.parentNode);const KLa={'stroke-width':3};SZ.push([KL,KLa]);DOTS.add(KL);
 const LL=(lo,la)=>{const a=lo-127.12,b=la-37.52,v=[a,b,a*a,b*b,a*b,1],X=D.ll.cx,Y=D.ll.cy;let x=0,y=0;for(let k=0;k<6;k++){x+=X[k]*v[k];y+=Y[k]*v[k]}return [x,y]};
-const RL=T(0,0,'',{fs:13,fw:600});
 const G=el('g',{});const mk=[];
 D.lots.forEach((r,i)=>{const g=el('g',{class:'mk','data-i':i},G);const rad=r.ok?8+Math.sqrt(r.cap)/2.2:4.5;
  const c=el('circle',{cx:r.x,cy:r.y,fill:r.ok?'#0A0A0A':'#fff'},g);const m={g,c,rad,w:r.ok?1.5:1.3,col:r.ok?'#fff':'#A1A1AA'};m.cr=rad;m.cw=m.w;c.setAttribute('stroke',m.col);SZ.push([c,{r:k=>m.cr*k,'stroke-width':k=>m.cw*k}]);
@@ -150,9 +157,9 @@ function detail(i){const r=D.lots[i],dn=DAYS[DAY];
   ['면 수',`${r.cap}면 · ${r.t}`]];
  $('det').innerHTML=`<h2>${r.ok?(i+1)+'. ':''}${r.n}</h2>${r.why.length?`<p>조건부: ${r.why.join(', ')}</p>`:''}<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
 function hl(i){const kw=i>=0?KW[D.lots[i].code]:null,kp=kw&&kw.ok&&kw.path&&kw.path.length>1;
- rts.forEach((q,k)=>{if(!q)return;const on=k===i&&!kp;q.p.setAttribute('stroke',on?'#0A0A0A':'#71717A');q.p.setAttribute('opacity',on?1:(i>=0?.18:.35));q.a['stroke-width']=on?3.5:2;if(on)RG.appendChild(q.p)});
+ rts.forEach((q,k)=>{if(!q)return;const on=k===i&&!kp;q.p.setAttribute('stroke',on?'#0A0A0A':'#71717A');q.p.setAttribute('opacity',on?1:(i>=0?.18:.35));q.a['stroke-width']=on?3:2;if(on)DOTS.add(q.p);else{DOTS.delete(q.p);q.p.removeAttribute('stroke-dasharray')}if(on)RG.appendChild(q.p)});
  if(kp){KL.setAttribute('d','M'+kw.path.map(([lo,la])=>LL(lo,la).map(f).join(' ')).join(' L'));KL.setAttribute('display','');G.parentNode.insertBefore(KL,G)}else KL.setAttribute('display','none');
- if(i>=0&&(kp||rts[i])){const q=kp?KL:rts[i].p,L=q.getTotalLength(),pt=q.getPointAtLength(L*.55);RL.textContent=`도보 ${kp?kw.min:D.lots[i].w}분`;const tl=SZ.find(z=>z[0]===RL);tl[1].x=k=>pt.x+8*k;tl[1].y=k=>pt.y-6*k;RL.style.display=''}else RL.style.display='none';
+ if(i>=0&&(kp||rts[i])){const q=kp?KL:rts[i].p,L=q.getTotalLength(),pt=q.getPointAtLength(L*.5);PW.innerHTML=FOOT+`도보 ${kp?kw.min:D.lots[i].w}분`;LP=[pt.x,pt.y]}else LP=null;
  ON=i;mk.forEach((m,k)=>{const on=k===i,okk=D.lots[k].ok;m.c.setAttribute('stroke',on?'#0A0A0A':m.col);m.c.setAttribute('fill',okk&&!on?'#0A0A0A':'#fff');if(m.t)m.t.setAttribute('fill',on?'#0A0A0A':'#fff');m.cw=on?2.5:m.w;m.cr=on&&!okk?6.5:m.rad;if(on)m.g.parentNode.appendChild(m.g)});setV();
  document.querySelectorAll('#tb tr').forEach(tr=>tr.classList.toggle('on',+tr.dataset.i===i));if(i>=0)detail(i)}
 function draw(){mk.forEach((m,k)=>{m.g.style.display=(ALL||D.lots[k].ok)?'':'none'});$('thF').textContent=`${HR}시간 요금`;
