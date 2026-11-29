@@ -907,7 +907,7 @@ const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending';
  const S=todayShows;
  $('#heroLead').textContent=live?`${num(N.lo)}~${num(N.hi)}명`:'';
  const r=$('#retry');r.hidden=live||(pend&&!r.dataset.busy);r.disabled=pend;r.textContent=pend?'불러오는 중':'다시 불러오기';
- const ph='<span class="ph"></span>',PCAP=2200,plv=v=>{const r=v/PCAP;return r>=.9?['만차','var(--bad)']:r>=.7?['혼잡','var(--warn)']:r>=.5?['다소 혼잡','']:['여유','']},fl=Math.round(FLOORP);
+ const ph='<span class="ph"></span>',PCAP=2200,plv=v=>{const r=v/PCAP;return r>=.9?['만차','var(--bad)']:r>=.7?['약간 혼잡','var(--warn)']:r>=.5?['보통','']:['여유','']},fl=Math.round(FLOORP);
  const fo=$('#facts .fx'),fop=fo&&fo.open?' open':'';
  const park=PARK?(([l,c])=>`<details class="fx"${fop}><summary><span style="font-weight:600${c?';color:'+c:''}">${l}</span> <span class="nw">${num(PARK.sum)} / ${num(PCAP)}대${ic('chevron-down')}</span></summary><span class="cap">장기 제외 ${num(Math.max(0,PARK.sum-fl))}대</span></details>`)(plv(PARK.sum)):pend?ph:'연결 안 됨';
  const wx=()=>[`${N.temp}도`,N.ptype&&N.ptype!=='없음'?N.ptype:'',N.air?`미세먼지 ${N.air}`:''].filter(Boolean).map(x=>`<span class="nw">${esc(x)}</span>`).join(' · ');

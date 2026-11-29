@@ -86,7 +86,7 @@ async function load(){
    const prof=all?profAll:GP.slots_min.map((m,i)=>({m,v:GP.gates[zone][k][i]}));
    const top=Math.max(...prof.map(p=>p.v),...(all?car.map(c=>c.v).concat(carFut.map(c=>c.v)):[0])),step=top>1600?400:top>600?200:top>200?100:50,ymax=all?Math.max(2800,Math.ceil(top/400)*400):Math.ceil(top*1.15/step)*step;
    const ticks=all?[0,1100,1540,1980]:[0,1,2,3,4].map(i=>ymax/4*i),{P,y}=frame($('#c2'),H,ymax,ticks,v=>v?num(v):'0');
-   if(all)[[1100,'50% 다소 혼잡'],[1540,'70% 혼잡'],[1980,'90% 만차']].forEach(([v,l])=>{const t=P('text',{x:X0+4,y:y(v)-4,class:'lb'});t.textContent=l});
+   if(all)[[1100,'50% 보통'],[1540,'70% 약간 혼잡'],[1980,'90% 만차']].forEach(([v,l])=>{const t=P('text',{x:X0+4,y:y(v)-4,class:'lb'});t.textContent=l});
    const pm=prof.reduce((a,b)=>b.v>a.v?b:a),useBase=!all||car.length<6;let pts=prof.map(p=>({m:p.m,p:p.v}));
    if(useBase)P('path',{d:path(prof,y),fill:'none',stroke:all?'#6B6B74':'#0A0A0A','stroke-width':2,'stroke-dasharray':'2 5','stroke-linecap':'round'});
    let stat='';
