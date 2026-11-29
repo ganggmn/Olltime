@@ -1275,9 +1275,8 @@ const LISTR={a:null,b:null};
 /* KOPIS 공연목록의 시설 이름은 '올림픽공원'까지만 와요(공연장 이름 없음). 그래서 공연 이름으로 먼저 맞추고,
    이름으로 못 찾으면 시설 이름에 공연장이 적힌 것이 하나뿐일 때만 그걸 써요 */
 const pickPoster=(rows,s)=>{const VK={'KSPO DOME':['KSPO','체조'],'올림픽홀':['올림픽홀'],'핸드볼경기장':['핸드볼','티켓링크']},nz=x=>String(x||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''),dd=s.d.replace(/-/g,'.');const C=(rows||[]).filter(r=>r.poster&&/^https?:\/\/(www\.)?kopis\.or\.kr\//.test(r.poster)&&/올림픽공원|KSPO|체조|핸드볼|올림픽홀|티켓링크/.test(r.fcltynm||'')&&(!r.prfpdfrom||(r.prfpdfrom<=dd&&dd<=(r.prfpdto||r.prfpdfrom))));const b=nz(s.short),c=nz(s.name),hit=C.find(r=>{const a=nz(r.prfnm);return a&&((b.length>=2&&a.includes(b))||(c.length>=2&&(a.includes(c)||c.includes(a))))});if(hit)return hit.poster.replace(/^http:/,'https:');const v=C.filter(r=>(VK[s.venue]||[]).some(k=>String(r.fcltynm||'').includes(k)));return v.length===1?v[0].poster.replace(/^http:/,'https:'):''};
-const posterOf=async s=>{const key=`${s.d}|${s.venue}|${s.t}`;if(key in POSTER)return POSTER[key];POSTER[key]='';
- try{const d8=s.d.replace(/-/g,''),inR=LISTR.a&&d8>=LISTR.a&&d8<=LISTR.b;POSTER[key]=pickPoster(await kopisRows(inR?LISTR.a:d8,inR?LISTR.b:d8),s)}catch(e){}
- return POSTER[key]};
+/* 같은 공연을 받는 중에 목록이 다시 그려져도 같은 결과를 기다리게, 값이 아니라 기다리는 약속을 담아 둬요 */
+const posterOf=s=>{const key=`${s.d}|${s.venue}|${s.t}`;return POSTER[key]||(POSTER[key]=(async()=>{try{const d8=s.d.replace(/-/g,''),inR=LISTR.a&&d8>=LISTR.a&&d8<=LISTR.b;return pickPoster(await kopisRows(inR?LISTR.a:d8,inR?LISTR.b:d8),s)}catch(e){return''}})())};
 /* 오늘이면 t분 무렵 올림픽공원 혼잡 단계(서울시 실측·예보에서 가장 가까운 값), 아니면 null */
 const showHead=s=>{const m=s.short&&s.short!==s.name&&s.name.startsWith(s.short)?/^[〈《\[「『<]\s*(.+?)\s*[〉》\]」』>]$/.exec(s.name.slice(s.short.length).trim()):null;return m?[m[1],s.short]:[s.name,s.short&&s.short!==s.name?s.short:'']};
 
