@@ -357,13 +357,31 @@ const PMAP=(()=>{const w=$('#world');if(!w)return null;const at=(e,k)=>e.getAttr
  const vp=kids.find(e=>at(e,'fill')==='#E4E4E7'&&at(e,'stroke')==='#52525B');
  const subs=(vp?at(vp,'d').match(/M[^M]*/g)||[]:[]).map(d=>{let x=0,y=0,sx=0,sy=0,n=0;for(const[,c,as]of d.matchAll(/([MLl])([^MLlzZ]*)/g)){const a=(as.match(/-?\d*\.?\d+/g)||[]).map(Number);for(let i=0;i+1<a.length;i+=2){if(c==='l'||(c==='M'&&i>0)){x+=a[i];y+=a[i+1]}else{x=a[i];y=a[i+1]}sx+=x;sy+=y;n++}}return{d:d.trim(),x:sx/n,y:sy/n}});
  return{base,subs,vb:[380,150,600,660]}})();
-/* 작은 지도: 고른 공연장을 검게, 지하철로 오면 내리는 역에서 공연장까지 걷는 길(직선 점선)과 시간을 지도 안에.
+/* 작은 지도: 고른 공연장을 검게, 지하철로 오면 내리는 역에서 공연장까지 걷는 길(카카오 도보 경로, 받기 전엔 직선 점선)과 시간을 지도 안에.
    칸 크기에 맞춰 공연장과 역이 다 들어오게 보는 범위를 다시 잡아요 */
 let PMS={};
 /* 지도 높이 = 공연 제목 위부터 포스터 아래까지 (넓은 화면에서만) */
 const fitPmap=()=>{const a=$('#passH'),b=$('#ppos'),m=$('#pmap');if(!m)return;m.style.height=a&&b&&innerWidth>1000?Math.round(b.getBoundingClientRect().bottom-a.getBoundingClientRect().top)+'px':''};
 addEventListener('resize',fitPmap);
-const drawPmap=()=>{const host=$('#pmap');if(!PMAP||!host)return;const S=PMS,W=host.clientWidth||300,H=host.clientHeight||320,ar=W/H;
+/* 지도 속 걷는 길: 카카오맵 도보 경로(/api/walk, 본 사이트 서버가 그때그때 받아 옴, 저장 안 함)로 역 출구 → 공연장 관람객 출입구 쪽을 그려요.
+   교통약자 모드는 카카오 '계단 회피(ACCESSIBLE)' 길을 받고, 엘리베이터 출구에서 출발해요(올림픽공원역 3번, 몽촌토성역 4번).
+   받은 길에 '계단'·'육교' 안내가 있거나 OpenStreetMap 계단(highway=steps) 6m 안을 지나면 쓰지 않고 우리 계단 없는 길(stepfree.json)을 그대로 그려요.
+   받기 전·못 받으면 지금처럼(직선 점선 또는 계단 없는 길). 검증: analysis/access/kakao_walk_check.json */
+const KWAPI=(location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk',KWC={};
+const kwKey=(stn,venue,acc)=>{const f=(acc?{'올림픽공원역':'opk3','몽촌토성역':'mct4'}:{'올림픽공원역':'opk3','몽촌토성역':'mct1','한성백제역':'hsb2'})[stn],t={'KSPO DOME':'dome','핸드볼경기장':'hand','올림픽홀':'hall'}[venue];return f&&t?`${f}|${t}|${acc?'accessible':'broad'}`:null};
+/* 경도·위도 → 지도 좌표(EPSG:5179 지도 변환을 2차식으로 맞춤, 오차 0.0001 칸 아래) */
+const LL2M=(lo,la)=>{const a=lo-127.12,b=la-37.52,v=[a,b,a*a,b*b,a*b,1],X=[48564.6,1.49871,-1.75969,2.76194,-648.136,397.086],Y=[1.19621,-61022.5,-258.334,-5.1679,4.42217,355.128];let x=0,y=0;for(let k=0;k<6;k++){x+=X[k]*v[k];y+=Y[k]*v[k]}return[x,y]};
+/* OpenStreetMap 계단(highway=steps) 끝점 [위도, 경도] — 교통약자 길 거르기용 */
+const OSM_STEPS=[[[37.51697,127.11888],[37.51711,127.11896]],[[37.51737,127.1199],[37.51777,127.1199]],[[37.517028,127.125668],[37.516749,127.12584]],[[37.51788,127.11948],[37.51802,127.11949]]];
+const kwStepsNear=path=>{const P_=([la,lo])=>[lo*88200,la*111000],Q=path.map(([x,y])=>P_([y,x])),ds=(p,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/L));return Math.hypot(p[0]-a[0]-t*vx,p[1]-a[1]-t*vy)};
+ return OSM_STEPS.some(s=>{const a=P_(s[0]),b=P_(s[1]);let n=0;for(let i=0;i<=10;i++){const q=[a[0]+(b[0]-a[0])*i/10,a[1]+(b[1]-a[1])*i/10];let m=1e9;for(let k=0;k+1<Q.length;k++)m=Math.min(m,ds(q,Q[k],Q[k+1]));if(m<6)n++}return n>=5})};
+const kwLoad=key=>{if(KWC[key])return;KWC[key]={st:'wait'};const[f,t,mode]=key.split('|');
+ fetch(`${KWAPI}?from=${f}&to=${t}&mode=${mode}`,{signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined}).then(r=>r.json()).then(j=>{
+  if(!j||!j.ok||!Array.isArray(j.path)||j.path.length<2)throw 0;
+  const acc=mode==='accessible';if(acc&&((j.steps||[]).some(x=>/계단|육교/.test(x.text))||kwStepsNear(j.path))){KWC[key]={st:'skip'};return}
+  const min=acc?accMin(j.m):j.min;KWC[key]={st:'ok',pts:j.path.map(p=>LL2M(p[0],p[1])),min,txt:acc?`계단 없는 길 ${min}분`:`도보 ${min}분`}}).catch(()=>{KWC[key]={st:'fail'}})
+ .finally(()=>{if(PMS.kw===key)drawPmap()})};
+const drawPmap=()=>{const host=$('#pmap');if(!PMAP||!host)return;const S0=PMS,KC=S0.kw&&KWC[S0.kw];if(S0.kw&&!KC)kwLoad(S0.kw);const S=KC&&KC.st==='ok'?{...S0,path:KC.pts,walk:KC.min,wtxt:KC.txt}:S0,W=host.clientWidth||300,H=host.clientHeight||320,ar=W/H;
  const v=S.venue&&VEN[S.venue],st=S.st;
  const hb=v&&PMAP.subs.map(o=>[Math.hypot(o.x-v[0],o.y-v[1]),o]).sort((a,b)=>a[0]-b[0])[0],hit=hb&&hb[0]<40?hb[1].d:'';
  /* 보는 범위: 공연장·역 둘레 + 이름표 자리(위 70px, 아래 64px, 옆 24px)를 화면 비율에 맞춰 넓힘 */
@@ -453,7 +471,7 @@ const renderPass=say=>{let cap,title,sub,bigT,bigS,bigH='',msg='',msgH='',why=''
   $('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><h3 id="passH" tabindex="-1">${esc(ti)}</h3>${by?`<p class="pby">${esc(by)}</p>`:''}<div class="ppos" id="ppos" data-k="${esc(key)}"><span>${esc(destName)}</span></div><dl class="pdl">${dl.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;fitPmap();
   if(sh)posterOf(sh).then(u=>{const b=$('#ppos');if(!u||!b||b.dataset.k!==key)return;const im=new Image();im.alt=`${sh.name} 포스터`;im.referrerPolicy='no-referrer';im.onload=()=>{if(b.isConnected&&b.dataset.k===key){b.textContent='';b.appendChild(im);b.classList.add('has')}};im.src=u})}
  /* 오른쪽: 공연장 지도와 길찾기 */
- PMS=P.auto?{}:{venue:sh?sh.venue:'',sub:sh?`${sh.t} ${sh.short}`:'',st:pst,walk:pwk,path:ppath,wtxt:pwt};drawPmap();
+ PMS=P.auto?{}:{venue:sh?sh.venue:'',sub:sh?`${sh.t} ${sh.short}`:'',st:pst,walk:pwk,path:ppath,wtxt:pwt,kw:pst&&sh?kwKey(pst.name,sh.venue,P.acc):null};drawPmap();
  $('#pkakao').href=kakao;
  if(say)$('#srPass').textContent=`${title}. ${bigT}${/^(에|까지|부터|전후|이면)/.test(msg||bigS)?'':' '}${msg||bigS}.${modeTxt?' '+modeTxt+'.':''}`};
 
