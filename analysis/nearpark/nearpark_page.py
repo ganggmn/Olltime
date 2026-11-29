@@ -47,7 +47,7 @@ for l in L['lots']:
                      stn=l['stn'], stn_m=l['stn_m'], ok=1 if l['ok'] else 0, why=l['why'] + l['hours'], addr=l['addr'], rt=None,  # 실시간은 페이지가 /api/nearrt에서 그때그때 받아요
                      
                      di=l['di'], pay=l['pay'], std=l['std'], sync=l['sync']))
-lots.sort(key=lambda r: (-r['ok'], r['wm']))
+lots.sort(key=lambda r: (-r['ok'], r['m']))  # KSPO DOME에서 직선거리 순(갱민 요청: 도보 시간은 카카오 값이 들어오며 바뀌므로 순서는 거리로 고정)
 STN = [('몽촌토성역', 37.517533, 127.112670), ('방이역', 37.508643, 127.126039), ('한성백제역', 37.516670, 127.116213), ('올림픽공원역', 37.516148, 127.130930),
        ('둔촌오륜역', 37.519841, 127.138418), ('둔촌동역', 37.527802, 127.136243), ('강동구청역', 37.530694, 127.120623)]
 GATE = [('북2문', 37.523703, 127.127884), ('동2문', 37.515869, 127.130401), ('남2문', 37.514249, 127.122817), ('서2문', 37.522195, 127.115862)]
@@ -112,7 +112,7 @@ page = head + css + '''</style></head><body><script>if(/[?&]embed/.test(location
 <div class="grid2"><div>
 <div class="box" id="box"><span class="pwk" id="pwk" hidden></span><div class="ctl"><button type="button" id="zin" aria-label="확대">+</button><button type="button" id="zout" aria-label="축소">−</button><button type="button" id="zr" aria-label="처음 크기" style="font-size:13px">전체</button></div>
 ''' + svg + '''</div>
-<p class="lg"><span><i style="background:#0A0A0A;border-radius:50%"></i>누구나 쓸 수 있는 곳(번호 = 걸어서 빠른 순, 크기 = 면 수)</span><span class="lgc"><i style="background:#fff;border:1px solid #A1A1AA;border-radius:50%"></i>조건부</span><span><i style="width:22px;height:3px;vertical-align:2px;background:radial-gradient(circle,#0A0A0A 1.5px,transparent 1.6px) 0 50%/8px 3px repeat-x"></i>걷는 길</span></p>
+<p class="lg"><span><i style="background:#0A0A0A;border-radius:50%"></i>누구나 쓸 수 있는 곳(번호 = KSPO DOME에서 직선으로 가까운 순, 크기 = 면 수)</span><span class="lgc"><i style="background:#fff;border:1px solid #A1A1AA;border-radius:50%"></i>조건부</span><span><i style="width:22px;height:3px;vertical-align:2px;background:radial-gradient(circle,#0A0A0A 1.5px,transparent 1.6px) 0 50%/8px 3px repeat-x"></i>걷는 길</span></p>
 <div class="det" id="det"><p style="margin-top:12px">지도 점이나 오른쪽 줄에 마우스를 올리면 그 주차장 정보가 보이고, 누르면 도보 길과 시간을 불러와요.</p></div>
 </div><div class="pane">
 <table><thead><tr><th></th><th>주차장</th><th class="n">도보</th><th>운영</th><th class="n" id="thF">요금</th><th>실시간</th></tr></thead><tbody id="tb"></tbody></table><button type="button" class="more" id="more" hidden>더 보기</button>
@@ -198,7 +198,7 @@ function hl(i){const kw=i>=0?KW[D.lots[i].code]:null,kp=kw&&kw.ok&&kw.path&&kw.p
  document.querySelectorAll('#tb tr').forEach(tr=>tr.classList.toggle('on',+tr.dataset.i===i));if(i>=0)detail(i)}
 function draw(){mk.forEach((m,k)=>{m.g.style.display=(ALL||D.lots[k].ok)?'':'none'});$('thF').textContent=`${HR}시간 요금`;
  let nshow=0;const LIM=MORE?1e9:5,NOK=D.lots.filter(r=>r.ok).length;
- $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r.ok)||(r.ok&&++nshow>LIM)?'':`<tr data-i="${i}" class="${r.ok?'':'off'}"><td class="k">${r.ok?i+1:''}</td><td>${r.n}<small>${r.ok?r.addr:r.why.join(' · ')}</small></td><td class="n">${(k=>k&&k.ok?`${k.min}분<small>${k.m.toLocaleString('ko-KR')}m</small>`:KB[r.code]?`${KB[r.code].min}분<small>${KB[r.code].m.toLocaleString('ko-KR')}m</small>`:`약 ${r.w}분<small>${r.wm.toLocaleString('ko-KR')}m</small>`)(KW[r.code])}</td><td class="nw">${hrs(r.h[DAY])}</td><td class="n">${won(fee(r,HR))}</td><td>${r.rt?`<b>${rtx(r)}</b><small>${rtsub(r)}</small>`:'무'}</td></tr>`).join('');
+ $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r.ok)||(r.ok&&++nshow>LIM)?'':`<tr data-i="${i}" class="${r.ok?'':'off'}"><td class="k">${r.ok?i+1:''}</td><td>${r.n}<small>${r.ok?`${r.addr} · 직선 ${r.m.toLocaleString('ko-KR')}m`:r.why.join(' · ')}</small></td><td class="n">${(k=>k&&k.ok?`${k.min}분<small>${k.m.toLocaleString('ko-KR')}m</small>`:KB[r.code]?`${KB[r.code].min}분<small>${KB[r.code].m.toLocaleString('ko-KR')}m</small>`:`약 ${r.w}분<small>${r.wm.toLocaleString('ko-KR')}m</small>`)(KW[r.code])}</td><td class="nw">${hrs(r.h[DAY])}</td><td class="n">${won(fee(r,HR))}</td><td>${r.rt?`<b>${rtx(r)}</b><small>${rtsub(r)}</small>`:'무'}</td></tr>`).join('');
  $('more').hidden=MORE||NOK<=5;
  $('vA').setAttribute('aria-pressed',String(!ALL));$('vB').setAttribute('aria-pressed',String(ALL));
  document.querySelectorAll('#sD button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===DAY)));document.querySelectorAll('#sH button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===HR)));
