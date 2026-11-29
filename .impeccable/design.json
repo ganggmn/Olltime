@@ -1,0 +1,172 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-11-30T03:14+09:00",
+ "title": "Design System: 올타임",
+ "extensions": {
+  "colorMeta": {
+   "bg": {
+    "role": "neutral",
+    "displayName": "바탕",
+    "canonical": "#FAFAFA"
+   },
+   "surface": {
+    "role": "neutral",
+    "displayName": "면",
+    "canonical": "#FFFFFF"
+   },
+   "surface-2": {
+    "role": "neutral",
+    "displayName": "옅은 면",
+    "canonical": "#F4F4F5"
+   },
+   "ink": {
+    "role": "neutral",
+    "displayName": "먹",
+    "canonical": "#0A0A0A"
+   },
+   "ink-2": {
+    "role": "neutral",
+    "displayName": "보조 글자",
+    "canonical": "#6B6B74"
+   },
+   "ink-3": {
+    "role": "neutral",
+    "displayName": "흐린 글자",
+    "canonical": "#A1A1AA"
+   },
+   "line": {
+    "role": "neutral",
+    "displayName": "선",
+    "canonical": "#D4D4D8"
+   },
+   "line-weak": {
+    "role": "neutral",
+    "displayName": "약한 선",
+    "canonical": "#E5E5E5"
+   },
+   "ok": {
+    "role": "status",
+    "displayName": "여유",
+    "canonical": "#15803D"
+   },
+   "warn": {
+    "role": "status",
+    "displayName": "약간 혼잡",
+    "canonical": "#8F6300"
+   },
+   "warn-fill": {
+    "role": "status",
+    "displayName": "약간 혼잡 채움",
+    "canonical": "#FFD64D"
+   },
+   "bad": {
+    "role": "status",
+    "displayName": "혼잡·만차",
+    "canonical": "#B91C1C"
+   },
+   "bad-fill": {
+    "role": "status",
+    "displayName": "혼잡·만차 채움",
+    "canonical": "#E76767"
+   },
+   "subway-5": {
+    "role": "data",
+    "displayName": "5호선",
+    "canonical": "#8F62A3"
+   },
+   "subway-8": {
+    "role": "data",
+    "displayName": "8호선",
+    "canonical": "#E6186C"
+   },
+   "subway-9": {
+    "role": "data",
+    "displayName": "9호선",
+    "canonical": "#BDB092"
+   }
+  },
+  "shadows": [
+   {
+    "name": "map-overlay",
+    "value": "0 4px 14px rgba(10,10,10,.12)",
+    "purpose": "지도 위에 떠 있는 이름표·도보 시간 표시에만"
+   }
+  ],
+  "motion": [
+   {
+    "name": "state",
+    "value": "background .2s, color .2s, transform .1s",
+    "purpose": "버튼·탭 상태 변화. 줄어든 움직임 설정이면 끔"
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "phone",
+    "value": "560px"
+   },
+   {
+    "name": "narrow",
+    "value": "760px"
+   },
+   {
+    "name": "tablet",
+    "value": "1180px"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "주요 버튼",
+   "kind": "button",
+   "refersTo": "button-primary",
+   "description": "먹색 바탕, 44px, 둥근 8px",
+   "html": "<a class=\"ds-btn\" href=\"#\">카카오맵 길찾기</a>",
+   "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 24px;border-radius:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#FAFAFA;font:600 16px/1 Pretendard,sans-serif;text-decoration:none;transition:background .2s,color .2s,transform .1s}.ds-btn:hover{background:#fff;color:#0A0A0A}.ds-btn:active{transform:scale(.98)}"
+  },
+  {
+   "name": "근거 목록 줄",
+   "kind": "custom",
+   "refersTo": "",
+   "description": "이름 · 숫자 · 근거 · 검증 링크를 가는 선으로 나눈 줄(운영·검증 허브)",
+   "html": "<ul class=\"ds-cl\"><li><span class=\"k\">주차장 예측</span><span class=\"n\">87.7% → 92.3%</span><span class=\"e\">내일 → 2시간 전 보정</span><span class=\"v\">검증 <a href=\"#\">1</a></span></li></ul>",
+   "css": ".ds-cl{list-style:none;margin:0;padding:0;border-top:1px solid #D4D4D8;font-family:Pretendard,sans-serif}.ds-cl li{display:grid;grid-template-columns:14rem 12rem 1fr 7rem;gap:4px 32px;align-items:baseline;padding:16px 0;border-bottom:1px solid #E5E5E5}.ds-cl .k{font-weight:600}.ds-cl .n{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}.ds-cl .e,.ds-cl .v{font-size:14px;color:#6B6B74}.ds-cl .v{text-align:right}.ds-cl .v a{color:#0A0A0A}"
+  }
+ ],
+ "narrative": {
+  "northStar": "탭마다 달라요(미정) — 작업할 부분이 정해지면 그 부분에 맞춰 정함",
+  "overview": "무채색 바탕에 숫자·출처·단위가 주인공. 가는 선과 여백으로 나누고, 색은 상태와 지하철 노선에만. 설명 문장 대신 수치·출처·단위, 표준어. 데스크톱 먼저.",
+  "keyCharacteristics": [
+   "무채색 + 상태색·노선색만",
+   "Pretendard 400·600",
+   "가는 선, 그림자는 지도 위에만",
+   "칩·카드 그림자·이모지·꾸밈용 강조색 없음",
+   "시키지 않은 문구 없음"
+  ],
+  "rules": [
+   {
+    "name": "색은 상태에만",
+    "body": "꾸밈용 강조색 없음. 색이 보이면 상태나 노선.",
+    "section": "colors"
+   },
+   {
+    "name": "그림자는 지도 위에만",
+    "body": "카드·상자·버튼에 그림자 없음.",
+    "section": "elevation"
+   }
+  ],
+  "dos": [
+   "숫자 옆에 출처·단위·기준 시각",
+   "선과 여백으로 묶음",
+   "데스크톱 먼저",
+   "새 문구는 시안으로 먼저 묻기"
+  ],
+  "donts": [
+   "칩·카드 그림자·이모지·꾸밈용 강조색",
+   "같은 크기 큰 숫자 카드 늘어놓기",
+   "제목 위 작은 머리말",
+   "상자 안의 상자",
+   "색만으로 상태 전달",
+   "계속 바뀌는 개수를 손으로 박기"
+  ]
+ }
+}
