@@ -579,7 +579,7 @@ $('#lmore').addEventListener('click',e=>{if(e.target.closest('#lmb')){showAll=tr
  $('.ptabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=tabs.indexOf(document.activeElement);if(i<0)return;const n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];pick(n.id);n.focus();e.preventDefault()});
  pick('pt-map');
  /* 근처 주차장 칸: 화면 가까이 오면 불러와요 */
- {const f=$('#nearf');if(f){const go=()=>{if(f.src)return;f.addEventListener('load',()=>{fit(f);try{new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});const lay=(location.search.match(/[?&]near=([abc])/)||[])[1];f.src=f.dataset.src+(lay?'&lay='+lay:'')}; /* 시안 비교: ?near=a|b|c면 지도 오른쪽 배치 */
+ {const f=$('#nearf');if(f){const go=()=>{if(f.src)return;f.addEventListener('load',()=>{fit(f);try{new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});f.src=f.dataset.src};
   if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();go()}},{rootMargin:'800px 0px'});io.observe(f)}else go()}}
  /* 방문 계획에서 고른 날과 시각을 위 지도로 */
  $('#toMap').onclick=()=>{const d=!P.day||P.day==='none'?TODAY:P.day,sh=P.what==='show'?SHOWS[P.show]:null,t=sh?pred(sh).inPk:d===TODAY?nowC():900;

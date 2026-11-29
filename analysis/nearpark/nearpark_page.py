@@ -94,17 +94,14 @@ tr.off td{color:var(--ink-2)}
 .more{all:unset;cursor:pointer;display:block;width:100%;padding:12px 0;text-align:center;font-size:14px;color:var(--ink);border-bottom:1px solid var(--line-weak)}
 .more:hover{background:#F0F0F2}.more:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .em .det{margin-top:16px}.em .det dl{grid-template-columns:1fr}.em .det dl div{grid-template-columns:96px 1fr}
-/* 시안: 지도를 오른쪽으로(?lay=a|b|c). 방문 계획처럼 가는 세로선으로 나누고 44px 띄움
-   a = 방문 계획 지도와 같은 폭(3.4 : 8.6, 세로 3:4) · b = 지도 5 : 표 7 · c = 반반 */
-.em.r .grid2{gap:0}
+/* 메인에 끼울 때 지도는 오른쪽(표 7 : 지도 5, 갱민이 B안으로 정함). 방문 계획처럼 가는 세로선으로 나누고 44px 띄움 */
+.em.r .grid2{gap:0;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
 .em.r .grid2>div:first-child{order:2;padding-left:44px;border-left:1px solid var(--line)}
 .em.r .pane{padding-right:44px}
-.em.r-a .grid2{grid-template-columns:minmax(0,8.6fr) minmax(0,3.4fr)}.em.r-a .box{height:auto;min-height:0;aspect-ratio:3/4}
-.em.r-b .grid2{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.em.r-b .box{height:460px}
-.em.r-c .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-@media(max-width:1180px){.em .grid2{grid-template-columns:1fr}.em .box{height:60vh}}
+.em.r .box{height:460px}
+@media(max-width:1180px){.em .grid2,.em.r .grid2{grid-template-columns:1fr}.em .box,.em.r .box{height:60vh}.em.r .grid2>div:first-child{padding-left:0;border-left:0;margin-top:16px}.em.r .pane{padding-right:0}}
 '''
-page = head + css + '''</style></head><body><script>if(/[?&]embed/.test(location.search)){const c=document.documentElement.classList,m=location.search.match(/[?&]lay=([abc])/);c.add('em');if(m)c.add('r','r-'+m[1])}</script><main>
+page = head + css + '''</style></head><body><script>if(/[?&]embed/.test(location.search))document.documentElement.classList.add('em','r')</script><main>
 <div class="top"><div><h1>올공 만차 때 근처 주차장 · 시안</h1>
 <p class="sub">서울시 주차정보안내시스템에 올라 있는 송파·강동 주차장 중 KSPO DOME 1.6km 안 70곳에서 골랐어요 · 분석용 미리보기</p></div></div>
 <div class="seg" role="group" aria-label="보기">
