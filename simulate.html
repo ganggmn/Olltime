@@ -41,7 +41,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .facts.one{grid-template-columns:minmax(0,1fr)}
 .facts div{display:grid;align-content:start;gap:2px;min-width:0}.facts div+div{padding-left:16px;border-left:1px solid var(--line-weak)}
 .facts dt{font-size:13px;line-height:1.4;color:var(--ink-2)}.facts dd{margin:0;font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums}
-.facts dd .cap{font-size:13px;line-height:1.5;margin-top:2px}
+.facts dd .cap{display:block;font-size:13px;line-height:1.5;margin-top:2px}.facts .nw{white-space:nowrap}.facts .lvw{font-weight:600}
 .kv{margin:24px 0 0;display:grid;border-top:1px solid var(--line-weak)}
 .kv div{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line-weak);font-size:14px;line-height:1.55}
 .kv dt{color:var(--ink-2)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
@@ -51,7 +51,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 #urlnote{word-break:break-all}
 
 /* 시나리오 설정: 묶음마다 접기 */
-.set{margin-top:36px;border-top:1px solid var(--line)}
+.set{margin-top:36px;padding-top:4px;border-top:1px solid var(--line)}
 details.grp{border-bottom:1px solid var(--line-weak)}
 details.grp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:48px}details.grp>summary::-webkit-details-marker{display:none}
 details.grp>summary h2{font-size:15px;font-weight:600;margin:0}
@@ -66,7 +66,7 @@ details.grp>.bd{padding:4px 0 20px}
 /* 오른쪽 묶음: 첫 화면 오른쪽 상자와 같은 밑줄 탭 */
 .ptabs{display:flex;border-bottom:1px solid var(--line);margin-top:-8px}
 .ptabs button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 4px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-2);font:inherit;font-size:15px;white-space:nowrap;cursor:pointer}
-.ptabs button:hover{color:var(--ink)}.ptabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.ptabs button[hidden]{display:none}.ptabs button:hover{color:var(--ink)}.ptabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
 .ptabs button:focus-visible{outline-offset:-4px}
 .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .pv{padding-top:20px}
@@ -113,7 +113,7 @@ ol.tl time{font-weight:600;font-variant-numeric:tabular-nums}ol.tl span{display:
 .mt .cap{font-size:13px;line-height:1.5}.mt .v{font-size:20px;font-weight:600;line-height:1.45;margin-top:2px;font-variant-numeric:tabular-nums}
 .src{font-size:13px;color:var(--ink-2);margin-top:36px}
 @media(max-width:1000px){.hgrid{grid-template-columns:minmax(0,1fr)}.h-t{padding-right:0}.h-m{padding-left:0;border-left:0;margin-top:36px}.bar{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.two>div+div{margin-top:24px}.metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mt:nth-child(3n+1){padding-left:16px;border-left:1px solid var(--line-weak)}.mt:nth-child(odd){padding-left:0;border-left:0}.hh{font-size:32px}}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.two>div+div{margin-top:24px}.metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mt:nth-child(3n+1){padding-left:16px;border-left:1px solid var(--line-weak)}.mt:nth-child(odd){padding-left:0;border-left:0}.hh{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.btn:active{transform:none}}
 </style>
 <script>if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('em');else{var u='/hub#simulate'+(location.hash.length>1?'/'+location.hash.slice(1):'');try{top.location.replace(u)}catch(e){location.replace(u)}}</script>
@@ -324,12 +324,13 @@ function scrub(r,o){const now=r.now,S=r.series,all=o.mode!=='agency',P0=[],C0=[]
 /* 그 시각 이용자 화면: 첫 화면과 같은 틀(날짜 · 큰 상태 · 사람 수 · 주차장) */
 const DOW='일월화수목금토',dayLabel=d=>{const t=new Date(d+'T00:00:00Z');return `${t.getUTCMonth()+1}월 ${t.getUTCDate()}일 ${DOW[t.getUTCDay()]}요일`};
 const lvCls=l=>l==='약간 혼잡'?'lv-약간':l==='혼잡'?'lv-혼잡':l==='만차'?'lv-만차':'';
-const parkTxt=c=>c.park?`${c.park.lvl} ${num(c.park.sum)} / ${num(c.park.cap)}대`:'주차 값 없음';
+const parkTxt=c=>c.park?`${num(c.park.sum)} / ${num(c.park.cap)}대`:'주차 값 없음';
 function hero(r,o,r0,ch){const c=r.screen,c0=r0.screen,AR=(f,cc)=>ch.length?OSIM.arrow(f(c0),f(cc)):f(cc);
   $('#heroCap').textContent=`${dayLabel(o.day)} ${hm(r.now)} · 이용자 화면`;
   if(c.city){$('#heroH').innerHTML=`지금 <span class="${lvCls(c.city.lvl)}">${esc(c.city.lvl)}</span>`;$('#heroLead').textContent=AR(x=>x.city?`${num(x.city.lo)}~${num(x.city.hi)}명`:'-',c);$('#heroSrc').textContent=`${c.city.t} · ${c.city.src}`}
   else{$('#heroH').innerHTML=c.park?`주차 <span class="${lvCls(c.park.lvl)}">${esc(c.park.lvl)}</span>`:'연결 안 됨';$('#heroLead').textContent=c.show?`${c.show.venue} ${c.show.phase} · ~${c.show.to}`:'';$('#heroSrc').textContent=`대체 모드 · ${c.fbSrc}`}
-  const F=[[`주차장`,`<span class="${c.park?lvCls(c.park.lvl):''}">${esc(AR(parkTxt,c))}</span><span class="cap">${esc(c.parkSrc)}</span>`]];
+  const lv0=c0.park?c0.park.lvl:'',lv1=c.park?c.park.lvl:'',lvH=x=>x?`<span class="lvw ${lvCls(x)}">${esc(x)}</span>`:'';
+  const F=[[`주차장`,`${ch.length&&lv0!==lv1?`${lvH(lv0)} → `:''}${lvH(lv1)} <span class="nw">${esc(AR(parkTxt,c))}</span><span class="cap">${esc(c.parkSrc)}</span>`]];
   if(!c.agency)F.push([`올타임 추정`,`${esc(AR(x=>x.pe!=null?num(x.pe)+'명':'없음',c))}<span class="cap">${esc(c.peSrc)}</span>`]);
   $('#facts').className='facts'+(F.length<2?' one':'');$('#facts').innerHTML=F.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   /* 지표: 2시간 뒤 · 방문 계획(퇴장 시작 예상) */
