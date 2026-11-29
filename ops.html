@@ -47,7 +47,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .post .no,.pin{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font:600 13px/24px Pretendard,system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
 .post .pl{font-weight:600;font-size:16px;line-height:24px}.post .rw{margin:6px 0 0;font-size:15px}.post .rw time{font-weight:600;font-variant-numeric:tabular-nums;margin-right:8px}
 .post .why{display:block;font-size:13px;color:var(--ink-2)}
-#pmap{height:300px;margin-top:10px;border:1px solid var(--line);background:var(--surface-2)}.pin{border:2px solid #fff;box-sizing:content-box}
+#pmap{height:360px;margin-top:10px;border:1px solid var(--line);background:var(--surface-2)}.pin{border:2px solid #fff;box-sizing:content-box}
 .leaflet-container{font-family:Pretendard,system-ui,sans-serif}.leaflet-tile-pane{filter:grayscale(1) contrast(.92) brightness(1.04)}
 </style>
 <body><main>
@@ -152,19 +152,18 @@ function render(){
 const PT={opk3:['올림픽공원역 3번 출구 앞',37.516172,127.130716,[-4,26]],e2:['동2문 앞',37.515869,127.130401,[30,8]],n2:['북2문',37.523703,127.127884],s2:['남2문',37.514249,127.122817],'KSPO DOME':['KSPO DOME 앞',37.51845,127.1274],'핸드볼경기장':['핸드볼경기장 앞',37.51766,127.1271],'올림픽홀':['올림픽홀 앞',37.514818,127.12716],all:['공원 전체']};
 let PM=null,PL=null;
 function posts(o,B){const it=[],mx=(a,r)=>Math.max(...a.slice(r.a,r.b+1)),tt=r=>`${hm(r.a*10)}–${hm(r.b*10+10)}`;
-  const dens=r=>{let k=0;for(let b=r.a;b<=r.b;b++)k=Math.max(k,OLL.densOf((o.we[b]+o.inE[b])/10/WID).k);return k.toFixed(2)};
-  runs(B,b=>o.inE[b]>=W_HOT).forEach(r=>it.push({k:'opk3',t:r.a*10,tm:tt(r),w:'입장 · 역 → 공연장',a:`10분 최대 ${num(mx(o.inE,r))}명`,y:`지하철 이용분(실제 ≥) · 보도 폭 ${WID}m · 최대 ${dens(r)}명/m²`}));
-  runs(B,b=>o.we[b]>=W_HOT).forEach(r=>it.push({k:'opk3',t:r.a*10,tm:tt(r),w:'퇴장 · 공연장 → 역',a:`10분 최대 ${num(mx(o.we,r))}명`,y:`지하철 이용분(실제 ≥) · 보도 폭 ${WID}m · 최대 ${dens(r)}명/m²`}));
-  runs(B,b=>o.we[b]>=W_HOT&&o.cd[b]>=C_WARN).forEach(r=>it.push({k:'e2',t:r.a*10,tm:tt(r),w:'사람·차 겹침',a:`사람 ${num(mx(o.we,r))}명 · 차 ${num(mx(o.cd,r))}대 / 10분`,y:'역 출구–동2문 60m · 동2문 출차 = 2025 공연 뒤 출차 기록'}));
-  runs(B,b=>o.cn[b]>=C_HOT).forEach(r=>it.push({k:'n2',t:r.a*10,tm:tt(r),w:'출차 몰림 · 차량 대기',a:`평소 + 최대 ${num(mx(o.cn,r))}대 / 10분`,y:'북2문 최대 약 90대/10분 · 2025 공연 뒤 출차 기록'}));
-  runs(B,b=>o.cs[b]>=C_WARN).forEach(r=>it.push({k:'s2',t:r.a*10,tm:tt(r),w:'출차 몰림',a:`평소 + 최대 ${num(mx(o.cs,r))}대 / 10분`,y:'2025 공연 뒤 출차 기록'}));
+  runs(B,b=>o.inE[b]>=W_HOT).forEach(r=>it.push({k:'opk3',t:r.a*10,tm:tt(r),w:'입장 · 역 → 공연장',a:`10분 최대 ${num(mx(o.inE,r))}명`,y:`기준 10분 ${W_HOT}명 이상 · 지하철 하차 증가(공연일 기록) · 지하철 이용분만, 실제 ≥`}));
+  runs(B,b=>o.we[b]>=W_HOT).forEach(r=>it.push({k:'opk3',t:r.a*10,tm:tt(r),w:'퇴장 · 공연장 → 역',a:`10분 최대 ${num(mx(o.we,r))}명`,y:`기준 10분 ${W_HOT}명 이상 · 지하철 승차 증가(공연 60일) · 지하철 이용분만, 실제 ≥`}));
+  runs(B,b=>o.we[b]>=W_HOT&&o.cd[b]>=C_WARN).forEach(r=>it.push({k:'e2',t:r.a*10,tm:tt(r),w:'사람·차 겹침',a:`사람 ${num(mx(o.we,r))}명 · 차 ${num(mx(o.cd,r))}대 / 10분`,y:`기준 사람 10분 ${W_HOT}명 + 차 ${C_WARN}대 이상 · 역 출구–동2문 60m · 출차 = 2025 공연 뒤 입출차 기록`}));
+  runs(B,b=>o.cn[b]>=C_HOT).forEach(r=>it.push({k:'n2',t:r.a*10,tm:tt(r),w:'출차 몰림 · 차량 대기',a:`평소 + 최대 ${num(mx(o.cn,r))}대 / 10분`,y:`기준 10분 ${C_HOT}대 이상 · 북2문 최대 약 90대/10분 · 2025 공연 뒤 입출차 기록`}));
+  runs(B,b=>o.cs[b]>=C_WARN).forEach(r=>it.push({k:'s2',t:r.a*10,tm:tt(r),w:'출차 몰림',a:`평소 + 최대 ${num(mx(o.cs,r))}대 / 10분`,y:`기준 10분 ${C_WARN}대 이상 · 2025 공연 뒤 입출차 기록`}));
   shows.forEach(x=>it.push({k:x.v,t:x.e+LAG,tm:hm(x.e+LAG),w:'퇴장 시작 예상',a:`관객 ${num(x.a)}명`,y:`끝 ${hm(x.e)}(${x.det?'실시간 값으로 맞춘 시각':'예정'}) + ${LAG}분 · 관객 수 = 임시값`}));
   const ex=shows.map(x=>x.e+LAG).sort((a,b)=>a-b);if(new Set(shows.map(x=>x.v)).size>1&&ex.some((m,i)=>i&&m-ex[i-1]<=30))it.push({k:'all',t:ex[0],tm:`${hm(ex[0])}–${hm(ex[ex.length-1])}`,w:'퇴장 동선 겹침',a:shows.map(x=>`${x.v} ${num(x.a)}명`).join(' · '),y:'두 공연장 퇴장 시작 30분 안'});
   const grp=[];it.sort((a,b)=>a.t-b.t).forEach(x=>{let g=grp.find(g=>g.k===x.k);if(!g)grp.push(g={k:x.k,it:[]});g.it.push(x)});
   let n=0;grp.forEach(g=>{if(PT[g.k][1])g.n=++n});
   $('#post').innerHTML=grp.length?grp.map(g=>`<li><span class="no"${g.n?'':' style="background:var(--ink-3)"'}>${g.n||'·'}</span><div><span class="pl">${PT[g.k][0]}</span>${g.it.map(x=>`<p class="rw"><time>${x.tm}</time>${x.w} · <b style="font-weight:600">${x.a}</b><span class="why">${x.y}</span></p>`).join('')}</div></li>`).join(''):'<li><span></span><div class="sub">공연 추가 → 배치 지점</div></li>';
   if(typeof L==='undefined')return;
-  if(!PM){PM=L.map('pmap',{scrollWheelZoom:false,attributionControl:true});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap 기여자'}).addTo(PM);PM.attributionControl.setPrefix(false);PM.fitBounds(Object.values(PT).filter(p=>p[1]).map(p=>[p[1],p[2]]),{padding:[24,24]});PL=L.layerGroup().addTo(PM)}
+  if(!PM){PM=L.map('pmap',{scrollWheelZoom:false,zoomSnap:.25});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap 기여자'}).addTo(PM);PM.attributionControl.setPrefix(false);PM.fitBounds(Object.values(PT).filter(p=>p[1]).map(p=>[p[1],p[2]]),{padding:[20,20]});PL=L.layerGroup().addTo(PM)}
   PL.clearLayers();grp.filter(g=>g.n).forEach(g=>{const p=PT[g.k],off=p[3]||[12,12];L.marker([p[1],p[2]],{icon:L.divIcon({className:'',html:`<div class="pin">${g.n}</div>`,iconSize:[28,28],iconAnchor:off}),title:p[0],keyboard:false}).addTo(PL)})}
 /* 실시간 알림: 오늘만 */
 const {BETA,FLOOR}=OLL;
