@@ -113,7 +113,7 @@ page = head + css + '''</style></head><body><script>if(/[?&]embed/.test(location
 <div class="box" id="box"><span class="pwk" id="pwk" hidden></span><div class="ctl"><button type="button" id="zin" aria-label="확대">+</button><button type="button" id="zout" aria-label="축소">−</button><button type="button" id="zr" aria-label="처음 크기" style="font-size:13px">전체</button></div>
 ''' + svg + '''</div>
 <p class="lg"><span><i style="background:#0A0A0A;border-radius:50%"></i>누구나 쓸 수 있는 곳(번호 = KSPO DOME에서 직선으로 가까운 순, 크기 = 면 수)</span><span class="lgc"><i style="background:#fff;border:1px solid #A1A1AA;border-radius:50%"></i>조건부</span><span><i style="width:22px;height:3px;vertical-align:2px;background:radial-gradient(circle,#0A0A0A 1.5px,transparent 1.6px) 0 50%/8px 3px repeat-x"></i>걷는 길</span></p>
-<div class="det" id="det"><p style="margin-top:12px">지도 점이나 오른쪽 줄에 마우스를 올리면 그 주차장 정보가 보이고, 누르면 도보 길과 시간을 불러와요.</p></div>
+<div class="det" id="det"><p style="margin-top:12px">지도 점이나 오른쪽 줄을 누르면 그 주차장 정보와 도보 길·시간이 나와요.</p></div>
 </div><div class="pane">
 <table><thead><tr><th></th><th>주차장</th><th class="n">도보</th><th>운영</th><th class="n" id="thF">요금</th><th>실시간</th></tr></thead><tbody id="tb"></tbody></table><button type="button" class="more" id="more" hidden>더 보기</button>
 </div></div>
@@ -207,10 +207,9 @@ DAYS.forEach((d,k)=>{const b=document.createElement('button');b.type='button';b.
 [2,3,4,5,6].forEach(h=>{const b=document.createElement('button');b.type='button';b.dataset.h=h;b.textContent=h+'시간';b.onclick=()=>{HR=h;draw()};$('sH').appendChild(b)});
 $('more').onclick=()=>{MORE=true;draw();batch(shown())};
 $('vA').onclick=()=>{ALL=false;if(ON>=0&&!D.lots[ON].ok)ON=-1;draw()};$('vB').onclick=()=>{ALL=true;draw()};
-$('tb').addEventListener('mouseover',e=>{const tr=e.target.closest('tr[data-i]');if(tr)hl(+tr.dataset.i)});
 $('tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const i=+tr.dataset.i,r=D.lots[i];V=[r.x-V[2]/2,r.y-V[3]/2,V[2],V[3]];setV();hl(i);kakao(i)});
+/* 정보는 누를 때만(마우스를 올리는 것만으로는 바뀌지 않게, 갱민 요청) */
 G.addEventListener('click',e=>{const g=e.target.closest('.mk');if(g){hl(+g.dataset.i);kakao(+g.dataset.i)}});
-G.addEventListener('mouseover',e=>{const g=e.target.closest('.mk');if(g){hl(+g.dataset.i);const tr=document.querySelector(`#tb tr[data-i="${g.dataset.i}"]`);if(tr)tr.scrollIntoView({block:'nearest'})}});
 let drag=null;const box=$('box');
 const zoom=(s,cx,cy)=>{V=[cx-(cx-V[0])*s,cy-(cy-V[1])*s,V[2]*s,V[3]*s];setV()};
 $('zin').onclick=()=>zoom(.7,V[0]+V[2]/2,V[1]+V[3]/2);$('zout').onclick=()=>zoom(1/.7,V[0]+V[2]/2,V[1]+V[3]/2);$('zr').onclick=()=>{V=V0.slice();setV()};
