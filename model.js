@@ -198,5 +198,7 @@ function alertRuns(slots){const out=[],open=new Map(),rk=l=>l==='hot'?2:l==='war
   for(const [m,items] of slots)for(const a of items||[]){const key=a.k+'|'+(a.v||''),txt=a.text||opsText(a),c=open.get(key);
     const f=a.src==='f'?1:0;if(c&&m-c.to<=15){c.to=m;c.n++;c.rec+=f;c.last=txt;if(rk(a.lv)>rk(c.lv))c.lv=a.lv}else{const r={k:a.k,v:a.v||'',lv:a.lv,from:m,to:m,n:1,rec:f,first:txt,last:txt};out.push(r);open.set(key,r)}}
   return out.sort((a,b)=>a.from-b.from).map(r=>({...r,from:hm(r.from),to:hm(r.to)}))}
-globalThis.OLL={BETA,BETAP,PP,PPA,RIMB,FLOOR,AHEAD,CARRY,carryPrev,OPS,opsShows,opsAlerts,opsText,alertRuns,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
+/* 출차 혼잡 시작(N2, 11/28 전에 고정한 규칙): 시작 + max(60, 공연 시간 − 45)분 뒤부터 주차 대수가 10분 전보다 78대 넘게 줄어든 칸이 두 번 연속이면 그 시각. 기관 주차 자료만 써요 */
+const n2Fire=(P,st,run)=>{const e0=st+Math.max(60,run-45),Q=P.filter(r=>r[0]>=st&&r[1]!=null);let c=0;for(const [m,v] of Q){const pv=Q.find(r=>r[0]>=m-12&&r[0]<=m-8),hit=!!pv&&pv[1]-v>=78;if(m<e0){c=0;continue}c=hit?c+1:0;if(c>=2)return m}return null};
+globalThis.OLL={n2Fire,BETA,BETAP,PP,PPA,RIMB,FLOOR,AHEAD,CARRY,carryPrev,OPS,opsShows,opsAlerts,opsText,alertRuns,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
 })();

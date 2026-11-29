@@ -45,7 +45,7 @@ async function parking() {
    자리값: 지금 사이트의 model.js·gp.js 지문과 배포 커밋. 출차 혼잡 시작 알림은 11/28 전에 고정한 규칙(N2: 10분 감소 78대 두 번 연속)의 상태예요. */
 const fileSha = () => { try { const h = createHash('sha256'); for (const f of ['../model.js', '../gp.js']) h.update(readFileSync(new URL(f, import.meta.url))); return h.digest('hex'); } catch (e) { return 'fn:' + createHash('sha256').update(String(globalThis.OLL.run)).digest('hex'); } };
 const MODEL_SHA = fileSha();
-const n2Fire = (P, st, run) => { const e0 = st + Math.max(60, run - 45), Q = P.filter(r => r[0] >= st && r[1] != null); let c = 0; for (const [m, v] of Q) { const pv = Q.find(r => r[0] >= m - 12 && r[0] <= m - 8), hit = !!pv && pv[1] - v >= 78; if (m < e0) { c = 0; continue; } c = hit ? c + 1 : 0; if (c >= 2) return m; } return null; };
+const n2Fire = (P, st, run) => globalThis.OLL.n2Fire(P, st, run);
 async function logForecast(base, auth, slot) {
   const OLL = globalThis.OLL, kst = new Date(Date.parse(slot) + 9 * 3600e3), day = kst.toISOString().slice(0, 10);
   const from = new Date(`${day}T00:00:00+09:00`).toISOString(), to = new Date(Date.parse(from) + 864e5).toISOString();

@@ -66,6 +66,7 @@ h1{font-size:28px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
       <button type="button" role="tab" id="t-sections" aria-controls="p-sections">구간 혼잡도</button>
       <button type="button" role="tab" id="t-accuracy" aria-controls="p-accuracy">예측 정확도</button>
       <button type="button" role="tab" id="t-verify" aria-controls="p-verify">검증 기록</button>
+      <button type="button" role="tab" id="t-simulate" aria-controls="p-simulate">시뮬레이션</button>
       <button type="button" role="tab" id="t-data" aria-controls="p-data">사용한 데이터</button>
     </div>
     <div class="pv" id="p-ops" role="tabpanel" aria-labelledby="t-ops" hidden><iframe class="pframe" data-src="/ops?embed=1" title="공연 날 시간표와 알림"></iframe></div>
@@ -73,6 +74,7 @@ h1{font-size:28px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
     <div class="pv" id="p-sections" role="tabpanel" aria-labelledby="t-sections" hidden><iframe class="pframe" data-src="/sections?embed=1" title="구간 혼잡도 지도와 방향별 목록"></iframe></div>
     <div class="pv" id="p-accuracy" role="tabpanel" aria-labelledby="t-accuracy" hidden><iframe class="pframe" data-src="/?only=story" title="예측 정확도"></iframe></div>
     <div class="pv" id="p-verify" role="tabpanel" aria-labelledby="t-verify" hidden><iframe class="pframe" data-src="/verify?embed=1" title="검증 기록"></iframe></div>
+    <div class="pv" id="p-simulate" role="tabpanel" aria-labelledby="t-simulate" hidden><iframe class="pframe" data-src="/simulate?embed=1" title="운영 시뮬레이션"></iframe></div>
     <div class="pv data" id="p-data" role="tabpanel" aria-labelledby="t-data" hidden>
       <h2>사용한 데이터</h2>
       <h3>한국체육산업개발(주)</h3><ul class="dl"><li><span class="dn">올림픽공원 2025 입출차정보 · 2,411,225건</span><span class="vr">검증 <a href="#verify/v1">1</a> · <a href="#verify/v2">2</a> · <a href="#verify/v4">4</a> · <a href="#verify/v5">5</a> · <a href="#verify/v6">6</a> · <a href="#verify/v9">9</a> · <a href="#verify/v11">11</a> · <a href="#verify/v14">14</a> · <a href="#verify/v15">15</a> · <a href="#verify/v19">19</a> · <a href="#verify/v20">20</a></span></li><li><span class="dn">차량 입출차, 공연, 날씨 연계 데이터</span><span class="vr">검증 <a href="#verify/v4">4</a></span></li><li><span class="dn">올림픽공원 실시간 주차 현황</span><span class="vr">검증 <a href="#verify/v2">2</a> · <a href="#verify/v3">3</a> · <a href="#verify/v10">10</a> · <a href="#verify/v13">13</a> · <a href="#verify/v17">17</a> · <a href="#verify/v18">18</a></span></li><li><span class="dn">올림픽공원 공연정보(공연 일정), 공연 시작 시각은 올림픽공원 홈페이지 공연 안내</span><span class="vr">검증 <a href="#verify/v19">19</a></span></li><li><span class="dn">주차장 혼잡도 정보(만차 기록)</span><span class="vr"></span></li><li><span class="dn">월별주차현황</span><span class="vr">검증 <a href="#verify/v5">5</a></span></li></ul>
@@ -86,7 +88,7 @@ h1{font-size:28px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
 </div></main>
 <footer class="ft"><div class="wrap"><span>한국체육산업개발(주) 공공데이터 활용 경진대회 출품작 · 올림픽공원 공식 서비스 아님</span><a href="/privacy">개인정보 처리방침</a><a href="/terms">이용약관</a></div></footer>
 <script>
-/* 탭 하나에 화면 하나. 주소의 #이름으로 탭을 열어요(#ops, #trend, #sections, #accuracy, #verify, #data). 끼워 넣은 화면은 처음 열 때 불러오고 높이를 내용에 맞춰요 */
+/* 탭 하나에 화면 하나. 주소의 #이름으로 탭을 열어요(#ops, #trend, #sections, #accuracy, #verify, #simulate, #data). 끼워 넣은 화면은 처음 열 때 불러오고 높이를 내용에 맞춰요 */
 {
   var tabs=[].slice.call(document.querySelectorAll('.ptabs [role=tab]'));
   function fit(f){try{var d=f.contentDocument;if(d&&d.body)f.style.height=Math.ceil(d.documentElement.offsetHeight+2)+'px'}catch(e){}}

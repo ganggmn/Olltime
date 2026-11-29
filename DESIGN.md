@@ -31,6 +31,23 @@ typography:
     fontWeight: 600
     lineHeight: 1.35
     letterSpacing: "-0.02em"
+  stat:
+    fontFamily: "Pretendard, -apple-system, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
+  headline-sm:
+    fontFamily: "Pretendard, -apple-system, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontSize: "22px"
+    fontWeight: 600
+    lineHeight: 1.35
+  brand:
+    fontFamily: "Pretendard, -apple-system, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: "-0.02em"
   title:
     fontFamily: "Pretendard, -apple-system, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "18px"
@@ -41,6 +58,16 @@ typography:
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.75
+  title-sm:
+    fontFamily: "Pretendard, -apple-system, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontSize: "17px"
+    fontWeight: 600
+    lineHeight: 1.4
+  label-lg:
+    fontFamily: "Pretendard, -apple-system, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.5
   label:
     fontFamily: "Pretendard, -apple-system, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "14px"
@@ -51,6 +78,11 @@ typography:
     fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.5
+  axis:
+    fontFamily: "Pretendard, -apple-system, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.4
 rounded:
   sm: "2px"
   md: "8px"
@@ -139,9 +171,14 @@ components:
 ### Hierarchy
 - **Display** (600, 40px, 1.2, -0.02em): 첫 화면의 큰 상태 값.
 - **Headline** (600, 28px, 1.35, -0.02em): 페이지·구역 제목(폰 22px).
+- **Stat** (600, 24px, 1.3): 운영·검증 근거 목록의 숫자, 시뮬레이션 시각.
+- **Headline-sm** (600, 22px): 허브 탭 안에 끼운 화면의 제목, 폰 제목.
+- **Brand** (600, 20px): 머리띠의 '올타임'.
 - **Title** (600, 16–18px): 작은 구역 제목, 목록의 항목 이름.
 - **Body** (400, 16px, 1.75): 본문. 문장은 짧게, 줄 길이는 680px 안쪽.
+- **Title-sm** (600, 17px): 끼운 화면 안의 구역 제목.
 - **Label** (400, 14–15px): 표·목록의 보조 값, 탭 글자.
+- **Axis** (400, 12px): 그래프 눈금.
 - **Caption** (400, 13px, 1.5): 출처, 단위, 갱신 시각.
 
 ## Layout
