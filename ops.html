@@ -5,7 +5,7 @@
 @font-face{font-family:Pretendard;src:url(/fonts/Pretendard-Regular.subset.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Pretendard;src:url(/fonts/Pretendard-SemiBold.subset.woff2) format("woff2");font-weight:600;font-display:swap}
 
-*{box-sizing:border-box}body{margin:0;font-family:Pretendard,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5}
+*{box-sizing:border-box}body{margin:0;font-family:Pretendard,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
 main{max-width:760px;margin:0 auto;padding:20px 20px 48px}
 h1{font-size:22px;font-weight:600;margin:0 0 4px}.sub{margin:0;color:var(--ink-2);font-size:14px}
 .days{display:flex;flex-wrap:wrap;border:1px solid var(--line);margin:16px 0 4px;width:max-content;max-width:100%}
@@ -22,6 +22,16 @@ ol.tl{list-style:none;margin:8px 0 0;padding:0}ol.tl li{display:grid;grid-templa
 svg{display:block;width:100%;height:auto}.ax{font-size:12px;fill:var(--ink-2)}@media(max-width:560px){.ax{font-size:20px}}
 .lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink-2);margin-top:6px}.lg i{display:inline-block;vertical-align:middle;margin-right:6px}
 .note{font-size:13px;color:var(--ink-2);margin-top:16px}
+.ofold{margin-top:28px;border-top:1px solid var(--line)}
+.ofold>summary{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-height:52px;padding:12px 28px 12px 0;cursor:pointer;list-style:none;position:relative}
+.ofold>summary::-webkit-details-marker{display:none}
+.ofold>summary::after{content:"";position:absolute;right:2px;top:18px;width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B6B74' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .15s}
+.ofold[open]>summary::after{transform:rotate(180deg)}
+.ofold .fh{font-size:17px;font-weight:600}
+.ofold .fs{flex-basis:100%;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.ofold .fs:empty{display:none}
+.ofold[open]>summary{border-bottom:1px solid var(--line-weak)}
+@media(min-width:1000px){.em main{max-width:none}.og{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 48px;align-items:start}.ob .ofold{margin-top:24px}}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .kv{margin:8px 0 0;display:grid;border-top:1px solid var(--line-weak, #E5E5E5)}.kv div{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line-weak, #E5E5E5);font-size:14px;line-height:1.55}.kv dt{color:var(--ink-2)}.kv dd{margin:0;font-variant-numeric:tabular-nums}@media(max-width:560px){.kv div{grid-template-columns:minmax(0,1fr);gap:2px}}</style><script>if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('em');else{try{top.location.replace('/hub#ops')}catch(e){location.replace('/hub#ops')}}</script><style>.em .top,.em h1,.em h1+.sub{display:none!important}.em body{background:transparent}.em main{padding-top:0;padding-bottom:8px}.em .w{padding-top:0}</style><style>.em main,.em .w{margin:0;padding:0 0 8px}.days{border:0!important;gap:4px;width:auto!important;max-width:100%;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 0 8px!important}.days::-webkit-scrollbar{display:none}.days button{border:0!important;border-radius:8px;background:transparent!important;color:var(--ink-2)!important;padding:0 14px!important;min-height:44px;white-space:nowrap;font-size:15px!important;display:inline-flex!important;align-items:center;cursor:pointer}.days button:hover{background:var(--surface-2)!important;color:var(--ink)!important}.days button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;font-weight:600}.note,.sub{max-width:72ch}</style><script>addEventListener('load',function(){setTimeout(function(){document.querySelectorAll('.days').forEach(function(d){var b=d.querySelector('[aria-pressed=true]');if(b&&d.scrollWidth>d.clientWidth)d.scrollLeft=Math.max(0,b.offsetLeft-d.offsetLeft-d.clientWidth/2+b.offsetWidth/2)})},300)})</script><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="/"]');if(!a||top===self)return;try{if(top.location.pathname!=='/hub')return}catch(x){return}var u=new URL(a.href),n={'/ops':'ops','/trend':'trend','/sections':'sections','/verify':'verify'}[u.pathname],h=u.pathname==='/hub'?u.hash.slice(1):n?n+(u.hash?'/'+u.hash.slice(1):''):'';if(!h)return;e.preventDefault();top.location.hash=h})</script></head>
 <body><main>
@@ -29,8 +39,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <h1>운영자 화면</h1>
 <p class="sub">공연 입력 → 10분 단위 사람·차 시간표 · 운영자용</p>
 <div class="days" id="days" role="group" aria-label="날짜"></div>
+<div class="og"><div class="oa">
 <section id="live" hidden><h2>지금 알림</h2><ul class="al" id="al"></ul></section>
-<h2>공연</h2>
+<p class="sum" id="sum"></p>
+<h2>시간표</h2>
+<ol class="tl" id="tl"></ol>
+</div><div class="ob">
+<h2>10분마다 역으로 걷는 사람과 문으로 나가는 차</h2>
+<svg id="ch" viewBox="0 0 720 260" role="img" aria-label="10분별 사람과 차"></svg>
+<div class="lg"><span><i style="width:12px;height:12px;background:#0A0A0A"></i>올림픽공원역 방향으로 걷는 사람 (10분, 왼쪽 눈금)</span><span><i style="width:22px;height:0;border-top:2px dashed #6B6B74"></i>북2·동2·남2문으로 나가는 차, 평소보다 늘어난 만큼 (10분, 오른쪽 눈금)</span></div>
+<details class="ofold" id="showsbox"><summary><span class="fh">공연</span><span class="fs" id="shsum"></span></summary>
 <dl class="kv"><div><dt>종료 기본값</dt><dd>시작 + 공연 안내 시간 (없으면 150분)</dd></div><div><dt>관객 수</dt><dd>임시값 → 예매 수로 교체</dd></div><div><dt>±10분</dt><dd>즉시 재계산</dd></div></dl>
 <div id="shows"></div>
 <dl class="kv" id="ovl" hidden></dl>
@@ -38,13 +56,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <p class="sub" id="pfsrc" hidden></p>
 <button type="button" class="add" id="add">공연 추가</button>
 <p class="sub" id="warn" role="status" style="color:#B91C1C;margin-top:8px"></p>
-<p class="sum" id="sum"></p>
-<h2>시간표</h2>
-<ol class="tl" id="tl"></ol>
-<h2>10분마다 역으로 걷는 사람과 문으로 나가는 차</h2>
-<svg id="ch" viewBox="0 0 720 260" role="img" aria-label="10분별 사람과 차"></svg>
-<div class="lg"><span><i style="width:12px;height:12px;background:#0A0A0A"></i>올림픽공원역 방향으로 걷는 사람 (10분, 왼쪽 눈금)</span><span><i style="width:22px;height:0;border-top:2px dashed #6B6B74"></i>북2·동2·남2문으로 나가는 차, 평소보다 늘어난 만큼 (10분, 오른쪽 눈금)</span></div>
-<h2 id="score">알림판과 자동 평가</h2>
+</details>
+</div></div>
+<details class="ofold" id="score"><summary><span class="fh">알림판과 자동 평가</span></summary>
 <dl class="kv"><div><dt>평가</dt><dd>2시간 전 예상 vs 실측 · 매일</dd></div><div><dt><b>경고</b></dt><dd>값 수신 성공 · 급변</dd></div><div><dt><b>오류</b></dt><dd>값 수신 실패 · 이유 기록 있음</dd></div><div><dt><b>미확인</b></dt><dd>원인 판별 불가</dd></div><div><dt>기준</dt><dd>아래 입력값 · 빈칸 = 미사용</dd></div></dl>
 <div class="show" style="border-bottom:1px solid var(--line)">
   <label>구간 (분)<input type="number" inputmode="numeric" min="5" max="180" step="5" id="r_win" placeholder="예: 10"></label>
@@ -60,9 +74,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div id="sc_tb" style="overflow-x:auto"></div>
 <div id="sc_ev"></div>
 <h3 style="font-size:14px;font-weight:600;margin:20px 0 0">평가 방법</h3><dl class="kv"><div><dt>주기</dt><dd>20분</dd></div><div><dt>예상</dt><dd>2시간 전까지 값만 사용</dd></div><div><dt>주차 비교</dt><dd>실측 = 한국체육산업개발 실시간 주차현황</dd></div><div><dt>인원 비교</dt><dd>서울시 범위 안 추정값 · 범위 적중률 병기</dd></div><div><dt>평소 오차</dt><dd>그날 전체 오차의 중앙값</dd></div><div><dt>이상 징후 제외</dt><dd>급변·큰 오차 시각 ~ +2시간 제외</dd></div><div><dt>1시간 안 복귀</dt><dd>미확인</dd></div><div><dt>오류 기록</dt><dd>2026-11-25 저녁부터 · 이전 빈칸 = 미확인</dd></div><div><dt>주의</dt><dd>기준 완화 → 제외 시간 ↑ → 오차 ↓ (전체 값과 비교)</dd></div><div><dt>저장</dt><dd>이 브라우저</dd></div><div><dt>재현</dt><dd>analysis/live_score.mjs</dd></div></dl>
+</details>
+<details class="ofold"><summary><span class="fh">계산 방법 · 참고</span></summary>
 <h3 style="font-size:14px;font-weight:600;margin:20px 0 0">계산 방법</h3><dl class="kv"><div><dt>역 앞 보도 밀도</dt><dd>역 방향 사람(10분) ÷ 10 ÷ 폭 5.5m = 명/m/분 → Fruin 보행로 기준 경계 23·33·49·66·82명/m/분 = 0.30·0.43·0.71·1.11·2.0명/㎡ 사이를 이어서 바꿈 · 82 넘으면 2.0 이상</dd></div><div><dt>패턴</dt><dd>2025 큰 공연(관객 ≥ 9,000) 10분 패턴 × 관객 수 비례 · 공연별 합산</dd></div><div><dt>종료 후 역 방향</dt><dd>승차 증가 합 × 10분 비율 (21%, 25%, 19%, 13% …) · 역 승차 60일</dd></div><div><dt>승차 증가 중앙값</dt><dd>3,770명 (관객 13,452명)</dd></div><div><dt>1시간 묶음 일치</dt><dd>72.6%</dd></div><div><dt>몰림 시작</dt><dd>종료 + 25분 (2025 62일: 시작 + 2시간 55분 중앙값)</dd></div><div><dt>문별 차</dt><dd>입출차 10분 실제 평균</dd></div><div><dt>시작 전 역 방향</dt><dd>1시간 값 ÷ 6</dd></div></dl>
 <h3 style="font-size:14px;font-weight:600;margin:20px 0 0">앞으로 30분 · 걷는 길</h3><dl class="kv"><div><dt>기준 시각</dt><dd>주차 감소 감지 − 15분 · 감지 전 = 시작 + 예정 시간 + 25분</dd></div><div><dt>동쪽 · 올림픽공원역</dt><dd>검증: 2025 51일 · 일치 78.4%</dd></div><div><dt>남쪽 · 북쪽</dt><dd>1시간 평균 ÷ 6 · 검증 전</dd></div><div><dt>10분 기준</dt><dd>보통 ≥ 50 · 약간 혼잡 ≥ 150 · 혼잡 ≥ 250명 (1시간 기준 ÷ 6) · 길 폭을 몰라 밀도는 아님</dd></div></dl>
 <h3 style="font-size:14px;font-weight:600;margin:20px 0 0">참고</h3><dl class="kv"><div><dt>인원 범위</dt><dd>지하철 확인분 = 관객의 약 28% · 버스·택시·도보 제외 → 실제 ≥ 표시</dd></div><div><dt>관객 기본값</dt><dd>KSPO DOME 13,000 (2025 중앙값 13,452 · 정원 15,000) · 올림픽홀 3,000 · 핸드볼경기장 5,000 (정원)</dd></div><div><dt>올림픽홀·핸드볼경기장</dt><dd>KSPO DOME 패턴 × 관객 비율 (가정)</dd></div><div><dt>종료 시각 이동</dt><dd>평균 패턴 계산값 · 실측 미확인</dd></div><div><dt>겹침·몰림 기준</dt><dd>걷기 150명/10분 · 차 35·55대/10분 (올타임 기준, 표준 아님)</dd></div><div><dt>빠져나감 알림</dt><dd>공원 인원 −2,000명/10분 · 11/22 기록으로 확인</dd></div><div><dt>만차 예상</dt><dd><a href="/trend" style="color:inherit">오늘 추이</a>와 같은 방법</dd></div><div><dt>출처</dt><dd>서울특별시 공공데이터 · 서울교통공사 · 한국체육산업개발 · <a href="/verify" style="color:inherit">검증 기록</a></dd></div></dl>
+</details>
 </main>
 <script src="/gp.js"></script>
 <script src="/model.js"></script>
@@ -92,6 +109,7 @@ function render(){
   $('#days').innerHTML=DAYS.map(d=>`<button type="button" aria-pressed="${d===day}" data-d="${d}">${+d.slice(5,7)}월 ${+d.slice(8)}일${d===today?' (오늘)':''}</button>`).join('');
   $('#shows').innerHTML=shows.map((x,i)=>`<div class="show">${x.nm?`<b style="grid-column:1/-1;font-weight:600">${x.nm}</b>`:''}<label>공연장<select data-i="${i}" data-f="v">${VENS.map(v=>`<option${v===x.v?' selected':''}>${v}</option>`).join('')}</select></label><label>관객 수(명)<input type="number" inputmode="numeric" min="500" max="60000" step="500" value="${x.a}" data-i="${i}" data-f="a"></label><label style="grid-column:1/-1">시작<input type="time" step="600" value="${hm(x.s)}" data-i="${i}" data-f="s"></label><div class="st"><label>끝<input type="time" step="600" value="${hm(x.e)}" data-i="${i}" data-f="e"></label><button type="button" data-i="${i}" data-sh="-10" aria-label="끝나는 시각 10분 앞으로">−10분</button><button type="button" data-i="${i}" data-sh="10" aria-label="끝나는 시각 10분 뒤로">+10분</button></div>${shows.length>1?`<button type="button" class="rm" data-rm="${i}">이 공연 삭제</button>`:''}</div>`).join('')||'<p class="sub" style="padding:12px 0">큰 공연 0 · 공연 추가</p>';
   $('#warn').textContent=warn;
+  $('#shsum').innerHTML=shows.map(x=>`${x.nm?x.nm+' · ':''}${x.v} · ${hm(x.s)}–${hm(x.e)} · ${num(x.a)}명`).join('<br>');if(!shows.length)$('#showsbox').open=true;
   const o=calc(shows),B=o.we.length,ev=[];
   shows.forEach(x=>{const n=x.nm?`${x.nm} (${x.v})`:x.v;ev.push([x.s,`${n} 시작`,`관객 ${num(x.a)}명 기준`]);ev.push([x.e,`${n} 끝`,x.det?'실시간 값으로 맞춘 시각':'예정']) });
   runs(B,b=>o.inE[b]>=W_HOT).forEach(r=>ev.push([r.a*10,`~${hm(r.b*10+10)} 올림픽공원역 → 공연장 몰림`,`최대 ${num(Math.max(...o.inE.slice(r.a,r.b+1)))}명/10분`]));
