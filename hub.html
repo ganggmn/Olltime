@@ -19,7 +19,7 @@ a{color:inherit;text-underline-offset:3px}h1,h2,p,ul{margin:0}ul{padding:0;list-
 main{padding:48px 0 96px}
 h1{font-size:28px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
 .lead{color:var(--ink-2);margin-top:8px;max-width:680px}
-.box{margin-top:24px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.box{margin-top:24px;border:1px solid var(--line);border-radius:12px;background:var(--surface);scroll-margin-top:80px}
 .ptabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-bottom:1px solid var(--line-weak)}
 .ptabs button{font:inherit;border:0;background:transparent;color:var(--ink-2);font-size:15px;padding:0 16px;min-height:44px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .ptabs button:hover{background:var(--surface-2);color:var(--ink)}
@@ -71,7 +71,9 @@ h1{font-size:28px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
 /* 탭 하나에 화면 하나. 주소의 #이름으로 탭을 열어요(#ops, #trend, #sections, #accuracy, #verify, #data). 끼워 넣은 화면은 처음 열 때 불러오고 높이를 내용에 맞춰요 */
 {
   var tabs=[].slice.call(document.querySelectorAll('.ptabs [role=tab]'));
-  function fit(f){try{var d=f.contentDocument;if(d&&d.body)f.style.height=Math.ceil(Math.max(d.body.offsetHeight,d.documentElement.scrollHeight)+2)+'px'}catch(e){}}
+  function fit(f){try{var d=f.contentDocument;if(d&&d.body)f.style.height=Math.ceil(d.documentElement.offsetHeight+2)+'px'}catch(e){}}
+  function jump(name,sub){var f=document.querySelector('#p-'+name+' iframe');if(!f)return;var go=function(){try{var el=f.contentDocument.getElementById(sub);if(!el)return;fit(f);scrollTo(0,f.getBoundingClientRect().top+scrollY+el.getBoundingClientRect().top-88)}catch(e){}};if(f.contentDocument&&f.contentDocument.readyState==='complete'&&f.getAttribute('src'))setTimeout(go,50);else f.addEventListener('load',function(){setTimeout(go,300)},{once:true})}
+  function route(h,move){var p=h.split('/');pick(p[0]);if(p[1])jump(p[0],p[1]);else if(move){var b=document.querySelector('.box');if(b.getBoundingClientRect().top<0)b.scrollIntoView()}}
   function pick(name,push){
     if(!document.getElementById('t-'+name))name='ops';
     tabs.forEach(function(t){var on=t.id==='t-'+name,pv=document.getElementById(t.getAttribute('aria-controls'));
@@ -81,8 +83,8 @@ h1{font-size:28px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
     if(push&&location.hash!=='#'+name)history.replaceState(null,'','#'+name)}
   document.querySelector('.ptabs').addEventListener('click',function(e){var t=e.target.closest('[role=tab]');if(t)pick(t.id.slice(2),true)});
   document.querySelector('.ptabs').addEventListener('keydown',function(e){if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;var i=tabs.indexOf(document.activeElement);if(i<0)return;var n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];pick(n.id.slice(2),true);n.focus();e.preventDefault()});
-  addEventListener('hashchange',function(){pick(location.hash.slice(1))});
-  pick(location.hash.slice(1)||'ops');
+  addEventListener('hashchange',function(){route(location.hash.slice(1),true)});
+  route(location.hash.slice(1)||'ops');
 }
 </script>
 </body></html>
