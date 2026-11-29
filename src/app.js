@@ -374,7 +374,11 @@ const kwLoad=key=>{if(KWC[key])return;KWC[key]={st:'wait'};const[f,t,mode]=key.s
  fetch(`${KWAPI}?from=${f}&to=${t}&mode=${mode}`,{signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined}).then(r=>r.json()).then(j=>{
   if(!j||!j.ok||!Array.isArray(j.path)||j.path.length<2)throw 0;
   KWC[key]={st:'ok',pts:j.path.map(p=>LL2M(p[0],p[1])),min:j.min,txt:`도보 ${j.min}분`}}).catch(()=>{KWC[key]={st:'fail'}})
- .finally(()=>{if(PMS.kw===key)drawPmap()})};
+ .finally(()=>{clearTimeout(kwT);kwT=setTimeout(()=>{if(!P.acc&&!P.auto&&P.what==='show')renderPass(false);else if(PMS.kw)drawPmap()},60)})};
+/* 시간표·출발 시각의 걷는 시간도 같은 카카오 도보 경로 분으로(일반 모드). 아직 못 받았으면 직선 × 1.3 ÷ 4.5km/h로 두고, 받으면 다시 그려요.
+   교통약자 모드는 그대로(계단 없는 길, 0.7m/s) */
+let kwT=0;
+TRWALK=(stn,dest)=>{if(P.acc)return null;const v=Object.keys(VEN).find(k=>DEST[k]===dest),key=v&&kwKey(stn+'역',v,false);if(!key)return null;const c=KWC[key];if(!c)kwLoad(key);return c&&c.st==='ok'?c.min:null};
 const drawPmap=()=>{const host=$('#pmap');if(!PMAP||!host)return;const S0=PMS,KC=S0.kw&&KWC[S0.kw];if(S0.kw&&!KC)kwLoad(S0.kw);const S=KC&&KC.st==='ok'?{...S0,path:KC.pts,walk:KC.min,wtxt:KC.txt}:S0,W=host.clientWidth||300,H=host.clientHeight||320,ar=W/H;
  const v=S.venue&&VEN[S.venue],st=S.st;
  const hb=v&&PMAP.subs.map(o=>[Math.hypot(o.x-v[0],o.y-v[1]),o]).sort((a,b)=>a[0]-b[0])[0],hit=hb&&hb[0]<40?hb[1].d:'';
@@ -434,7 +438,7 @@ const renderPass=say=>{let cap,title,sub,bigT,bigS,bigH='',msg='',msgH='',why=''
      rows=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',(L[0]?xp(L[0]):'')+(P.acc&&L[0]?elvTag(oN,L[0].line):'')],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[dep+t.min-t.walk,`${tN}역 도착`,'','soft','',P.acc?elvTag(tN,lL)+(L.length?doorTag(tN,lL,L[L.length-1].from):'')+(C.alt?`<em class="pnote">${esc(C.alt.stn)}역 ${esc(C.alt.toward)} 방면 승강장 엘리베이터가 보수 중이라 ${esc(tN)}역으로 안내해요</em>`:''):''],[null,sw?`${tN==='올림픽공원'&&KSPO_ACC.viaMeet[s.venue]?'만남의광장 지나 ':''}계단 없는 길 약 ${num(Math.round(sw.m/10)*10)}m · ${accMin(sw.m)}분`:`도보 약 ${t.walk}분`,'','wk'],[p.st-45,`${destName} 도착`,'','']];
      if(sw){ppath=sw.pts;pwk=accMin(sw.m);pwt=`계단 없는 길 ${pwk}분`}}
     else rows=[[dep,`${org} 출발`,'',''],[p.st-45,`${destName} 도착`,'','']]}}
-  else{const wk=s.venue==='KSPO DOME'?8:Math.max(5,(TR.transit(OPS,dest)||{walk:8}).walk);pst=stnOf('올림픽공원',s.venue);pwk=wk;bigT=hm(p.st-45);bigS=`${s.venue} 도착`;why='';src=cap;cap='';
+  else{const kwm=TRWALK('올림픽공원',dest),wk=kwm!=null?kwm:s.venue==='KSPO DOME'?8:Math.max(5,(TR.transit(OPS,dest)||{walk:8}).walk);pst=stnOf('올림픽공원',s.venue);pwk=wk;bigT=hm(p.st-45);bigS=`${s.venue} 도착`;why='';src=cap;cap='';
    bigH=`<span>${esc(s.venue)} 도착</span>`;msg='출발역을 넣으면 언제 나서야 하는지 알려 드려요';
    rows=[[p.st-45-wk,'올림픽공원역 도착','','soft',lnPill(5)+lnPill(9),s.venue==='KSPO DOME'?'<span class="xp">3번 출구</span>':''],[null,`도보 약 ${wk}분`,'','wk'],[p.st-45,`${s.venue} 도착`,'','']]}}
  else{const shows=SHOWS.filter(s=>s.d===P.day);title='산책·운동';let target=null,hour=14;

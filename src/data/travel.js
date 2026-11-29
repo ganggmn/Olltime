@@ -1,3 +1,5 @@
+/* 역 → 공연장 걷는 시간을 바깥에서 줄 수 있어요(카카오 도보 경로). (역 이름, 목적지 좌표) → 분 또는 null(직선 × 1.3 ÷ 4.5km/h로) */
+let TRWALK=null;
 const mkTravel=(R,plain)=>{
  const LN=R.ln,ST=R.st,NL=LN.length*2;
  const hav=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
@@ -20,10 +22,11 @@ const mkTravel=(R,plain)=>{
  /* 지하철: 출발역 -> 공원 역 3곳 중 가장 빠른 곳 + 걸어서 목적지 */
  const PARK=['올림픽공원','몽촌토성','한성백제'].map(n=>ST.findIndex(s=>s[0]===n));
  const walkMin=(a,b,c,d)=>hav(a,b,c,d)*1.3/4.5*60;
+ const wOf=(t,dest)=>{const v=TRWALK&&TRWALK(ST[t][0],dest);return v!=null?v:walkMin(ST[t][1],ST[t][2],dest[0],dest[1])};
  /* only: 내릴 역 이름을 이것들로만(교통약자 모드에서 올림픽공원역 엘리베이터가 보수 중일 때 ['몽촌토성']) */
- const transit0=(o,dest,only)=>{const PK=only?PARK.filter(t=>only.includes(ST[t][0])):PARK;if(PK.includes(o)){return{min:Math.round(walkMin(ST[o][1],ST[o][2],dest[0],dest[1])),legs:[],to:o,ride:0,walk:Math.round(walkMin(ST[o][1],ST[o][2],dest[0],dest[1]))}}
+ const transit0=(o,dest,only)=>{const PK=only?PARK.filter(t=>only.includes(ST[t][0])):PARK;if(PK.includes(o)){const w=Math.round(wOf(o,dest));return{min:w,legs:[],to:o,ride:0,walk:w}}
   const P=sp(o);let best=null;
-  for(const t of PK)for(const L of lines[t]){const k=t*NL+L,d=P.dist.get(k);if(d===undefined)continue;const w=walkMin(ST[t][1],ST[t][2],dest[0],dest[1]),tot=d+w;if(!best||tot<best.tot)best={tot,k,t,w,d}}
+  for(const t of PK)for(const L of lines[t]){const k=t*NL+L,d=P.dist.get(k);if(d===undefined)continue;const w=wOf(t,dest),tot=d+w;if(!best||tot<best.tot)best={tot,k,t,w,d}}
   if(!best)return null;
   const seq=path(P,best.k),legs=[];let cur=null;
   for(const k of seq){const s=Math.floor(k/NL),L=k%NL;if(!cur||cur.L!==L){if(cur&&cur.to===undefined)cur.to=cur.last;cur={L,from:s,last:s,k0:k,k1:k};legs.push(cur)}else{cur.last=s;cur.k1=k}}
