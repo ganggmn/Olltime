@@ -447,7 +447,7 @@ $('#pass').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(
 $('#pshow').addEventListener('click',e=>{const k=e.target.closest('[data-wc]');if(k){P.wcat=k.dataset.wc;P.course=null;renderPass(false);return}const b=e.target.closest('.wc');if(!b)return;P.course=+b.dataset.c;renderPass(false)});
 $('#pshow').addEventListener('change',e=>{if(e.target.id==='wsort'){P.wsort=e.target.value;P.course=null;renderPass(false)}});
 const num1=v=>(Math.round(v*10)/10).toLocaleString('ko-KR');
-/* 산책 코스: analysis/access/walkcourse.py가 OpenStreetMap 보행로로 이은 한 바퀴(src/data/walkcourse.json). 그늘 = 여름 위성사진에서 나무가 길을 덮은 비율(%) */
+/* 산책 코스: analysis/access/walkcourse.py가 OpenStreetMap 보행로로 이은 한 바퀴(src/data/walkcourse.json). 그늘 = 7월 한낮(11~16시) 나무 그림자에 드는 길 비율(%, Meta·WRI 나무 높이 지도) */
 const WCOURSE=(typeof WALKC!=='undefined'&&WALKC?WALKC.courses:[]).map(c=>({...c,from:c.frm,min:Math.round(c.m/67),sf:!c.steps&&c.dirt<10}));
 /* 코스 길 안내: 갈림길에서 꺾는 쪽·방향(8방위)·거리, 가까운 이름(지도 이름표·출입문) */
 const DIR8=['북','북동','동','남동','남','남서','서','북서'];
@@ -509,7 +509,7 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
    const L=WCOURSE.map((c,i)=>({c,i})).filter(o=>!P.acc||o.c.sf),sc=o=>(K==='shade'?-o.c.shade*1000:0)+(K==='short'||K==='stop'?o.c.m:0)+(K==='all'?-o.c.m/10:0),R=L.slice().sort((a,b)=>sc(a)-sc(b));
    if(P.course==null||!R.some(o=>o.i===P.course))P.course=R[0]?R[0].i:null;
    const row=(o,k)=>`<li><button type="button" class="wc${o.i===P.course?' on':''}" data-c="${o.i}" aria-pressed="${o.i===P.course}"><span class="wcn">${esc(o.c.n)}${!k?'<em>추천</em>':''}</span><span class="wcm">${(o.c.m/1000).toFixed(1)}km · 약 ${o.c.min}분</span></button></li>`;
-   {const CAT=[['all','전체'],['short','짧은 코스'],['shade','그늘'],['flat','계단 없음'],['water','물가']],inC=(c,k)=>k==='all'||(k==='short'?c.m<=1000:k==='shade'?c.shade>=20:k==='flat'?!c.steps:c.water>=30);P.wcat=P.wcat||'all';P.wsort=P.wsort||'rec';
+   {const CAT=[['all','전체'],['short','짧은 길'],['shade','그늘길'],['water','호숫길'],['flat','계단 없는 길']],inC=(c,k)=>k==='all'||(k==='short'?c.m<=1000:k==='shade'?c.shade>=50:k==='flat'?!c.steps:c.water>=30);P.wcat=P.wcat||'all';P.wsort=P.wsort||'rec';
     let V=R.filter(o=>inC(o.c,P.wcat));if(P.wsort==='near')V=V.slice().sort((a,b)=>a.c.m-b.c.m);else if(P.wsort==='far')V=V.slice().sort((a,b)=>b.c.m-a.c.m);
     if(V.length&&!V.some(o=>o.i===P.course))P.course=V[0].i;
     $('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">산책 코스</p><div class="wcat" role="group" aria-label="코스 종류">${CAT.map(([k,n])=>`<button type="button" data-wc="${k}" aria-pressed="${P.wcat===k}">${n}</button>`).join('')}</div><div class="wsort"><span>${V.length}개</span><label><select id="wsort" aria-label="정렬">${[['rec','추천순'],['near','짧은 순'],['far','긴 순']].map(([k,n])=>`<option value="${k}"${P.wsort===k?' selected':''}>${n}</option>`).join('')}</select>${ic('chevron-down')}</label></div><ul class="wcl">${V.map((o,k)=>row(o,P.wsort==='rec'&&P.wcat==='all'?k:1)).join('')||'<li class="lbl" style="padding:16px 0">이 조건에 맞는 코스 없음</li>'}</ul>`}

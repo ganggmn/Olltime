@@ -6,15 +6,18 @@
   - 코스마다 지도 좌표로 지나갈 점(WP)을 정하고, 점과 점 사이를 가장 짧은 길로 이어 한 바퀴를 만들어요.
     이미 지난 길은 다시 지나지 않도록 무겁게(×6) 해서 같은 길을 되돌아오는 코스를 피해요.
   - nostep=True인 코스는 계단(steps)을 지나지 않아요.
-나무 아래 비율: analysis/walkgrid cells_v3 값 6~10 = 여름(2025) 위성사진에서 길이 나무에 가려 안 보인 칸.
-  - 코스 선을 2.5m마다 나눠, 그 점에서 5m 안 가장 가까운 걷는 칸이 이 칸이면 '나무 아래'로 셉니다.
-  - 시간대별 그림자가 아니라 잎이 있을 때 나무가 길 위를 덮은 비율이에요.
+그늘(shade·sun·cover): walkshade.json(나무 높이 지도로 브라우저에서 계산, walkshade_browser.js)을 읽어요.
+  - shade = 7월 중순 11~16시 평균 그늘 비율(%), sun = 9~18시 매시 그늘 비율(%), cover = 나무 아래 비율(%)
+  - 코스 길이가 walkshade.json과 1m 넘게 다르면 멈춰요(코스를 바꾸면 --samples로 점을 다시 뽑아 브라우저에서 다시 계산).
+위성 가림(hid): analysis/walkgrid cells_v3 값 6~10 = 여름(2025) 위성사진에서 길이 나무에 가려 안 보인 칸.
+  - 코스 선을 2.5m마다 나눠, 그 점에서 5m 안 가장 가까운 걷는 칸이 이 칸이면 셉니다.
 물가: 코스 선 가운데 OSM 물(88호수·몽촌해자·성내천 등)에서 25m 안인 길이 비율.
 흙길: highway=path이거나 surface가 흙·잔디·자갈 등인 길이 비율.
 길 안내(g): 갈림길에서 30도 넘게 꺾는 곳마다 끊은 구간. [꺾는 쪽, 처음 20m 8방위, 길이 m, 끝 지도 x, y]
 경사: 높이 자료가 아직 없어 계산하지 않아요.
 결과: src/data/walkcourse.json
-  { made, how, courses: [{ n, frm, m, shade(%), water(%), steps(계단 수), dirt(%), g, pts: [[지도 x, y], ...] }] }
+  { made, how, courses: [{ n, frm, m, shade(%), cover(%), sun[9~18시 %], hid(%), water(%), steps(계단 수), dirt(%), g, pts: [[지도 x, y], ...] }] }
+--samples 파일: 나무 높이 지도에서 읽을 점(walkshade_browser.js 입력)
 사용: cd analysis/walkgrid && python3 ../access/walkcourse.py [--png 확인용.png]
 """
 import base64, zlib, json, heapq, pathlib, sys, collections
@@ -205,7 +208,11 @@ COURSES = [
     ('88잔디마당 둘레', '88잔디마당 북쪽', [(640, 346), (699, 410), (628, 488)], True),
 ]
 
-out = []
+_sp = pathlib.Path(__file__).with_name('walkshade.json')
+SHADE = {c['n']: c for c in json.load(open(_sp, encoding='utf-8'))['courses']} if _sp.exists() else {}
+CHM_BB0, CHM_BB3, CHM_RES = 14128008.812005699, 4539747.983913188, 1.1943285669557895
+CHMWIN = [18076, 22546, 20221, 24662]
+out, LINES = [], []
 for name, frm, wp, ns in COURSES:
     nodes = [snap(*p) for p in wp]
     used, path, edges = set(), [], []
@@ -216,23 +223,79 @@ for name, frm, wp, ns in COURSES:
         edges += es
     xy = [XY[k] for k in path]
     line = LineString(xy)
+    LINES.append(line)
     m = sum(e['d'] for _, _, e in edges)
     steps = len({e['id'] for _, _, e in edges if e['step']})
     rep = sum(e['d'] for k, (u, v, e) in enumerate(edges) if frozenset((u, v)) in {frozenset((a, b)) for a, b, _ in edges[:k]})
     wat = line.intersection(WATER).length / line.length
     sh = shade_of(line)
+    W_ = SHADE.get(name)
+    if W_:
+        assert abs(W_['m'] - round(m)) <= 1, (name, W_['m'], m)
     pts = [[round(float(v), 1) for v in toMap(x, y)] for x, y in line.simplify(2).coords]
     dirt = sum(e['d'] for _, _, e in edges if e['hw'] == 'path' or e['sf'] in DIRT)
-    out.append(dict(n=name, frm=frm, m=round(m), shade=round(sh * 100), water=round(wat * 100), steps=steps, dirt=round(dirt / m * 100), g=guide(path), pts=pts))
+    if W_:
+        mid = [v for h, v in W_['sun'] if 11 <= h <= 16]
+        shd = dict(shade=round(sum(mid) / len(mid)), cover=round(W_['cover']), sun=[round(v) for h, v in W_['sun']])
+    else:
+        shd = dict(shade=None, cover=None, sun=None)
+    out.append(dict(n=name, frm=frm, m=round(m), **shd, hid=round(sh * 100), water=round(wat * 100), steps=steps, dirt=round(dirt / m * 100), g=guide(path), pts=pts))
     by = collections.Counter()
     for _, _, e in edges:
         by[(e['hw'], e['sf'])] += e['d']
     print('   ', {f'{k[0]}/{k[1]}': round(v) for k, v in by.most_common()})
     c = out[-1]
-    print(f'{name}: {round(m)} m · 나무 아래 {c["shade"]}% · 물가 {c["water"]}% · 계단 {steps}곳 · 흙길 {c["dirt"]}% · 되밟은 길 {round(rep)} m · 점 {len(pts)} · 안내 {len(c["g"])}구간')
+    print(f'{name}: {round(m)} m · 한낮 그늘 {c["shade"]}% · 나무 아래 {c["cover"]}% · 위성 가림 {c["hid"]}% · 물가 {c["water"]}% · 계단 {steps}곳 · 흙길 {c["dirt"]}% · 되밟은 길 {round(rep)} m · 점 {len(pts)} · 안내 {len(c["g"])}구간')
     print('   ', c['g'])
 
-doc = dict(made='2026-11-30', how='analysis/access/walkcourse.py · OpenStreetMap 보행로(© OpenStreetMap 기여자) · 나무 아래 = 여름 위성사진에서 길이 나무에 가린 칸(analysis/walkgrid cells_v3)', courses=out)
+if '--samples' in sys.argv:
+    # 나무 높이 지도(Meta·WRI CHM v2, 타일 1321103201, EPSG:3857, 1.194m 칸)에서 읽을 점: 코스 선을 2m마다 나눈 점의 칸 번호.
+    # 칸 번호는 타일 왼쪽 위 기준에서 CHMWIN 왼쪽 위를 뺀 값. 이어지는 점의 차이(-3~3, -3~3)를 글자 하나로 적어요.
+    import pyproj, datetime, math
+    T3857 = pyproj.Transformer.from_crs(5179, 3857, always_xy=True)
+    pxy = lambda X, Y: (lambda q: ((q[0] - CHM_BB0) / CHM_RES - CHMWIN[0], (CHM_BB3 - q[1]) / CHM_RES - CHMWIN[1]))(T3857.transform(X, Y))
+    S = []
+    for c, ln in zip(out, LINES):
+        n = int(ln.length / 2)
+        P = [tuple(round(v) for v in pxy(*ln.interpolate(k / n, normalized=True).coords[0])) for k in range(n + 1)]
+        enc = ''
+        for (x0, y0), (x1, y1) in zip(P, P[1:]):
+            dx, dy = x1 - x0, y1 - y0
+            assert -3 <= dx <= 3 and -3 <= dy <= 3, (dx, dy)
+            enc += chr(48 + (dx + 3) * 7 + (dy + 3))
+        vv = ''
+        for k in range(n + 1):
+            q = ln.interpolate(k / n, normalized=True)
+            d2 = (WCX - q.x) ** 2 + (WCY - q.y) ** 2
+            j = int(np.argmin(d2))
+            v = int(V3[tuple(WC[j])]) if d2[j] <= 25 else 0
+            vv += 'h' if 6 <= v <= 10 else 'v' if 1 <= v <= 5 else '-'
+        S.append(dict(n=c['n'], m=c['m'], x=P[0][0], y=P[0][1], e=enc, v=vv))
+    # 해 위치(NOAA 식): 2026-07-15 서울 올림픽공원(37.52, 127.12), 9~18시 매시
+    def sun(dt, lat=37.52, lon=127.12):
+        jd = dt.timestamp() / 86400 + 2440587.5
+        T = (jd - 2451545) / 36525
+        L0 = (280.46646 + T * (36000.76983 + 0.0003032 * T)) % 360
+        M = 357.52911 + T * (35999.05029 - 0.0001537 * T)
+        e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T)
+        C = math.sin(math.radians(M)) * (1.914602 - T * (0.004817 + 0.000014 * T)) + math.sin(math.radians(2 * M)) * (0.019993 - 0.000101 * T) + math.sin(math.radians(3 * M)) * 0.000289
+        lam = L0 + C - 0.00569 - 0.00478 * math.sin(math.radians(125.04 - 1934.136 * T))
+        eps = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * math.cos(math.radians(125.04 - 1934.136 * T))
+        dec = math.degrees(math.asin(math.sin(math.radians(eps)) * math.sin(math.radians(lam))))
+        y = math.tan(math.radians(eps / 2)) ** 2
+        eqt = 4 * math.degrees(y * math.sin(2 * math.radians(L0)) - 2 * e * math.sin(math.radians(M)) + 4 * e * y * math.sin(math.radians(M)) * math.cos(2 * math.radians(L0)) - 0.5 * y * y * math.sin(4 * math.radians(L0)) - 1.25 * e * e * math.sin(2 * math.radians(M)))
+        u = dt.astimezone(datetime.timezone.utc)
+        tst = (u.hour * 60 + u.minute + eqt + 4 * lon) % 1440
+        ha = tst / 4 - 180
+        zen = math.degrees(math.acos(math.sin(math.radians(lat)) * math.sin(math.radians(dec)) + math.cos(math.radians(lat)) * math.cos(math.radians(dec)) * math.cos(math.radians(ha))))
+        az = (math.degrees(math.atan2(math.sin(math.radians(ha)), math.cos(math.radians(ha)) * math.sin(math.radians(lat)) - math.tan(math.radians(dec)) * math.cos(math.radians(lat)))) + 180) % 360
+        return round(az, 1), round(90 - zen, 1)
+    KST = datetime.timezone(datetime.timedelta(hours=9))
+    SUN = [[h, *sun(datetime.datetime(2026, 7, 15, h, 0, tzinfo=KST))] for h in range(9, 19)]
+    json.dump(dict(win=CHMWIN, m_per_px=round(CHM_RES * math.cos(math.radians(37.52)), 4), sun=SUN, courses=S), open(sys.argv[sys.argv.index('--samples') + 1], 'w'), ensure_ascii=False, separators=(',', ':'))
+    print('해', SUN)
+
+doc = dict(made='2026-11-30', how='analysis/access/walkcourse.py · 길: OpenStreetMap 보행로(© OpenStreetMap 기여자) · 그늘: Meta·WRI 나무 높이 지도 v2(CC BY 4.0), walkshade.json. shade = 7월 중순 11~16시 평균 그늘 비율, sun = 9~18시 매시, cover = 나무 아래 비율, hid = 여름 위성사진에서 길이 나무에 가린 칸 비율', courses=out)
 pathlib.Path('../../src/data/walkcourse.json').write_text(json.dumps(doc, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 if '--png' in sys.argv:
