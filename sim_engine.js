@@ -81,7 +81,7 @@ function checklist(list,log,o,now,S){const out=[],shows=o.shows||[],agency=o.mod
   if(!agency){P.runs(B,b=>c.inE[b]>=P.W_HOT).forEach(r=>out.push({t:r.a*10,to:r.b*10+10,where:'올림픽공원역 → 공연장',what:'입장 몰림',why:`최대 ${num(mx(c.inE,r))}명/10분`,lv:'warn'}));
     P.runs(B,b=>c.we[b]>=P.W_HOT&&c.cd[b]>=P.C_WARN).forEach(r=>out.push({t:r.a*10,to:r.b*10+10,where:'동2문 앞',what:'사람·차 겹침 · 안내 인력',why:`역 방향 최대 ${num(mx(c.we,r))}명/10분 · 동2문 출차 최대 ${num(mx(c.cd,r))}대/10분 · 역 출구–동2문 60m`,lv:'hot'}));
     let dm={k:0,b:0};for(let b=0;b<B;b++){const k=O.densOf((c.we[b]+c.inE[b])/10/P.WID).k;if(k>dm.k)dm={k,b}}
-    const DR=o.rules&&o.rules.dens;if(dm.k>0)out.push({t:dm.b*10,to:dm.b*10+10,where:`올림픽공원역 앞 보도(폭 ${P.WID}m)`,what:`밀도 최대 ${dm.k.toFixed(2)}명/㎡`,why:DR!=null?`운영자 기준 ${DR.toFixed(1)}명/㎡ ${dm.k>=DR?'넘음':'안 넘음'}`:'운영자 기준 없음',lv:DR!=null&&dm.k>=DR?'hot':''})}
+    const DR=o.rules&&o.rules.dens;if(dm.k>0)out.push({t:dm.b*10,to:dm.b*10+10,where:`올림픽공원역 앞 보도(폭 ${P.WID}m)`,what:`밀도 최대 ${dm.k.toFixed(2)}명/m²`,why:DR!=null?`운영자 기준 ${DR.toFixed(1)}명/m² ${dm.k>=DR?'넘음':'안 넘음'}`:'운영자 기준 없음',lv:DR!=null&&dm.k>=DR?'hot':''})}
   P.runs(B,b=>c.cn[b]>=P.C_HOT).forEach(r=>out.push({t:r.a*10,to:r.b*10+10,where:'북2문',what:'출차 몰림 · 대기',why:`평소 + 최대 ${num(mx(c.cn,r))}대/10분 · 북2문 최대 약 90대/10분`,lv:'hot'}));
   shows.forEach(x=>out.push({t:x.e+P.LAG,to:x.e+P.LAG,where:x.v,what:'퇴장 시작(예상) · 퇴장 동선 인력 시작',why:`끝 ${hm(x.e)} + ${P.LAG}분`,lv:''}));
   /* 만차(2,200대의 90%): 하루 기록에서 처음 넘는 시각과 다시 내려오는 시각 */
