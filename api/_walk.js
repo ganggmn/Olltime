@@ -84,7 +84,13 @@ export function parseWalk(body) {
   }
   const m = Number(p.totalDistance), sec = Number(p.totalTime);
   if (!Number.isFinite(m) || !Number.isFinite(sec)) return { ok: false, status, note: '값이 비어 있음' };
-  return { ok: true, m: Math.round(m), min: Math.ceil(sec / 60), steps, path, landing: p.landingUrl || null };
+  /* 경유지가 있으면 구간(leg)마다 거리·시간: 구간 값이 있으면 그것, 없으면 단계 값을 더함 */
+  const legs = (body.route.legs || []).map(l => {
+    const lp = l.properties || {}; let lm = Number(lp.distance), ls = Number(lp.time);
+    if (!Number.isFinite(lm) || !Number.isFinite(ls)) { lm = 0; ls = 0; for (const s of l.steps || []) { lm += Number((s.properties || {}).distance) || 0; ls += Number((s.properties || {}).time) || 0; } }
+    return { m: Math.round(lm), s: Math.round(ls) };
+  });
+  return { ok: true, m: Math.round(m), min: Math.ceil(sec / 60), steps, path, legs, landing: p.landingUrl || null };
 }
 
 export async function kakaoWalk(key, from, to, mode, ms = 7000, via = null) {
