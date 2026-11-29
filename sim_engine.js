@@ -50,7 +50,7 @@ function view(S,o,now){const agency=o.mode==='agency',isReal=o.base==='real'&&Ar
   const fb=O.fbStage({sum:lastCar&&now-lastCar.m<=15?lastCar.v:null,m:now,shows:fbShows(o.shows)}),pe=S.R.pe[S.R.pe.length-1];
   const car2=at(S.R.carFut,now+120),ppl2=at(S.R.pFut,now+120),out=[];
   /* 첫 화면과 같은 글: 서울시 단계 이름은 첫 화면처럼 바꿔 씀(붐빔→혼잡), 공연 시간대 줄은 첫 화면처럼 대체 모드일 때만 */
-  out.push(['첫 화면 · 공원 혼잡',cityOk?`지금 ${NLV(lastRow[4])||(isReal?'단계 기록 없음':'단계 없음(모의 값)')} · ${num(lastRow[2])}~${num(lastRow[3])}명 (${lastRow[5]!=null?`서울시 ${hm((lastRow[5]+1440)%1440)} 측정`:isReal?`${hm(lastRow[0])} 저장`:`${hm(lastRow[0])} 모의 값`})`:'대체 모드: 서울시 인구 값 없음 → 주차·공연 시간대로 안내',isReal?'서울특별시 공공데이터':'2025 생활인구 모양 (모의)',cityOk?'':'warn']);
+  out.push(['첫 화면 · 공원 혼잡',cityOk?`지금 ${NLV(lastRow[4])||(isReal?'단계 기록 없음':'단계 없음(모의 값)')} · ${num(lastRow[2])}~${num(lastRow[3])}명 (${lastRow[5]!=null?`서울시 ${hm((lastRow[5]+1440)%1440)} 측정`:isReal?`${hm(lastRow[0])} 저장`:`${hm(lastRow[0])} 모의 값`})`:'대체 모드: 서울시 인구 값 없음 → 주차·공연 시간대로 안내',!cityOk?(isReal?'한국체육산업개발 실시간 주차현황 · 공연 일정':'2025 입출차 모양 (모의) · 공연 일정'):isReal?'서울특별시 공공데이터':'2025 생활인구 모양 (모의)',cityOk?'':'warn']);
   out.push(['첫 화면 · 주차',fb.car?`${fb.car.lvl} · ${num(fb.car.sum)} / ${num(fb.car.cap)}대`:'주차 값 없음',isReal?'한국체육산업개발 실시간 주차현황':'2025 입출차 모양 (모의)',!fb.car?'bad':fb.car.lvl==='만차'?'bad':fb.car.lvl==='약간 혼잡'?'warn':'']);
   if(!cityOk)out.push(['첫 화면 · 공연 시간대',fb.show?`${fb.show.venue} ${fb.show.phase} · ~${fb.show.to}`:'큰 공연장 공연 시간대 아님','한국체육산업개발 공연 일정 · 2025 입출차','']);
   if(!agency)out.push(['추이 · 올타임 추정 인원',cityOk&&pe?`${num(Math.round(pe.v/100)*100)}명 (서울시 범위 안)`:'없음',isReal?'서울특별시 공공데이터(생활인구 모양)':'2025 생활인구 모양 (모의)','']);
@@ -82,7 +82,7 @@ function checklist(list,log,o,now,S){const out=[],shows=o.shows||[],agency=o.mod
   if(o.elev)out.push({t:Math.min(...shows.map(x=>x.s))-180,to:null,where:'올림픽공원역 3번 출구 엘리베이터',what:'보수 중 → 교통약자 몽촌토성역(8호선 4번 출구) 안내',why:'방문 계획 교통약자 모드와 같은 규칙',lv:'warn'});
   const F=o.faults||{};if(!agency&&F.pplGap&&F.pplGap[0]!=null)out.push({t:F.pplGap[0],to:F.pplGap[1],where:'첫 화면',what:'서울시 값 끊김 → 대체 모드 안내 확인',why:'주차·공연 시간대만 안내, 사람 수는 안 냄',lv:'warn'});
   if(F.carGap&&F.carGap[0]!=null)out.push({t:F.carGap[0],to:F.carGap[1],where:'주차장 입구',what:'주차 값 끊김 → 현장 만차 판단',why:'실시간 주차현황 값 없음',lv:'hot'});
-  return out.sort((a,b)=>a.t-b.t).map(x=>({...x,time:hm(x.t)+(x.to!=null&&x.to!==x.t?'~'+hm(x.to):'')}))}
+  return out.sort((a,b)=>a.t-b.t).map(x=>({...x,time:hm(x.t)+(x.to!=null&&x.to!==x.t?'~'+(x.to>=1440?'24:00':hm(x.to)):'')}))}
 /* 한 번에: 하루 기록 → 그 시각의 화면 값 · 하루 알림 · 체크 목록 · 그래프 값 */
 function simulate(o){return withShows(o.day,o.shows,()=>{const now=o.now==null?1435:+o.now,{list,log}=build(o),S=step(list,log,o,now);
   const alerts=dayAlerts(list,log,o,now),agency=o.mode==='agency';
