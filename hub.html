@@ -83,7 +83,7 @@ h1{font-size:28px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
   var tabs=[].slice.call(document.querySelectorAll('.ptabs [role=tab]'));
   function fit(f){try{var d=f.contentDocument;if(d&&d.body)f.style.height=Math.ceil(d.documentElement.offsetHeight+2)+'px'}catch(e){}}
   function jump(name,sub){var f=document.querySelector('#p-'+name+' iframe');if(!f)return;var go=function(){try{var el=f.contentDocument.getElementById(sub);if(!el)return;fit(f);scrollTo(0,f.getBoundingClientRect().top+scrollY+el.getBoundingClientRect().top-88)}catch(e){}};if(f.contentDocument&&f.contentDocument.readyState==='complete'&&f.getAttribute('src'))setTimeout(go,50);else f.addEventListener('load',function(){setTimeout(go,300)},{once:true})}
-  function route(h,move){var p=h.split('/');pick(p[0]);if(p[1])jump(p[0],p[1]);else if(move){var b=document.querySelector('.box');if(b.getBoundingClientRect().top<0)b.scrollIntoView()}}
+  function route(h,move){var p=h.split('/');pick(p[0]);if(p[1])jump(p[0],p[1]);else if(move)document.querySelector('.box').scrollIntoView()}
   function pick(name,push){
     if(!document.getElementById('t-'+name))name='ops';
     tabs.forEach(function(t){var on=t.id==='t-'+name,pv=document.getElementById(t.getAttribute('aria-controls'));
