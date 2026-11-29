@@ -357,13 +357,29 @@ const PMAP=(()=>{const w=$('#world');if(!w)return null;const at=(e,k)=>e.getAttr
  const vp=kids.find(e=>at(e,'fill')==='#E4E4E7'&&at(e,'stroke')==='#52525B');
  const subs=(vp?at(vp,'d').match(/M[^M]*/g)||[]:[]).map(d=>{let x=0,y=0,sx=0,sy=0,n=0;for(const[,c,as]of d.matchAll(/([MLl])([^MLlzZ]*)/g)){const a=(as.match(/-?\d*\.?\d+/g)||[]).map(Number);for(let i=0;i+1<a.length;i+=2){if(c==='l'||(c==='M'&&i>0)){x+=a[i];y+=a[i+1]}else{x=a[i];y=a[i+1]}sx+=x;sy+=y;n++}}return{d:d.trim(),x:sx/n,y:sy/n}});
  return{base,subs,vb:[380,150,600,660]}})();
-/* 작은 지도: 고른 공연장을 검게, 지하철로 오면 내리는 역에서 공연장까지 걷는 길(직선 점선)과 시간을 지도 안에.
+/* 작은 지도: 고른 공연장을 검게, 지하철로 오면 내리는 역에서 공연장까지 걷는 길(카카오 도보 경로, 받기 전엔 직선 점선)과 시간을 지도 안에.
    칸 크기에 맞춰 공연장과 역이 다 들어오게 보는 범위를 다시 잡아요 */
 let PMS={};
 /* 지도 높이 = 공연 제목 위부터 포스터 아래까지 (넓은 화면에서만) */
 const fitPmap=()=>{const a=$('#passH'),b=$('#ppos'),m=$('#pmap');if(!m)return;m.style.height=a&&b&&innerWidth>1000?Math.round(b.getBoundingClientRect().bottom-a.getBoundingClientRect().top)+'px':''};
 addEventListener('resize',fitPmap);
-const drawPmap=()=>{const host=$('#pmap');if(!PMAP||!host)return;const S=PMS,W=host.clientWidth||300,H=host.clientHeight||320,ar=W/H;
+/* 지도 속 걷는 길: 카카오맵 도보 경로(/api/walk, 본 사이트 서버가 그때그때 받아 옴, 저장 안 함)로 역 출구 → 공연장 관람객 출입구 쪽을 그려요(큰길우선).
+   교통약자 모드는 지금처럼 우리 계단 없는 길(stepfree.json: 엘리베이터 출구, 만남의광장 경사로, 몽촌토성역 대체 길)을 그려요.
+   카카오 '편안한 길'과 맞춰 본 결과는 analysis/access/kakao_walk_check.json(계단 지나는 곳 없음). 받기 전·못 받으면 지금처럼 직선 점선. */
+const KWAPI=(location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk',KWC={};
+const kwKey=(stn,venue,acc)=>{if(acc)return null;const f={'올림픽공원역':'opk3','몽촌토성역':'mct1','한성백제역':'hsb2'}[stn],t={'KSPO DOME':'dome','핸드볼경기장':'hand','올림픽홀':'hall'}[venue];return f&&t?`${f}|${t}|broad`:null};
+/* 경도·위도 → 지도 좌표(EPSG:5179 지도 변환을 2차식으로 맞춤, 오차 0.0001 칸 아래) */
+const LL2M=(lo,la)=>{const a=lo-127.12,b=la-37.52,v=[a,b,a*a,b*b,a*b,1],X=[48564.6,1.49871,-1.75969,2.76194,-648.136,397.086],Y=[1.19621,-61022.5,-258.334,-5.1679,4.42217,355.128];let x=0,y=0;for(let k=0;k<6;k++){x+=X[k]*v[k];y+=Y[k]*v[k]}return[x,y]};
+const kwLoad=key=>{if(KWC[key])return;KWC[key]={st:'wait'};const[f,t,mode]=key.split('|');
+ fetch(`${KWAPI}?from=${f}&to=${t}&mode=${mode}`,{signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined}).then(r=>r.json()).then(j=>{
+  if(!j||!j.ok||!Array.isArray(j.path)||j.path.length<2)throw 0;
+  KWC[key]={st:'ok',pts:j.path.map(p=>LL2M(p[0],p[1])),min:j.min,txt:`도보 ${j.min}분`}}).catch(()=>{KWC[key]={st:'fail'}})
+ .finally(()=>{clearTimeout(kwT);kwT=setTimeout(()=>{if(!P.acc&&!P.auto&&P.what==='show')renderPass(false);else if(PMS.kw)drawPmap()},60)})};
+/* 시간표·출발 시각의 걷는 시간도 같은 카카오 도보 경로 분으로(일반 모드). 아직 못 받았으면 직선 × 1.3 ÷ 4.5km/h로 두고, 받으면 다시 그려요.
+   교통약자 모드는 그대로(계단 없는 길, 0.7m/s) */
+let kwT=0;
+TRWALK=(stn,dest)=>{if(P.acc)return null;const v=Object.keys(VEN).find(k=>DEST[k]===dest),key=v&&kwKey(stn+'역',v,false);if(!key)return null;const c=KWC[key];if(!c)kwLoad(key);return c&&c.st==='ok'?c.min:null};
+const drawPmap=()=>{const host=$('#pmap');if(!PMAP||!host)return;const S0=PMS,KC=S0.kw&&KWC[S0.kw];if(S0.kw&&!KC)kwLoad(S0.kw);const S=KC&&KC.st==='ok'?{...S0,path:KC.pts,walk:KC.min,wtxt:KC.txt}:S0,W=host.clientWidth||300,H=host.clientHeight||320,ar=W/H;
  const v=S.venue&&VEN[S.venue],st=S.st;
  const hb=v&&PMAP.subs.map(o=>[Math.hypot(o.x-v[0],o.y-v[1]),o]).sort((a,b)=>a[0]-b[0])[0],hit=hb&&hb[0]<40?hb[1].d:'';
  /* 보는 범위: 공연장·역 둘레 + 이름표 자리(위 70px, 아래 64px, 옆 24px)를 화면 비율에 맞춰 넓힘 */
@@ -422,7 +438,7 @@ const renderPass=say=>{let cap,title,sub,bigT,bigS,bigH='',msg='',msgH='',why=''
      rows=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',(L[0]?xp(L[0]):'')+(P.acc&&L[0]?elvTag(oN,L[0].line):'')],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[dep+t.min-t.walk,`${tN}역 도착`,'','soft','',P.acc?elvTag(tN,lL)+(L.length?doorTag(tN,lL,L[L.length-1].from):'')+(C.alt?`<em class="pnote">${esc(C.alt.stn)}역 ${esc(C.alt.toward)} 방면 승강장 엘리베이터가 보수 중이라 ${esc(tN)}역으로 안내해요</em>`:''):''],[null,sw?`${tN==='올림픽공원'&&KSPO_ACC.viaMeet[s.venue]?'만남의광장 지나 ':''}계단 없는 길 약 ${num(Math.round(sw.m/10)*10)}m · ${accMin(sw.m)}분`:`도보 약 ${t.walk}분`,'','wk'],[p.st-45,`${destName} 도착`,'','']];
      if(sw){ppath=sw.pts;pwk=accMin(sw.m);pwt=`계단 없는 길 ${pwk}분`}}
     else rows=[[dep,`${org} 출발`,'',''],[p.st-45,`${destName} 도착`,'','']]}}
-  else{const wk=s.venue==='KSPO DOME'?8:Math.max(5,(TR.transit(OPS,dest)||{walk:8}).walk);pst=stnOf('올림픽공원',s.venue);pwk=wk;bigT=hm(p.st-45);bigS=`${s.venue} 도착`;why='';src=cap;cap='';
+  else{const kwm=TRWALK('올림픽공원',dest),wk=kwm!=null?kwm:s.venue==='KSPO DOME'?8:Math.max(5,(TR.transit(OPS,dest)||{walk:8}).walk);pst=stnOf('올림픽공원',s.venue);pwk=wk;bigT=hm(p.st-45);bigS=`${s.venue} 도착`;why='';src=cap;cap='';
    bigH=`<span>${esc(s.venue)} 도착</span>`;msg='출발역을 넣으면 언제 나서야 하는지 알려 드려요';
    rows=[[p.st-45-wk,'올림픽공원역 도착','','soft',lnPill(5)+lnPill(9),s.venue==='KSPO DOME'?'<span class="xp">3번 출구</span>':''],[null,`도보 약 ${wk}분`,'','wk'],[p.st-45,`${s.venue} 도착`,'','']]}}
  else{const shows=SHOWS.filter(s=>s.d===P.day);title='산책·운동';let target=null,hour=14;
@@ -453,7 +469,7 @@ const renderPass=say=>{let cap,title,sub,bigT,bigS,bigH='',msg='',msgH='',why=''
   $('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><h3 id="passH" tabindex="-1">${esc(ti)}</h3>${by?`<p class="pby">${esc(by)}</p>`:''}<div class="ppos" id="ppos" data-k="${esc(key)}"><span>${esc(destName)}</span></div><dl class="pdl">${dl.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;fitPmap();
   if(sh)posterOf(sh).then(u=>{const b=$('#ppos');if(!u||!b||b.dataset.k!==key)return;const im=new Image();im.alt=`${sh.name} 포스터`;im.referrerPolicy='no-referrer';im.onload=()=>{if(b.isConnected&&b.dataset.k===key){b.textContent='';b.appendChild(im);b.classList.add('has')}};im.src=u})}
  /* 오른쪽: 공연장 지도와 길찾기 */
- PMS=P.auto?{}:{venue:sh?sh.venue:'',sub:sh?`${sh.t} ${sh.short}`:'',st:pst,walk:pwk,path:ppath,wtxt:pwt};drawPmap();
+ PMS=P.auto?{}:{venue:sh?sh.venue:'',sub:sh?`${sh.t} ${sh.short}`:'',st:pst,walk:pwk,path:ppath,wtxt:pwt,kw:pst&&sh?kwKey(pst.name,sh.venue,P.acc):null};drawPmap();
  $('#pkakao').href=kakao;
  if(say)$('#srPass').textContent=`${title}. ${bigT}${/^(에|까지|부터|전후|이면)/.test(msg||bigS)?'':' '}${msg||bigS}.${modeTxt?' '+modeTxt+'.':''}`};
 

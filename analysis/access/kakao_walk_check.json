@@ -1,0 +1,549 @@
+{
+ "made": "2026-11-29 13시",
+ "what": "방문 계획 지도: 역 출구 → 공연장 관람객 출입구 쪽 카카오맵 도보 경로 조회 결과를 계단 자료와 맞춰 봄(교통약자 모드 검증)",
+ "how": [
+  "본 사이트 /api/walk(카카오맵 「도보 경로 조회」)로 출구 5곳 × 공연장 3곳 × 길 종류 3가지 = 45개를 2026-11-29 12:50쯤 받음",
+  "카카오 정책상 경로 좌표는 저장하지 않고 이 파일에는 거리·시간·검사 결과만 적음",
+  "계단 검사 ① 카카오 단계 안내 문구에 계단·육교·지하보도·엘리베이터가 있는지 ② OpenStreetMap 계단(highway=steps, API 0.6 map 127.109~127.134, 37.512~37.521, 6곳) 선을 11점으로 나눠 5점 이상이 경로 6m 안이면 「계단을 지남」",
+  "지하철 출입구 계단(몽촌토성역 1번 출구 계단 37.51767,127.11317 등)은 길이 그 옆 보도를 지나가도 6m 안에 들어 걸리므로 공원 안 계단 4곳만 셈"
+ ],
+ "stairs": {
+  "kakao_guidance": {
+   "where": [
+    37.5172504,
+    127.12710673
+   ],
+   "note": "핸드볼경기장 남서쪽. 카카오 큰길우선이 서쪽 역(몽촌토성·한성백제)에서 핸드볼경기장으로 갈 때 「계단이용」으로 안내. OpenStreetMap에는 없는 계단"
+  },
+  "osm_park": [
+   [
+    [
+     37.516965,
+     127.118882
+    ],
+    [
+     37.517113,
+     127.118956
+    ]
+   ],
+   [
+    [
+     37.517368,
+     127.119904
+    ],
+    [
+     37.517765,
+     127.119897
+    ]
+   ],
+   [
+    [
+     37.517878,
+     127.119479
+    ],
+    [
+     37.51802,
+     127.119491
+    ]
+   ],
+   [
+    [
+     37.517027,
+     127.125668
+    ],
+    [
+     37.516749,
+     127.12584
+    ]
+   ]
+  ]
+ },
+ "routes": [
+  {
+   "from": "한성백제역 1번 출구",
+   "to": "KSPO DOME",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1559,
+   "min": 25,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 1번 출구",
+   "to": "KSPO DOME",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1559,
+   "min": 25,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 1번 출구",
+   "to": "KSPO DOME",
+   "mode": "최단(SHORTEST)",
+   "m": 1349,
+   "min": 21,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": true
+  },
+  {
+   "from": "한성백제역 1번 출구",
+   "to": "올림픽홀",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1266,
+   "min": 21,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 1번 출구",
+   "to": "올림픽홀",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1266,
+   "min": 21,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 1번 출구",
+   "to": "올림픽홀",
+   "mode": "최단(SHORTEST)",
+   "m": 1266,
+   "min": 21,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 1번 출구",
+   "to": "핸드볼경기장",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1523,
+   "min": 24,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 1번 출구",
+   "to": "핸드볼경기장",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1383,
+   "min": 22,
+   "stairs_in_guidance": true,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 1번 출구",
+   "to": "핸드볼경기장",
+   "mode": "최단(SHORTEST)",
+   "m": 1271,
+   "min": 20,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": true
+  },
+  {
+   "from": "한성백제역 2번 출구",
+   "to": "KSPO DOME",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1460,
+   "min": 23,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 2번 출구",
+   "to": "KSPO DOME",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1460,
+   "min": 23,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 2번 출구",
+   "to": "KSPO DOME",
+   "mode": "최단(SHORTEST)",
+   "m": 1290,
+   "min": 20,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": true
+  },
+  {
+   "from": "한성백제역 2번 출구",
+   "to": "올림픽홀",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1166,
+   "min": 19,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 2번 출구",
+   "to": "올림픽홀",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1166,
+   "min": 19,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 2번 출구",
+   "to": "올림픽홀",
+   "mode": "최단(SHORTEST)",
+   "m": 1166,
+   "min": 19,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 2번 출구",
+   "to": "핸드볼경기장",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1423,
+   "min": 22,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 2번 출구",
+   "to": "핸드볼경기장",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1283,
+   "min": 20,
+   "stairs_in_guidance": true,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "한성백제역 2번 출구",
+   "to": "핸드볼경기장",
+   "mode": "최단(SHORTEST)",
+   "m": 1213,
+   "min": 19,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": true
+  },
+  {
+   "from": "몽촌토성역 1번 출구",
+   "to": "KSPO DOME",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1739,
+   "min": 27,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 1번 출구",
+   "to": "KSPO DOME",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1739,
+   "min": 27,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 1번 출구",
+   "to": "KSPO DOME",
+   "mode": "최단(SHORTEST)",
+   "m": 1514,
+   "min": 23,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": true
+  },
+  {
+   "from": "몽촌토성역 1번 출구",
+   "to": "올림픽홀",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1445,
+   "min": 23,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 1번 출구",
+   "to": "올림픽홀",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1445,
+   "min": 23,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 1번 출구",
+   "to": "올림픽홀",
+   "mode": "최단(SHORTEST)",
+   "m": 1445,
+   "min": 23,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 1번 출구",
+   "to": "핸드볼경기장",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1702,
+   "min": 26,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 1번 출구",
+   "to": "핸드볼경기장",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1562,
+   "min": 24,
+   "stairs_in_guidance": true,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 1번 출구",
+   "to": "핸드볼경기장",
+   "mode": "최단(SHORTEST)",
+   "m": 1437,
+   "min": 22,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": true
+  },
+  {
+   "from": "몽촌토성역 4번 출구(엘리베이터)",
+   "to": "KSPO DOME",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1827,
+   "min": 29,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 4번 출구(엘리베이터)",
+   "to": "KSPO DOME",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1827,
+   "min": 29,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 4번 출구(엘리베이터)",
+   "to": "KSPO DOME",
+   "mode": "최단(SHORTEST)",
+   "m": 1616,
+   "min": 26,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": true
+  },
+  {
+   "from": "몽촌토성역 4번 출구(엘리베이터)",
+   "to": "올림픽홀",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1533,
+   "min": 26,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 4번 출구(엘리베이터)",
+   "to": "올림픽홀",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1533,
+   "min": 26,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 4번 출구(엘리베이터)",
+   "to": "올림픽홀",
+   "mode": "최단(SHORTEST)",
+   "m": 1533,
+   "min": 26,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 4번 출구(엘리베이터)",
+   "to": "핸드볼경기장",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 1790,
+   "min": 29,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 4번 출구(엘리베이터)",
+   "to": "핸드볼경기장",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 1650,
+   "min": 27,
+   "stairs_in_guidance": true,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "몽촌토성역 4번 출구(엘리베이터)",
+   "to": "핸드볼경기장",
+   "mode": "최단(SHORTEST)",
+   "m": 1539,
+   "min": 25,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": true
+  },
+  {
+   "from": "올림픽공원역 3번 출구",
+   "to": "KSPO DOME",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 474,
+   "min": 8,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "올림픽공원역 3번 출구",
+   "to": "KSPO DOME",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 474,
+   "min": 8,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "올림픽공원역 3번 출구",
+   "to": "KSPO DOME",
+   "mode": "최단(SHORTEST)",
+   "m": 474,
+   "min": 8,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "올림픽공원역 3번 출구",
+   "to": "올림픽홀",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 548,
+   "min": 9,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "올림픽공원역 3번 출구",
+   "to": "올림픽홀",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 548,
+   "min": 9,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "올림픽공원역 3번 출구",
+   "to": "올림픽홀",
+   "mode": "최단(SHORTEST)",
+   "m": 548,
+   "min": 9,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "올림픽공원역 3번 출구",
+   "to": "핸드볼경기장",
+   "mode": "편안한 길(ACCESSIBLE)",
+   "m": 437,
+   "min": 7,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "올림픽공원역 3번 출구",
+   "to": "핸드볼경기장",
+   "mode": "큰길우선(BROAD_FIRST)",
+   "m": 437,
+   "min": 7,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  },
+  {
+   "from": "올림픽공원역 3번 출구",
+   "to": "핸드볼경기장",
+   "mode": "최단(SHORTEST)",
+   "m": 437,
+   "min": 7,
+   "stairs_in_guidance": false,
+   "passes_osm_park_steps": false
+  }
+ ],
+ "result": [
+  [
+   "편안한 길(ACCESSIBLE) 15개: 안내 문구에 계단·육교·지하보도 없음, 공원 안 OpenStreetMap 계단 4곳 6m 안을 지나는 길 없음",
+   "서쪽 역(몽촌토성 1·4번, 한성백제 1·2번) → 핸드볼경기장: 큰길우선은 핸드볼경기장 남서쪽 계단을 쓰고(「계단이용」), 편안한 길은 그 계단을 돌아 140m 더 걸음(예: 몽촌토성 4번 1,650 → 1,790m)",
+   "최단(SHORTEST)은 서쪽 역 → KSPO DOME·핸드볼경기장 8개가 공원 안 OpenStreetMap 계단(37.51697,127.11888)을 지나는데 안내 문구에 「계단」이 없음 → 문구만으로는 못 거름, 그래서 위치도 같이 봄",
+   "올림픽공원역 3번 출구 → 세 공연장은 세 가지 길이 모두 같음(474·437·548m), 계단 안내·계단 지남 없음",
+   "올림픽공원역 엘리베이터 보수 중일 때 대체 길(몽촌토성역 4번 엘리베이터 출구 → 공연장, 편안한 길): KSPO DOME 1,827m · 핸드볼경기장 1,790m · 올림픽홀 1,533m. 우리 계단 없는 길(OSM)은 1,639 · 1,608 · 1,525m로 공원 안을 지나 더 짧음",
+   "우리 계단 없는 길(src/data/stepfree.json) 16개는 카카오가 알려 준 핸드볼경기장 남서쪽 계단에서 가장 가까운 곳도 37m 떨어져 있음(지나지 않음)",
+   "엘리베이터: OpenStreetMap에 이 범위 엘리베이터(highway=elevator) 점이 없어 위치로는 확인 못 함. 출발 출구를 엘리베이터 출구로 정해 둠(올림픽공원역 3번 KRIC, 몽촌토성역 4번 서울교통공사·KRIC). 한성백제역은 엘리베이터 출구를 확인하지 못해 교통약자 모드에서는 카카오 길을 쓰지 않음"
+  ]
+ ],
+ "site": "지도: 일반 모드만 카카오 큰길우선 길을 그림. 교통약자 모드는 시간표에 적은 우리 계단 없는 길(만남의광장 경사로·엘리베이터 출구·몽촌토성역 대체 길)을 그대로 그림",
+ "ours_vs_kakao_m": {
+  "KSPO DOME | 올림픽공원역": [
+   418,
+   474
+  ],
+  "KSPO DOME | 몽촌토성역": [
+   1639,
+   1827
+  ],
+  "핸드볼경기장 | 올림픽공원역": [
+   409,
+   437
+  ],
+  "핸드볼경기장 | 몽촌토성역": [
+   1608,
+   1790
+  ],
+  "올림픽홀 | 올림픽공원역": [
+   651,
+   548
+  ],
+  "올림픽홀 | 몽촌토성역": [
+   1525,
+   1533
+  ]
+ },
+ "via_ours": {
+  "what": "카카오 편안한 길(ACCESSIBLE)에 우리 계단 없는 길의 점 3~5개를 경유지로 넣어 같은 길을 따라가게 해 봄(/api/walk?via=ours, 2026-11-29 13시 반)",
+  "routes": {
+   "올림픽공원역 3번 → KSPO DOME": [
+    1051,
+    "우리 418m"
+   ],
+   "올림픽공원역 3번 → 핸드볼경기장": [
+    1041,
+    "우리 409m"
+   ],
+   "올림픽공원역 3번 → 올림픽홀": [
+    730,
+    "우리 651m"
+   ],
+   "몽촌토성역 4번 → KSPO DOME": [
+    1761,
+    "우리 1,639m"
+   ],
+   "몽촌토성역 4번 → 핸드볼경기장": [
+    1670,
+    "우리 1,608m"
+   ],
+   "몽촌토성역 4번 → 올림픽홀": [
+    1578,
+    "우리 1,525m"
+   ]
+  },
+  "result": [
+   "계단·육교 안내는 6개 모두 없음",
+   "올림픽공원역 쪽은 만남의광장(넓은 광장)에 카카오 길이 없어 경유지가 막다른 길에 붙고 갔다 되돌아옴 → 길이가 2.5배, 지도에 쓸 수 없음",
+   "그래서 교통약자 지도는 우리 길을 그대로 두고, 카카오는 검증에만 씀"
+  ]
+ },
+ "ours_near_stairs": {
+  "what": "우리 계단 없는 길(OSM 길 그래프·5m 칸, 계단 길은 처음부터 뺌)이 알려진 계단 옆을 얼마나 가깝게 지나는지",
+  "result": [
+   "올림픽공원역 → 세 공연장: 가장 가까운 계단도 128m 밖",
+   "몽촌토성역 4번 → 공연장: 몽촌토성역 1번 출구 계단(지하로 내려가는 계단) 바로 옆 보도를 지남 — 계단 길 자체는 그래프에서 뺐으므로 계단을 타지는 않음",
+   "몽촌토성역 4번 → KSPO DOME·핸드볼경기장: 공원 안 계단(37.51697,127.11888) 끝 3m 안을 스침(11점 중 2점) — 계단 끝과 이어진 길을 지나는 것",
+   "카카오가 「계단이용」으로 알려 준 핸드볼경기장 남서쪽 계단(37.51725,127.12711)과는 37m 이상 떨어짐"
+  ]
+ }
+}
