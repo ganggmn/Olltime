@@ -90,6 +90,7 @@ tr.off td{color:var(--ink-2)}
 .em .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:44px;margin-top:12px}
 .em .box{height:560px;margin:0 0 8px}
 .em .pane{max-height:none;overflow:visible;padding-top:0}
+.gview{display:contents}
 .more{all:unset;cursor:pointer;display:block;width:100%;padding:12px 0;text-align:center;font-size:14px;color:var(--ink);border-bottom:1px solid var(--line-weak)}
 .more:hover{background:#F0F0F2}.more:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 @media(max-width:1180px){.em .grid2{grid-template-columns:1fr}.em .box{height:60vh}}
@@ -98,7 +99,7 @@ page = head + css + '''</style></head><body><script>if(/[?&]embed/.test(location
 <div class="top"><div><h1>올공 만차 때 근처 주차장 · 시안</h1>
 <p class="sub">서울시 주차정보안내시스템에 올라 있는 송파·강동 주차장 중 KSPO DOME 1.6km 안 70곳에서 골랐어요 · 분석용 미리보기</p></div></div>
 <div class="seg" role="group" aria-label="보기">
-<span class="gview" style="display:contents"><b>보기</b><button type="button" id="vA" aria-pressed="true">누구나 쓸 수 있는 곳 ''' + str(nok) + '''곳</button><button type="button" id="vB" aria-pressed="false">조건부까지 모두</button>
+<span class="gview"><b>보기</b><button type="button" id="vA" aria-pressed="true">누구나 쓸 수 있는 곳 ''' + str(nok) + '''곳</button><button type="button" id="vB" aria-pressed="false">조건부까지 모두</button>
 <span class="sep"></span><b>요일</b><span id="sD" style="display:flex;gap:14px"></span>
 <span class="sep"></span></span><b>머무는 시간</b><span id="sH" style="display:flex;gap:14px"></span></div>
 <div class="grid2"><div>
