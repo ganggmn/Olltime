@@ -147,8 +147,8 @@ function cleanRules(q){const f=(v,dec,lo,hi)=>{const n=Number(v);if(!isFinite(n)
 const DENS=[[0,0],[23,1/3.3],[33,1/2.3],[49,1/1.4],[66,1/0.9],[82,2]];
 function densOf(pm){if(!(pm>0))return{k:0,over:false};if(pm>=82)return{k:2,over:pm>82};let i=1;while(DENS[i][0]<pm)i++;const[a,ka]=DENS[i-1],[b,kb]=DENS[i];return{k:ka+(kb-ka)*(pm-a)/(b-a),over:false}}
 /* ⑨ 대체 모드: 서울시 인구 자료 없이 한국체육산업개발 자료(실시간 주차 대수, 공연 일정)만으로 지금 상태를 내요. 사람 수는 내지 않아요.
-   주차 단계 = 2,200대 기준 50·70·90%(첫 화면 주차 칸과 같음). 공연 시간대 = 2025 입출차 기록으로 본 창(시작 160분 전~시작, 시작~끝+20분, 끝+20분~끝+110분) */
-const FB={cap:2200,th:[.5,.7,.9],lv:['여유','다소 혼잡','혼잡','만차'],big:['KSPO DOME','올림픽홀','핸드볼경기장'],run:150};
+   주차 단계 = 2,200대 기준 50·70·90% → 보통·약간 혼잡·만차(첫 화면 주차 칸과 같은 이름). 공연 시간대 = 2025 입출차 기록으로 본 창(시작 160분 전~시작, 시작~끝+20분, 끝+20분~끝+110분) */
+const FB={cap:2200,th:[.5,.7,.9],lv:['여유','보통','약간 혼잡','만차'],big:['KSPO DOME','올림픽홀','핸드볼경기장'],run:150};
 function fbStage(o){const sum=o&&Number.isFinite(o.sum)?o.sum:null,m=o.m,car=sum==null?null:{sum,cap:FB.cap,pct:Math.round(sum/FB.cap*100),lvl:FB.lv[FB.th.filter(t=>sum/FB.cap>=t).length]};
   const toM=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b};
   const on=(o.shows||[]).filter(s=>FB.big.includes(s.venue)&&/^\d{1,2}:\d{2}$/.test(s.t)).map(s=>{const st=toM(s.t),end=st+(s.run>0?s.run:FB.run),w=[['입장',st-160,st],['공연 중',st,end+20],['퇴장',end+20,end+110]].find(x=>m>=x[1]&&m<x[2]);return w?{venue:s.venue,name:s.name||'',phase:w[0],from:hm(w[1]),to:hm(w[2])}:null}).filter(Boolean);
