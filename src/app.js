@@ -398,14 +398,14 @@ const stnOf=(name,venue)=>{const o=STN.find(x=>x[0]===name+'역');return o?{name
 {let raf=0;const ro=window.ResizeObserver&&new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(drawPmap)});const h=$('#pmap');if(ro&&h)ro.observe(h)}
 /* 공연 포스터: KOPIS 공연 목록에서 같은 날·같은 공연장 공연을 찾아 받아 와요. 못 찾으면 공연장 이름만 보여요.
    일정 목록에 보이는 날들(오늘~7일 뒤)은 한 번에 받아 같이 써요(공연 기간이 그날을 품는 것만) */
-const POSTER={},KROWS={};const VKW={'KSPO DOME':['KSPO','체조'],'올림픽홀':['올림픽홀'],'핸드볼경기장':['핸드볼']};
+const POSTER={},KROWS={};
 const kopisRows=(a,b)=>{const k=a+'|'+b;return KROWS[k]||(KROWS[k]=getJSON(`/api/kopis?t=list&from=${a}&to=${b}&q=${encodeURIComponent('올림픽공원')}`,6000).then(j=>j&&j.ok?j.rows||[]:[]).catch(()=>{delete KROWS[k];return[]}))};
 const LISTR={a:null,b:null};
+/* KOPIS 공연목록의 시설 이름은 '올림픽공원'까지만 와요(공연장 이름 없음). 그래서 공연 이름으로 먼저 맞추고,
+   이름으로 못 찾으면 시설 이름에 공연장이 적힌 것이 하나뿐일 때만 그걸 써요 */
+const pickPoster=(rows,s)=>{const VK={'KSPO DOME':['KSPO','체조'],'올림픽홀':['올림픽홀'],'핸드볼경기장':['핸드볼','티켓링크']},nz=x=>String(x||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''),dd=s.d.replace(/-/g,'.');const C=(rows||[]).filter(r=>r.poster&&/^https?:\/\/(www\.)?kopis\.or\.kr\//.test(r.poster)&&/올림픽공원|KSPO|체조|핸드볼|올림픽홀|티켓링크/.test(r.fcltynm||'')&&(!r.prfpdfrom||(r.prfpdfrom<=dd&&dd<=(r.prfpdto||r.prfpdfrom))));const b=nz(s.short),c=nz(s.name),hit=C.find(r=>{const a=nz(r.prfnm);return a&&((b.length>=2&&a.includes(b))||(c.length>=2&&(a.includes(c)||c.includes(a))))});if(hit)return hit.poster.replace(/^http:/,'https:');const v=C.filter(r=>(VK[s.venue]||[]).some(k=>String(r.fcltynm||'').includes(k)));return v.length===1?v[0].poster.replace(/^http:/,'https:'):''};
 const posterOf=async s=>{const key=`${s.d}|${s.venue}|${s.t}`;if(key in POSTER)return POSTER[key];POSTER[key]='';
- try{const d8=s.d.replace(/-/g,''),inR=LISTR.a&&d8>=LISTR.a&&d8<=LISTR.b,rows=await kopisRows(inR?LISTR.a:d8,inR?LISTR.b:d8),dd=s.d.replace(/-/g,'.');
-  const nz=x=>String(x||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''),at=rows.filter(r=>r.poster&&(VKW[s.venue]||[]).some(k=>String(r.fcltynm||'').includes(k))&&(!r.prfpdfrom||(r.prfpdfrom<=dd&&dd<=(r.prfpdto||r.prfpdfrom))));
-  const hit=at.find(r=>{const a=nz(r.prfnm);return a&&(a.includes(nz(s.short))||nz(s.name).includes(a))})||(at.length===1?at[0]:null);
-  if(hit&&/^https?:\/\/(www\.)?kopis\.or\.kr\//.test(hit.poster))POSTER[key]=hit.poster.replace(/^http:/,'https:')}catch(e){}
+ try{const d8=s.d.replace(/-/g,''),inR=LISTR.a&&d8>=LISTR.a&&d8<=LISTR.b;POSTER[key]=pickPoster(await kopisRows(inR?LISTR.a:d8,inR?LISTR.b:d8),s)}catch(e){}
  return POSTER[key]};
 /* 오늘이면 t분 무렵 올림픽공원 혼잡 단계(서울시 실측·예보에서 가장 가까운 값), 아니면 null */
 const showHead=s=>{const m=s.short&&s.short!==s.name&&s.name.startsWith(s.short)?/^[〈《\[「『<]\s*(.+?)\s*[〉》\]」』>]$/.exec(s.name.slice(s.short.length).trim()):null;return m?[m[1],s.short]:[s.name,s.short&&s.short!==s.name?s.short:'']};
