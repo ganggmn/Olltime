@@ -6,7 +6,8 @@
 @font-face{font-family:Pretendard;src:url(/fonts/Pretendard-Regular.subset.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Pretendard;src:url(/fonts/Pretendard-SemiBold.subset.woff2) format("woff2");font-weight:600;font-display:swap}
 
-*{box-sizing:border-box}body{margin:0;font-family:Pretendard,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5}
+*{box-sizing:border-box}body{margin:0;font-family:Pretendard,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
+@media(max-width:560px){.leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px}}
 main{max-width:720px;margin:0 auto;padding:20px 20px 40px}
 h1{font-size:22px;font-weight:600;margin:0 0 4px}.sub{margin:0;color:var(--ink-2);font-size:14px}
 .now{margin:20px 0 6px;font-size:20px;font-weight:600}
@@ -66,7 +67,7 @@ const CAR=[
 const BOX=[[37.5120,127.1118],[37.5245,127.1345]];
 const map=L.map('map',{zoomControl:true,scrollWheelZoom:false});map.attributionControl.setPrefix('Leaflet');map.fitBounds(BOX);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
-[[37.51615,127.13093,'올림픽공원역','right'],[37.51667,127.11621,'한성백제역','bottom'],[37.51753,127.11267,'몽촌토성역','top']].forEach(([a,b,n,d])=>L.circleMarker([a,b],{radius:3,color:'#0A0A0A',fillColor:'#fff',fillOpacity:1,weight:2,interactive:false}).addTo(map).bindTooltip(n,{permanent:true,direction:d,offset:d==='right'?[6,0]:[0,d==='top'?-4:4],className:'lb nm'}));
+[[37.51615,127.13093,'올림픽공원역',innerWidth<560?'top':'right'],[37.51667,127.11621,'한성백제역','bottom'],[37.51753,127.11267,'몽촌토성역','top']].forEach(([a,b,n,d])=>L.circleMarker([a,b],{radius:3,color:'#0A0A0A',fillColor:'#fff',fillOpacity:1,weight:2,interactive:false}).addTo(map).bindTooltip(n,{permanent:true,direction:d,offset:d==='right'?[6,0]:n==='올림픽공원역'?[-28,-4]:[0,d==='top'?-4:4],className:'lb nm'}));
 const GATE={'북2문, 동2문':[[37.52369,127.12779,'북2문'],[37.51607,127.13004,'동2문']],'남2문':[[37.51434,127.12274,'남2문']]};const gm={};Object.entries(GATE).forEach(([k,v])=>{gm[k]=v.map(([la,lo,n])=>L.marker([la,lo],{interactive:true,keyboard:false,icon:L.divIcon({className:'',html:`<div class="gt">${n}</div>`,iconSize:[44,22],iconAnchor:[22,11]})}).addTo(map).on('click',()=>{sel=sel===k?null:k;if(!sel)map.fitBounds(BOX);draw()}))});
 const $=s=>document.querySelector(s),grp=L.layerGroup().addTo(map);
 let ven='dome',sel=null,CH=[],cas=[],lines=[];
@@ -93,7 +94,7 @@ function draw(){const i=+$('#rg').value,has=ven==='dome';$('#now').textContent=P
  CH.forEach((c,k)=>{if(selK&&c.m.includes(selK))lines[k].bringToFront()});
  if(selK&&!EM){map.fitBounds(L.latLngBounds(CH.filter(c=>c.m.includes(selK)).flatMap(c=>c.p)),{padding:[36,36],maxZoom:17})}
  Object.entries(gm).forEach(([k,ms])=>ms.forEach(m=>{m.getElement().style.opacity=sel&&sel!==k?.3:1;if(sel===k)map.panTo(m.getLatLng())}));
- CAR.forEach(c=>{const l=c.lv[i];gm[c.n].forEach(m=>{const el=m.getElement().firstChild;el.style.background=l?LV[l][1]:'#fff';el.style.color=l>=2?'#fff':'#0A0A0A'})});
+ CAR.forEach(c=>{const l=c.lv[i];gm[c.n].forEach(m=>{const el=m.getElement().firstChild;el.style.background=l?LV[l][1]:'#fff';el.style.color=l===1||l===3?'#fff':'#0A0A0A'})});
  $('#lg').innerHTML=has?LV.map((l,j)=>`<span><i style="background:${l[1]}"></i>${l[0]} ${j===0?'1시간에 300명 미만':j===1?'300~900명':j===2?'900~1,500명':'1,500명 이상'}</span>`).join(''):`<span><i style="background:${NA}"></i>길만 표시 (단계 없음)</span>`;
  $('#walk').innerHTML=WALK.map(x=>row(x,i,true)).join('');$('#car').innerHTML=CAR.map(x=>row(x,i,false)).join('')}
 $('#rg').addEventListener('input',draw);
