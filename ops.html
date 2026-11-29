@@ -162,7 +162,7 @@ let PM=null,PL=null;
 function posts(o,B){const F=flows(shows),T=pget(),it=[],mx=(a,r)=>Math.max(...a.slice(r.a,r.b+1)),tt=r=>`${hm(r.a*10)}–${hm(r.b*10+10)}`,pc=v=>(v*100).toFixed(1)+'%';
   for(const k in T)$('#p_'+k).value=T[k];
   const add=(k,r,v,w,a,y)=>it.push({k,t:r.a*10,v,tm:tt(r),w,a,y});
-  ['opk3','e2','n2','s2','w2'].forEach(k=>['in','out'].forEach(d=>{const f=F[k][d],st=k==='opk3'?['역 → 공연장','공연장 → 역']:['문 → 공연장','공연장 → 문'];
+  ['opk3','e2','n2','s2','w2'].forEach(k=>['in','out'].forEach(d=>{const f=F[k][d],st=k==='opk3'?['역 → 공연장','공연장 → 역']:k==='e2'?['역·동2문 → 공연장','공연장 → 동2문·역']:['문 → 공연장','공연장 → 문'];
     runs(B,b=>f[b]>=T.pp).forEach(r=>{const v=mx(f,r);add(k,r,v,`${d==='in'?'입장':'퇴장'} · ${st[d==='in'?0:1]}`,`10분 최대 약 ${num(v)}명`,`관객의 ${pc(d==='in'?F[k].si:F[k].so)}${k==='opk3'?` · 지하철 확인 ${num(mx(d==='in'?o.inE:o.we,r))}명`:''} · 기준 ${num(T.pp)}명`)})}));
   runs(B,b=>F.e2.out[b]>=T.pp&&o.cd[b]>=T.pc).forEach(r=>add('e2',r,mx(F.e2.out,r),'사람·차 겹침',`사람 약 ${num(mx(F.e2.out,r))}명 · 차 ${num(mx(o.cd,r))}대 / 10분`,`역 출구–동2문 60m · 기준 사람 ${num(T.pp)}명 + 차 ${num(T.pc)}대`));
   [['n2',o.cn,'북2문 최대 약 90대/10분 · '],['e2',o.cd,''],['s2',o.cs,'']].forEach(([k,a,ex])=>runs(B,b=>a[b]>=T.ph).forEach(r=>add(k,r,0,'출차 몰림 · 차량 대기',`평소 + 최대 ${num(mx(a,r))}대 / 10분`,`${ex}2025 공연 뒤 입출차 기록 · 기준 ${num(T.ph)}대`)));
