@@ -1,6 +1,11 @@
 /* GET /api/score: 쌓인 실제 값으로 '2시간 앞서 낸 예상'을 날마다 다시 채점해요.
    ?days=7(1~14) &end=YYYY-MM-DD(기본 오늘) &win=분 &dn=명 &dp=% &k=배 &stale=분 &gap=분  ← 기준(운영자가 정함, 비우면 안 씀)
    계산은 model.js의 scoreDays 하나로 해요. 같은 기록(/api/trend)과 같은 파일로 누구나 같은 숫자를 낼 수 있어요(analysis/live_score.mjs). */
+/* GET /api/score?view=alerts&day=YYYY-MM-DD: 그날 운영판 '지금 알림' 기록.
+   recorded = 수집 함수가 5분마다 예측 기록(forecast_log, 고치기·지우기 막힘)에 남긴 그때의 알림(2026-11-30부터).
+   replay   = 저장된 5분 원자료(samples)로 그 시각까지의 값만 써서 운영판 식(model.js opsAlerts)을 다시 돌린 알림. 기록이 생기기 전 날짜의 복구용이에요.
+              운영자가 화면에서 바꾼 시간표·관객 수와 그때의 코드 차이는 반영되지 않아요.
+   errors   = 수집 기록(collect_log)에 남은 '값을 못 받음'(운영판 '오류'와 같은 식). */
 import '../gp.js';
 import '../model.js';
 import { fetchShows, monthsFrom } from './_shows.js';
@@ -14,6 +19,7 @@ export default async function handler(req, res) {
   }
   const q = req.query || {};
   const OLL = globalThis.OLL;
+  if (q.view === 'alerts') return alertsView(req, res, SUPABASE_URL.replace(/\/$/, ''), SUPABASE_SERVICE_KEY, OLL);
   const kst = new Date(Date.now() + 9 * 3600e3);
   const end = /^\d{4}-\d{2}-\d{2}$/.test(String(q.end || '')) ? q.end : kst.toISOString().slice(0, 10);
   const days = Math.min(14, Math.max(1, Math.round(Number(q.days) || 7)));
@@ -49,6 +55,38 @@ export default async function handler(req, res) {
     const out = OLL.scoreDays(byDay, rules, logs, untils);
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({ ok: true, end, asked: days, shows: { months: sh.months, failed: sh.failed }, ...out });
+  } catch (e) {
+    res.setHeader('Cache-Control', 's-maxage=30');
+    return res.status(502).json({ ok: false, note: '저장소를 읽지 못했어요' });
+  }
+}
+
+async function alertsView(req, res, base, key, OLL) {
+  const q = req.query || {}, H = { apikey: key, Authorization: `Bearer ${key}` }, kst = new Date(Date.now() + 9 * 3600e3);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(String(q.day || '')) ? q.day : kst.toISOString().slice(0, 10);
+  const from = new Date(`${day}T00:00:00+09:00`).toISOString(), to = new Date(Date.parse(from) + 864e5).toISOString(), rng = `ts=gte.${encodeURIComponent(from)}&ts=lt.${encodeURIComponent(to)}`;
+  const mOf = t => Math.round((Date.parse(t) - Date.parse(from)) / 60000);
+  try {
+    const sh = await fetchShows(monthsFrom(day.slice(0, 7) + '-01', 1), 5000).catch(() => ({ list: [] }));
+    OLL.addShows(sh.list);
+    const get = async (path, ms) => { const r = await fetch(`${base}/rest/v1/${path}`, { headers: H, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); };
+    const [smp, fl, lg] = await Promise.all([
+      get(`samples?select=ts,parking,ppl_lo,ppl_hi,lvl&${rng}&order=ts.asc&limit=400`, 8000),
+      get(`forecast_log?select=slot_ts,payload->alerts&day=eq.${day}&order=slot_ts.asc&limit=400`, 8000).catch(() => []),
+      get(`collect_log?select=ts,city,parking&${rng}&order=ts.asc&limit=400`, 6000).catch(() => [])
+    ]);
+    const list = smp.map(x => [mOf(x.ts), x.parking, x.ppl_lo, x.ppl_hi, x.lvl]), shows = OLL.opsShows(day);
+    const rec = fl.filter(x => Array.isArray(x.alerts)).map(x => [mOf(x.slot_ts), x.alerts]);
+    const rep = list.map((r, i) => [r[0], OLL.opsAlerts(list.slice(0, i + 1), { day, shows })]);
+    const log = lg.map(x => ({ m: mOf(x.ts), city: x.city, parking: x.parking }));
+    const errors = list.length ? OLL.board(OLL.run(list, { day }), [], log, {}, 1435).error : [];
+    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+    return res.status(200).json({
+      ok: true, day, shows: shows.map(x => ({ v: x.v, nm: x.nm, s: OLL.hm(x.s), e: OLL.hm(x.e) })),
+      recorded: { slots: rec.length, runs: OLL.alertRuns(rec) },
+      replay: { slots: rep.length, runs: OLL.alertRuns(rep) },
+      errors
+    });
   } catch (e) {
     res.setHeader('Cache-Control', 's-maxage=30');
     return res.status(502).json({ ok: false, note: '저장소를 읽지 못했어요' });

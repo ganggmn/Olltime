@@ -62,7 +62,9 @@ async function logForecast(base, auth, slot) {
     m: list[list.length - 1][0], k: R.k, show: R.isShow, shows: OLL.EVT[day] || [],
     car: { now: R.car.length ? R.car[R.car.length - 1].v : null, fut: R.carFut.map(p => [p.m, rd(p.v)]) },
     ppl: { now: R.pe.length ? rd(R.pe[R.pe.length - 1].v) : null, fut: R.pFut.map(p => [p.m, rd(p.v)]), carry: R.carry },
-    exit_n2: ks ? { st: ks[1], run: ks[2] || 150, fire: n2Fire(list.map(x => [x[0], x[1]]), ks[1], ks[2] || 150) } : null
+    exit_n2: ks ? { st: ks[1], run: ks[2] || 150, fire: n2Fire(list.map(x => [x[0], x[1]]), ks[1], ks[2] || 150) } : null,
+    /* 운영판 '지금 알림'(주차 만차·혼잡 예상, 공연별 퇴장 감지·지연): 운영판과 같은 식(model.js opsAlerts), 공연 일정은 model.js에 적힌 것 */
+    alerts: OLL.opsAlerts(list, { day, shows: OLL.opsShows(day) }).map(a => ({ lv: a.lv, k: a.k, v: a.v || '', text: OLL.opsText(a) }))
   };
   const w = await fetch(`${base}/rest/v1/forecast_log`, {
     method: 'POST', headers: { ...auth, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
