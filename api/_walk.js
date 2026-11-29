@@ -21,6 +21,21 @@ export const WALK_LOTS = {
   '3228568': ['웅산빌딩 주차장', 37.512019, 127.112709],
   '3214558': ['잠실대명밸리온 주차장', 37.515711, 127.111169]
 };
+/* 방문 계획 지도: 역 출구 → 공연장 관람객 출입구 쪽. 이 목록 안에서만 받아요(하루 무료 사용량 아끼기).
+   출구 좌표: OpenStreetMap railway=subway_entrance(ref = 출구 번호). 올림픽공원역 3번·몽촌토성역 4번은 엘리베이터 출구(서울교통공사·KRIC 교통약자 이동경로).
+   공연장 도착점: src/data/stepfree.json(교통약자 모드 계단 없는 길)의 도착점과 같은 곳. */
+export const WALK_PTS = {
+  opk3: ['올림픽공원역 3번 출구', 37.516172, 127.130716],
+  mct1: ['몽촌토성역 1번 출구', 37.517706, 127.113286],
+  mct4: ['몽촌토성역 4번 출구', 37.517585, 127.112233],
+  hsb1: ['한성백제역 1번 출구', 37.516363, 127.115082],
+  hsb2: ['한성백제역 2번 출구', 37.516675, 127.116446]
+};
+export const WALK_VENUES = {
+  dome: ['KSPO DOME', 37.51845, 127.12740],
+  hand: ['핸드볼경기장', 37.51766, 127.12710],
+  hall: ['올림픽홀', 37.514818, 127.12716]
+};
 export const MODES = { broad: 'BROAD_FIRST', shortest: 'SHORTEST', accessible: 'ACCESSIBLE' };
 const STATUS = { SAME_POINT: '출발지와 도착지가 같음', START_LINK_NOT_FOUND: '출발지 근처에 길이 없음', END_LINK_NOT_FOUND: '도착지 근처에 길이 없음',
   TOO_MANY_SEARCH_LINK: '탐색 범위 초과', TOO_FAR_AWAY: '너무 멂', ROUTE_RESULT_NOT_FOUND: '경로 없음' };
@@ -43,7 +58,12 @@ export function parseWalk(body) {
   const steps = [], path = [];
   for (const leg of body.route.legs || []) for (const s of leg.steps || []) {
     const q = s.properties || {};
-    if (q.guidance) steps.push({ text: String(q.guidance), m: Number(q.distance) || 0, s: Number(q.time) || 0 });
+    if (q.guidance) {
+      /* 안내 문구 말고 카카오가 붙여 주는 짧은 값(시설·길 종류 등)도 그대로 넘겨요: 계단·엘리베이터 확인에 써요 */
+      const kind = {};
+      for (const [k, v] of Object.entries(q)) if (!['guidance', 'distance', 'time'].includes(k) && v !== null && typeof v !== 'object' && String(v).length <= 40) kind[k] = v;
+      steps.push({ text: String(q.guidance), m: Number(q.distance) || 0, s: Number(q.time) || 0, ...(Object.keys(kind).length ? { kind } : {}) });
+    }
     for (const pt of (s.path && s.path.points) || []) {
       const x = Math.round(Number(pt[0]) * 1e6) / 1e6, y = Math.round(Number(pt[1]) * 1e6) / 1e6;
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
