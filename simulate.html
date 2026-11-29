@@ -12,7 +12,8 @@ h1{font-size:22px;font-weight:600;margin:0 0 4px}.sub{margin:0;color:var(--ink-2
 b{font-weight:600}
 a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 label{display:grid;gap:4px;font-size:13px;color:var(--ink-2)}
-input,select{font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--ink-3);border-radius:8px;min-height:44px;padding:0 12px;width:100%;font-variant-numeric:tabular-nums}
+input,select{font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%;font-variant-numeric:tabular-nums}
+input:hover,select:hover{border-color:var(--ink-3)}
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
 .stack{display:grid;gap:12px}
@@ -24,12 +25,12 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .bgrp{display:flex;align-items:center;gap:10px;min-width:0}
 .bl{font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap}
-.bgrp input{width:160px;font-size:15px}
+.bgrp input{width:160px;height:44px;font-size:15px}
 .bar .cap{margin:0 0 0 auto;font-size:13px;color:var(--ink-2);white-space:nowrap}
-.seg{display:inline-flex;border:1px solid var(--ink-2);border-radius:8px;overflow:hidden}
-.seg button{font:inherit;font-size:15px;font-weight:600;line-height:1.3;white-space:nowrap;border:0;background:var(--surface);color:var(--ink);min-height:40px;padding:0 14px;cursor:pointer}.seg button+button{border-left:1px solid var(--ink-2)}
-.seg button:hover{background:var(--surface-2)}
-.seg button:focus-visible{outline-offset:-4px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;font-weight:400;line-height:1.3;white-space:nowrap;border:0;background:var(--surface);color:var(--ink-2);min-height:44px;padding:0 14px;cursor:pointer}.seg button+button{border-left:1px solid var(--line)}
+.seg button:hover{background:var(--surface-2);color:var(--ink)}
+.seg button:focus-visible{outline-offset:-4px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 .seg button:disabled{color:var(--ink-3);cursor:not-allowed;background:var(--surface)}
 
 /* 첫 화면과 같은 틀: 왼쪽 = 그 시각 이용자 화면 값 + 검증, 오른쪽 = 탭 묶음 */
@@ -50,8 +51,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .kv div{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line-weak);font-size:14px;line-height:1.55}
 .kv dt{color:var(--ink-2)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}.btn:hover{background:var(--surface-2)}.btn:active{transform:scale(.98)}
-.btn.pri{background:var(--ink);color:var(--bg)}.btn.pri:hover{background:var(--surface);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 20px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}.btn:hover{border-color:var(--ink-3);background:var(--surface-2)}.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.pri:hover{background:var(--surface);color:var(--ink)}
 #urlnote{word-break:break-all}
 
 /* 시나리오 설정: 묶음마다 접기 */
