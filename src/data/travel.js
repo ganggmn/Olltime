@@ -20,9 +20,10 @@ const mkTravel=(R,plain)=>{
  /* 지하철: 출발역 -> 공원 역 3곳 중 가장 빠른 곳 + 걸어서 목적지 */
  const PARK=['올림픽공원','몽촌토성','한성백제'].map(n=>ST.findIndex(s=>s[0]===n));
  const walkMin=(a,b,c,d)=>hav(a,b,c,d)*1.3/4.5*60;
- const transit0=(o,dest)=>{if(PARK.includes(o)){return{min:Math.round(walkMin(ST[o][1],ST[o][2],dest[0],dest[1])),legs:[],to:o,ride:0,walk:Math.round(walkMin(ST[o][1],ST[o][2],dest[0],dest[1]))}}
+ /* only: 내릴 역 이름을 이것들로만(교통약자 모드에서 올림픽공원역 엘리베이터가 보수 중일 때 ['몽촌토성']) */
+ const transit0=(o,dest,only)=>{const PK=only?PARK.filter(t=>only.includes(ST[t][0])):PARK;if(PK.includes(o)){return{min:Math.round(walkMin(ST[o][1],ST[o][2],dest[0],dest[1])),legs:[],to:o,ride:0,walk:Math.round(walkMin(ST[o][1],ST[o][2],dest[0],dest[1]))}}
   const P=sp(o);let best=null;
-  for(const t of PARK)for(const L of lines[t]){const k=t*NL+L,d=P.dist.get(k);if(d===undefined)continue;const w=walkMin(ST[t][1],ST[t][2],dest[0],dest[1]),tot=d+w;if(!best||tot<best.tot)best={tot,k,t,w,d}}
+  for(const t of PK)for(const L of lines[t]){const k=t*NL+L,d=P.dist.get(k);if(d===undefined)continue;const w=walkMin(ST[t][1],ST[t][2],dest[0],dest[1]),tot=d+w;if(!best||tot<best.tot)best={tot,k,t,w,d}}
   if(!best)return null;
   const seq=path(P,best.k),legs=[];let cur=null;
   for(const k of seq){const s=Math.floor(k/NL),L=k%NL;if(!cur||cur.L!==L){if(cur&&cur.to===undefined)cur.to=cur.last;cur={L,from:s,last:s,k0:k,k1:k};legs.push(cur)}else{cur.last=s;cur.k1=k}}
@@ -31,7 +32,7 @@ const mkTravel=(R,plain)=>{
   return{min:Math.round(best.tot),ride:Math.round(best.d),walk:Math.round(best.w),to:best.t,legs:lg}};
  /* 신분당선은 요금이 따로 붙어요. 신분당선을 빼고 가도 2분 안쪽으로만 늦으면 그 길(예: 강남 → 2호선 → 종합운동장 → 9호선)을 골라요 */
  const noSB=plain||!R.ln.includes('신분당선')?null:(()=>{let T=null;return()=>T||(T=mkTravel({...R,e:R.e.filter(e=>R.ln[e[2]]!=='신분당선')},true))})();
- const transit=(o,dest)=>{const a=transit0(o,dest);if(noSB&&a&&a.legs.some(l=>l.line==='신분당선')){const b=noSB().transit(o,dest);if(b&&b.min-a.min<=2)return b}return a};
+ const transit=(o,dest,only)=>{const a=transit0(o,dest,only);if(noSB&&a&&a.legs.some(l=>l.line==='신분당선')){const b=noSB().transit(o,dest,only);if(b&&b.min-a.min<=2)return b}return a};
  /* 자동차: 서울시 평균 속도(평일 21.7, 휴일 23.9, 도시고속도로 50.2) x 공원 주변 시간대별 속도 비율 */
  const hours=Object.keys(R.spd).map(Number),pm=hours.filter(h=>h>=6&&h<=18).reduce((a,h)=>a+R.spd[h],0)/hours.filter(h=>h>=6&&h<=18).length;
  const parkSpd=h=>{h=Math.floor(h);if(R.spd[h]!==undefined)return R.spd[h];const c=hours.reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a);return R.spd[c]};
@@ -40,5 +41,8 @@ const mkTravel=(R,plain)=>{
   return{min:Math.round(gen/vg*60+exp/ve*60+8),km:Math.round(km),v:Math.round(vg),park:parkSpd(hour),night:Math.floor(hour)>Math.max(...hours)}};
  const bike=(o,dest)=>{const km=hav(ST[o][1],ST[o][2],dest[0],dest[1])*1.3;return{min:Math.round(km/13*60+6),km:Math.round(km*10)/10}};
  const walk=(o,dest)=>{const km=hav(ST[o][1],ST[o][2],dest[0],dest[1])*1.25;return{min:Math.round(km/4.5*60),km:Math.round(km*10)/10}};
- return{find,linesOf,transit,car,bike,walk,name:i=>ST[i][0],ll:i=>[ST[i][1],ST[i][2]],bikes:R.bike.reduce((a,b)=>a+b[1],0)}};
+ /* 그 역과 같은 노선으로 바로 이어진 역들(내리는 방면 = 다음 역을 고를 때 씀) */
+ const nbOf=(n,line)=>[...new Set(R.e.filter(e=>LN[e[2]]===line&&(ST[e[0]][0]===n||ST[e[1]][0]===n)).map(e=>ST[e[0]][0]===n?e[1]:e[0]))].map(i=>[ST[i][0],ST[i][1],ST[i][2]]);
+ const llOf=n=>{const i=ST.findIndex(x=>x[0]===n);return i<0?null:[ST[i][1],ST[i][2]]};
+ return{nbOf,llOf,find,linesOf,transit,car,bike,walk,name:i=>ST[i][0],ll:i=>[ST[i][1],ST[i][2]],bikes:R.bike.reduce((a,b)=>a+b[1],0)}};
 const TR=mkTravel(ROUTE);

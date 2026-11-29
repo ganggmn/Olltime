@@ -19,7 +19,7 @@
    LAYOUT 머리글 5:7(왼쪽 상태, 오른쪽 지도), 아래 구역은 4:8(왼쪽 제목 고정), 폰은 한 열 */
 @font-face{font-family:"Pretendard";src:url("/fonts/Pretendard-Regular.subset.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Pretendard";src:url("/fonts/Pretendard-SemiBold.subset.woff2") format("woff2");font-weight:600;font-display:swap}
-:root{color-scheme:light;--bg:#FAFAFA;--surface:#FFFFFF;--surface-2:#F4F4F5;--ink:#0A0A0A;--ink-2:#6B6B74;--ink-3:#A1A1AA;--line:#D4D4D8;--line-weak:#E5E5E5;--ok:#15803D;--bad:#B91C1C;--warn:#8F6300;--warn-fill:#FFD64D;--bad-fill:#E76767;--pad:36px;--hd:65px;--l5:#996CAC;--l8:#E6186C;--l9:#BDB092}
+:root{color-scheme:light;--bg:#FAFAFA;--surface:#FFFFFF;--surface-2:#F4F4F5;--ink:#0A0A0A;--ink-2:#6B6B74;--ink-3:#A1A1AA;--line:#D4D4D8;--line-weak:#E5E5E5;--ok:#15803D;--bad:#B91C1C;--warn:#8F6300;--warn-fill:#FFD64D;--bad-fill:#E76767;--pad:36px;--hd:65px;--l5:#8F62A3;--l8:#E6186C;--l9:#BDB092}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:calc(var(--hd) + 24px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.75;font-weight:400;word-break:keep-all;overflow-x:clip;-webkit-font-smoothing:antialiased;caret-color:var(--ink)}
@@ -483,6 +483,18 @@ html:not(.only-story) #story{display:none}
 /* 인원·주차 막대: 한 칸 = 1시간. 격자로 나눠서 점선 테두리(예상) 칸도 실측 칸과 폭이 같아요 */
 .strip.cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .strip.cells span{min-width:0}
+/* 걷는 길 앞으로 30분 */
+.w30{margin:4px 0 24px}
+.w30 .h-sub{margin:0 0 4px}
+.w30t{width:100%;border-collapse:collapse;margin:12px 0 8px;font-variant-numeric:tabular-nums;table-layout:fixed}
+.w30t thead th{font-size:13px;font-weight:600;text-align:left;padding:0 4px 6px;border-bottom:1px solid var(--line)}
+.w30t thead th:first-child{width:38%}
+.w30t th span,.w30t td span{display:block;font-size:12px;font-weight:400;color:var(--ink-2);line-height:1.35}
+.w30t tbody th{font-size:14px;font-weight:600;text-align:left;padding:10px 8px 10px 0;border-bottom:1px solid var(--line-weak);vertical-align:top}
+.w30t td{font-size:15px;padding:10px 4px;border-bottom:1px solid var(--line-weak);vertical-align:top}
+.w30t td i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:560px){.w30t thead th:first-child{width:31%}.w30t td{font-size:14px;padding:8px 2px}.w30t tbody th{font-size:13px}}
 /* 방문 계획: 조건 줄 + 세 기둥(공연 정보 | 출발 시각과 시간표 | 공연장 지도) */
 #plan{--pv:#3F3F46}
 .ptop{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--ink)}
@@ -506,6 +518,22 @@ html:not(.only-story) #story{display:none}
 .porg .omsg{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .porg .omsg.err{top:100%;right:0;width:auto;height:auto;margin:0;overflow:visible;clip:auto;font-size:13px;color:var(--bad)}
 .pcf b.pnone{color:var(--ink-2);font-weight:400}
+/* 교통약자 모드(휠체어·유아차·어르신): 누르면 검게 채워져요 */
+.pacc{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px 0 12px;border:1px solid var(--ink-3);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pacc .ic{width:20px;height:20px}
+.pacc:hover{border-color:var(--ink)}
+.pacc[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.xp.acc{color:var(--ink)}
+.xp.bad{color:var(--bad)}
+.ptl .pnote{display:block;margin:4px 0 8px;font-style:normal;font-size:13px;line-height:1.5;color:var(--bad)}
+.pstl em.acc{display:block;margin:4px 0 0;text-align:center;color:var(--ink)}
+.pstl em.acc.bad{color:var(--bad)}
+.pcall{display:grid;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line-weak);font-size:16px;color:var(--ink-2)}
+.pcall p{display:flex;align-items:center;gap:8px}
+.pcall small{display:block;font-size:13px;color:var(--ink-2)}
+.pcall span{min-width:0}
+.pcall .ic{width:20px;height:20px;color:var(--ink)}
+.pcall a{margin-left:auto;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .pgrid{display:grid;grid-template-columns:minmax(0,3.7fr) minmax(0,4.9fr) minmax(0,3.4fr);margin-top:40px}
 .pgrid>*{display:flex;flex-direction:column;padding:0 44px}
 .pgrid>:first-child{padding-left:0}
@@ -558,7 +586,7 @@ html:not(.only-story) #story{display:none}
 .pmd .pmn{display:inline-flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}
 .pmd .ic{width:20px;height:20px}
 .pmd .pmt{font-size:15px;white-space:nowrap}
-.pmd.x .pmt{color:var(--ink-3)}
+.pmd.x .pmt{color:var(--ink-2);text-decoration:line-through}
 .pmd:hover{color:var(--ink)}
 .pmd[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .pmd[aria-pressed=true] .pmn,.pmd[aria-pressed=true] .pmt{font-weight:600}
@@ -610,7 +638,7 @@ html:not(.only-story) #story{display:none}
 .pacts .btn{flex:1 1 0}
 @media(max-width:1240px){.pcond{gap:24px}.pcf b{max-width:200px}.pgrid>*{padding:0 28px}.pmd .pmn{font-size:14px;gap:4px}.pmd .pmt{font-size:14px}.pacts{flex-direction:column}.pacts .btn{flex:none;width:100%}}
 @media(max-width:1000px){#pmap{aspect-ratio:auto;height:380px;margin:0 0 16px}.pgrid{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.pgrid>.pmapc{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:32px 0 0;margin-top:32px}.pgrid>.pans{padding-right:0}.pacts{flex-direction:row}.pacts .btn{flex:1 1 0;width:auto}}
-@media(max-width:760px){.pcond{flex-direction:column;align-items:stretch;gap:0;width:100%}.pcf b{max-width:none;flex:1}.psearch{flex:1}.psearch input{flex:1;width:auto}.porg .olist{left:0;right:0;width:auto}
+@media(max-width:760px){.pcond{flex-direction:column;align-items:stretch;gap:0;width:100%}.pacc{align-self:flex-start;margin-top:12px}.pcf b{max-width:none;flex:1}.psearch{flex:1}.psearch input{flex:1;width:auto}.porg .olist{left:0;right:0;width:auto}
  .pgrid{grid-template-columns:minmax(0,1fr);margin-top:24px}.pgrid>*{display:block;padding:0!important;border-left:0!important}
  .pshow{display:grid!important;grid-template-columns:104px minmax(0,1fr);gap:0 16px;align-items:start;padding-bottom:24px!important}.pshow h3{font-size:22px}.pshow .psec{grid-column:1/-1;margin-bottom:12px}.pshow .ppos{grid-row:2/5;grid-column:1;margin:0}.psec{font-size:17px;margin-bottom:12px!important}.psl{aspect-ratio:auto;padding-bottom:0}.psi{position:static;max-height:420px}.pmsg,.pbig .rt{font-size:20px}.pshow h3,.pshow .pby,.pshow .pdl{grid-column:2}.pdl{margin-top:12px}
  .pans{padding-top:24px!important;border-top:1px solid var(--line)}.pbl{--pt:52px}.ptl li{flex:none}#pmap{aspect-ratio:auto;height:320px}.pcf small,.pcf b,.psearch input{font-size:17px}

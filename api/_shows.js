@@ -85,25 +85,27 @@ export function timesOf(tm, begin, end) {
   if (!out.length && !miss.length) miss.push(...days.map(x => x.toISOString().slice(0, 10)));
   return { list: out, miss };
 }
-/* 누리집 응답(한 달 치: [앞으로의 공연, 지난 공연]) 여러 개 → 공연 목록 */
-export function parseShows(months) {
+/* 누리집 응답(한 달 치: [앞으로의 공연, 지난 공연]) 여러 개 → 공연 목록.
+   all: true면 작은 공연장(우리금융아트홀·88잔디마당 등)도 넣어요. 같은 날 공원 안에서 겹치는 행사를 세는 데 써요.
+   이때 큰 공연장 세 곳이 아닌 곳은 small: true를 붙여요(운영판·예측은 지금처럼 큰 공연장만 씀). */
+export function parseShows(months, opt = {}) {
   const seen = new Set(), list = [], skipped = [];
   for (const mo of months) for (const g of (Array.isArray(mo) ? mo : [])) for (const it of (Array.isArray(g) ? g : [])) {
     if (!it || seen.has(it.evtSeq) || it.delYn === 'Y') continue; seen.add(it.evtSeq);
-    const venue = venueOf(it.plc), name = cleanName(it.title);
+    const big = venueOf(it.plc), venue = big || (opt.all ? norm(it.plc) || '장소 미상' : null), name = cleanName(it.title);
     if (!venue) { skipped.push({ name, venue: norm(it.plc), why: '작은 공연장이라 다루지 않음' }); continue; }
     const r = timesOf(it.tm, it.beginDt, it.endDt);
     if (!r.list.length) { skipped.push({ name, venue, why: '시작 시각을 읽지 못함', text: norm(it.tm).slice(0, 80) }); continue; }
     if (r.miss.length) skipped.push({ name, venue, why: '일부 날짜의 시각을 읽지 못함', days: r.miss });
     const run = runOf(it.ndTm), short = shortOf(it.title);
-    for (const x of r.list) list.push({ d: x.d, t: x.t, venue, name, short, run, seq: it.evtSeq });
+    for (const x of r.list) list.push(big ? { d: x.d, t: x.t, venue, name, short, run, seq: it.evtSeq } : { d: x.d, t: x.t, venue, name, short, run, seq: it.evtSeq, small: true });
   }
   list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.t < b.t ? -1 : a.t > b.t ? 1 : a.venue < b.venue ? -1 : 1);
   return { list, skipped };
 }
 export const monthsFrom = (day, n) => { const y = +day.slice(0, 4), m = +day.slice(5, 7), out = []; for (let i = 0; i < n; i++) { const k = y * 12 + (m - 1) + i; out.push(String(Math.floor(k / 12)) + pad(k % 12 + 1)); } return out; };
 /* 누리집에서 여러 달을 받아 옴. 한 달이라도 못 받으면 그 달은 비워 두고 failed에 적음 */
-export async function fetchShows(yms, ms = 7000) {
+export async function fetchShows(yms, ms = 7000, opt = {}) {
   const got = await Promise.all(yms.map(async ym => {
     try {
       const r = await fetch(SRC, { method: 'POST', headers: { 'Content-Type': 'application/json;charset=UTF-8', Accept: 'application/json' }, body: JSON.stringify({ nowYM: ym, plcCd: '' }), signal: AbortSignal.timeout(ms) });
@@ -112,6 +114,14 @@ export async function fetchShows(yms, ms = 7000) {
       return { ym, j };
     } catch (e) { return { ym, err: e && e.name === 'TimeoutError' ? '응답 시간 초과' : '연결 실패' }; }
   }));
-  const ok = got.filter(g => g.j), out = parseShows(ok.map(g => g.j));
+  const ok = got.filter(g => g.j), out = parseShows(ok.map(g => g.j), opt);
   return { ...out, months: ok.map(g => g.ym), failed: got.filter(g => g.err).map(g => ({ month: g.ym, why: g.err })) };
+}
+
+/* 같은 날 공원 안에서 겹치는 행사: 날짜별로 공연장 수와 시작 시각을 묶어요(all: true로 받은 목록에 써요).
+   같은 공연장의 여러 회차는 한 곳으로 셈해요. */
+export function overlapByDay(list) {
+  const by = new Map();
+  for (const x of list) { if (!by.has(x.d)) by.set(x.d, new Map()); const v = by.get(x.d); if (!v.has(x.venue)) v.set(x.venue, []); v.get(x.venue).push(x.t); }
+  return [...by].map(([d, v]) => ({ d, venues: v.size, big: [...v.keys()].filter(k => venueOf(k)).length, list: [...v].map(([venue, ts]) => ({ venue, times: [...new Set(ts)].sort() })) }));
 }

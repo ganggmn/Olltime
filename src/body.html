@@ -25,7 +25,7 @@
     </div>
     <div class="modb">
     <p class="cap mapleg" id="mapleg"></p>
-    <div class="tnowrow"><button class="tnow pl" type="button" id="play" aria-label="하루 흐름 재생"><i data-ic="play"></i>하루 재생</button><button class="tnow" type="button" id="tnow" hidden>현재</button></div>
+    <div class="tnowrow"><button class="tnow pl" type="button" id="play"><i data-ic="play"></i>하루 재생</button><button class="tnow" type="button" id="tnow" hidden>현재</button></div>
     <div class="scrub">
       <div></div><div class="shows" id="shows" aria-hidden="true"></div>
       <div class="rl" aria-hidden="true"><span>인원</span><span>주차</span></div>
@@ -39,7 +39,7 @@
     <p class="sr" id="srT" aria-live="polite"></p>
     </div>
     </div>
-    <div id="pv-walk" class="modp" role="tabpanel" aria-labelledby="pt-walk" hidden><p class="cap" style="margin-bottom:12px">기준: 관객 ≥ 9,000명 공연일</p><iframe class="pframe" data-src="/sections?embed=1" title="구간 혼잡도 지도와 방향별 목록"></iframe></div>
+    <div id="pv-walk" class="modp" role="tabpanel" aria-labelledby="pt-walk" hidden><div class="w30" id="w30" hidden></div><p class="cap" style="margin-bottom:12px">아래 지도: 1시간 단위 · 관객 ≥ 9,000명 공연일 중앙값</p><iframe class="pframe" data-src="/sections?embed=1" title="구간 혼잡도 지도와 방향별 목록"></iframe></div>
     <div id="pv-trend" class="modp" role="tabpanel" aria-labelledby="pt-trend" hidden><iframe class="pframe" data-src="/trend?embed=1" title="오늘 사람 수와 주차 대수 추이"></iframe></div>
   </div></div>
   <div class="h-i">
@@ -61,12 +61,13 @@
         <div class="olist" id="orgList" role="listbox" aria-label="출발역 후보" hidden></div>
         <p class="cap omsg" id="omsg" aria-live="polite"></p>
       </div>
+      <button type="button" class="pacc" id="accBtn" aria-pressed="false"><span>교통약자 모드</span></button>
     </form>
   </div>
   <div class="pgrid">
     <div class="pshow" id="pshow"></div>
     <article class="pans" id="pass" aria-labelledby="passH"></article>
-    <div class="pmapc"><p class="psec">지도</p><div id="pmap"></div><div class="pacts"><a class="btn" id="pkakao" href="https://map.kakao.com/" target="_blank" rel="noopener">카카오맵 길찾기<i data-ic="external-link"></i><span class="sr">, 새 창</span></a><button class="btn sec" type="button" id="toMap">지도에서 보기</button></div></div>
+    <div class="pmapc"><p class="psec" role="heading" aria-level="3">지도</p><div id="pmap"></div><div class="pacts"><a class="btn" id="pkakao" href="https://map.kakao.com/" target="_blank" rel="noopener">카카오맵 길찾기<i data-ic="external-link"></i><span class="sr">, 새 창</span></a><button class="btn sec" type="button" id="toMap">지도에서 보기</button></div></div>
   </div>
   <p class="sr" id="srPass" aria-live="polite"></p>
 </div></section>

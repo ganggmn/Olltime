@@ -38,6 +38,14 @@
   },
   "rewrites": [
     {
+      "source": "/api/nearby",
+      "destination": "/api/parking?view=nearby"
+    },
+    {
+      "source": "/api/agency",
+      "destination": "/api/parking?view=agency"
+    },
+    {
       "source": "/api/walk",
       "destination": "/api/parking?view=walk"
     }
