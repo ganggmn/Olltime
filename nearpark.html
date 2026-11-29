@@ -57,7 +57,7 @@ tr.off td{color:var(--ink-2)}
 .more:hover{background:#F0F0F2}.more:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .em .det{margin-top:16px}.em .det dl{grid-template-columns:1fr}.em .det dl div{grid-template-columns:96px 1fr}
 /* 메인에 끼울 때 지도는 오른쪽(표 7 : 지도 5, 갱민이 B안으로 정함). 방문 계획처럼 가는 세로선으로 나누고 44px 띄움 */
-.em.r .grid2{gap:0;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.em.r .grid2{gap:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .em.r .grid2>div:first-child{order:2;padding-left:44px;border-left:1px solid var(--line)}
 .em.r .pane{padding-right:44px}
 .em.r .box{height:460px}
@@ -164,7 +164,7 @@ const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.set
 const T=(x,y,s,o)=>{o=o||{};const fs=o.fs||12,dx=o.dx||0,dy=o.dy||0;const t=el('text',{'font-family':'Pretendard,system-ui,sans-serif','paint-order':'stroke',stroke:'#fff','stroke-linejoin':'round',fill:o.fill||'#0A0A0A','font-weight':o.fw||400,'text-anchor':o.a||'start'},o.p);t.textContent=s;SZ.push([t,{'font-size':fs,'stroke-width':3,x:k=>x+dx*k,y:k=>y+dy*k}]);return t};
 let ALL=false,DAY=1,HR=4,ON=-1;const KW={},KWL=new Set();
 /* 메인에 끼울 때: 요일은 오늘(서울 시각, 토·일만 주말로), 표는 걸어서 빠른 5곳 + 더 보기 */
-const EM=document.documentElement.classList.contains('em');let MORE=!EM;const LIM0=EM?8:5;
+const EM=document.documentElement.classList.contains('em');let MORE=!EM;const LIM0=5;
 const DM=v=>EM&&v>=1000?(v/1000).toFixed(1)+'km':v.toLocaleString('ko-KR')+'m';
 if(EM){const wd=new Date(Date.now()+9*36e5).getUTCDay();DAY=wd===0?2:wd===6?1:0;{const h=$('det').querySelector('p');if(h)h.remove()}$('src').textContent='출처: 서울시 주차정보안내시스템 · 공공데이터포털 · 지도 © OpenStreetMap 기여자'} /* 끼울 때 주차장 상세는 표 아래(오른쪽)로 */
 const kakao=i=>{const r=D.lots[i];if(r.ws!=='route'||KW[r.code]||KWL.has(r.code))return;KWL.add(r.code);detail(i);
