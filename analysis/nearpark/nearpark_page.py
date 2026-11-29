@@ -145,7 +145,7 @@ const T=(x,y,s,o)=>{o=o||{};const fs=o.fs||12,dx=o.dx||0,dy=o.dy||0;const t=el('
 let ALL=false,DAY=1,HR=4,ON=-1;const KW={},KWL=new Set();
 /* 메인에 끼울 때: 요일은 오늘(서울 시각, 토·일만 주말로), 표는 걸어서 빠른 5곳 + 더 보기 */
 const EM=document.documentElement.classList.contains('em');let MORE=!EM;
-if(EM){const wd=new Date(Date.now()+9*36e5).getUTCDay();DAY=wd===0?2:wd===6?1:0;document.querySelector('.pane').appendChild($('det'))} /* 끼울 때 주차장 상세는 표 아래(오른쪽)로 */
+if(EM){const wd=new Date(Date.now()+9*36e5).getUTCDay();DAY=wd===0?2:wd===6?1:0;document.querySelector('.pane').appendChild($('det'));if(document.documentElement.classList.contains('r')){const h=$('det').querySelector('p');if(h)h.textContent=h.textContent.replace('오른쪽 줄','왼쪽 줄')}} /* 끼울 때 주차장 상세는 표 아래(오른쪽)로 */
 const kakao=i=>{const r=D.lots[i];if(r.ws!=='route'||KW[r.code]||KWL.has(r.code))return;KWL.add(r.code);detail(i);
  fetch((location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk?lot='+encodeURIComponent(r.code),{cache:'no-store'}).then(x=>x.json().catch(()=>({ok:false,note:'응답 형식이 다름'}))).catch(()=>({ok:false,note:'서버에 닿지 못함'})).then(j=>{KW[r.code]=j;KWL.delete(r.code);draw();if(ON===i)hl(i)})};
 const [dx,dy]=D.dome;
