@@ -387,7 +387,7 @@ const kwLoad=key=>{if(KWC[key])return;KWC[key]={st:'wait'};const[f,t,mode]=key.s
  fetch(`${KWAPI}?from=${f}&to=${t}&mode=${mode}`,{signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined}).then(r=>r.json()).then(j=>{
   if(!j||!j.ok||!Array.isArray(j.path)||j.path.length<2)throw 0;
   KWC[key]={st:'ok',pts:j.path.map(p=>LL2M(p[0],p[1])),min:j.min,txt:`도보 ${j.min}분`}}).catch(()=>{KWC[key]={st:'fail'}})
- .finally(()=>{clearTimeout(kwT);kwT=setTimeout(()=>{if(!P.acc&&!P.auto&&(P.what==='show'||new URLSearchParams(location.search).get('wv')))renderPass(false);else if(PMS.kw)drawPmap()},60)})};
+ .finally(()=>{clearTimeout(kwT);kwT=setTimeout(()=>{if(!P.acc&&!P.auto&&P.what==='show')renderPass(false);else if(PMS.kw)drawPmap()},60)})};
 /* 시간표·출발 시각의 걷는 시간도 같은 카카오 도보 경로 분으로(일반 모드). 아직 못 받았으면 직선 × 1.3 ÷ 4.5km/h로 두고, 받으면 다시 그려요.
    교통약자 모드는 그대로(계단 없는 길, 0.7m/s) */
 let kwT=0;
@@ -536,10 +536,10 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
  /* 오른쪽: 공연장 지도와 길찾기 */
  const WVv=new URLSearchParams(location.search).get('wv');
  if(!sh&&!P.auto&&(P.course!=null||P.place!=null)&&WVv&&org&&wM&&wDep!=null){const PLc=P.place!=null?WPLACE[P.place]:null,c=PLc?{pts:[[PLc.x,PLc.y]],from:PLc.n,n:PLc.n}:WCOURSE[P.course],G=PLc?[]:wguide(c),k=wM.k,dep=wDep,pl=l=>lineP(l.line),xp=l=>l.exp?'<span class="xp">급행</span>':'',st0=c.pts[0];
-  const wkTo=(x,y)=>Math.max(2,Math.round(Math.hypot(x-st0[0],y-st0[1])*2.2*1.3/67)),wT=P.place!=null?'p'+P.place:'c'+P.course,kwW=(f,est)=>{if(P.acc||!f)return est;const key=`${f}|${wT}|broad`,q=KWC[key];if(!q)kwLoad(key);return q&&q.st==='ok'?q.min:est};let R_=[],t0;
-  if(k==='pt'&&wC.t){const t=wC.t,L=t.legs,tN=TR.name(t.to),S_=STN.find(x=>x[0]===tN+'역'),w=kwW({'올림픽공원':'opk3','몽촌토성':'mct1','한성백제':'hsb2'}[tN],S_?wkTo(S_[3],S_[4]):t.walk),arr=dep+t.min-t.walk;
+  const wkTo=(x,y)=>Math.max(2,Math.round(Math.hypot(x-st0[0],y-st0[1])*3.5/67));let R_=[],t0;
+  if(k==='pt'&&wC.t){const t=wC.t,L=t.legs,tN=TR.name(t.to),S_=STN.find(x=>x[0]===tN+'역'),w=S_?wkTo(S_[3],S_[4]):t.walk,arr=dep+t.min-t.walk;
    R_=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',L[0]?xp(L[0]):''],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[arr,`${tN}역 도착`,'','soft'],[null,`도보 약 ${w}분`,'','wk']];t0=arr+w}
-  else{const NL=k==='car'?nearLot(st0[0],st0[1]):null,w=NL?kwW('lot'+LOTS.indexOf(NL.lot),wkTo(NL.lot[0],NL.lot[1])):5,arr=dep+wM.min;R_=[[dep,`${org} 출발`,`${MODE[k][0]} ${dur(wM.min)}`,''],[arr,k==='car'?`${NL.gate} 쪽 주차장 도착`:'올림픽공원 도착','','soft'],[null,`도보 약 ${w}분`,'','wk']];t0=arr+w}
+  else{const NL=k==='car'?nearLot(st0[0],st0[1]):null,w=NL?wkTo(NL.lot[0],NL.lot[1]):5,arr=dep+wM.min;R_=[[dep,`${org} 출발`,`${MODE[k][0]} ${dur(wM.min)}`,''],[arr,k==='car'?`${NL.gate} 쪽 주차장 도착`:'올림픽공원 도착','','soft'],[null,`도보 약 ${w}분`,'','wk']];t0=arr+w}
   if(PLc)R_.push([t0,`${c.n} 도착`,PLc.d||PLc.m(P.day),'']);else{R_.push([t0,`${c.from}에서 ${c.n} 시작`,'','']);let buf=[],bm=0,last=c.from;const fl=()=>{if(buf.length)R_.push([null,buf.join(' → '),`약 ${r10(bm)}m 걷기`,'wkd']);buf=[];bm=0};
   if(c.sp){const k=c.m/c.mr,SP=c.sp.map(([n,d])=>[n,d*k]);let cum=0,j=0;G.forEach(g=>{let used=0;const end=cum+g.m;
     while(j<SP.length&&SP[j][1]<end){const d=SP[j][1]-cum-used;if(d>=15){buf.push(used?`이어서 약 ${r10(d)}m`:`${g.pre}약 ${r10(d)}m`);bm+=d;used+=d}fl();R_.push([t0+Math.round(SP[j][1]*c.min/c.m),`${SP[j][0]} 근처`,'','soft']);j++}
