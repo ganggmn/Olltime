@@ -42,6 +42,24 @@
    "brier_busy_hour_median": 0.14274953703703705,
    "mae_net_hour_median": 46.961427972558646,
    "logp_hour_median": -6.907755278982137
+  },
+  "조용필 작년 기록 반영판": {
+   "day": "2026-11-29",
+   "onset_after_start_min": 145.0,
+   "onset_slot": "19:20",
+   "in_80": true,
+   "range_80": [
+    "18:30",
+    "20:00"
+   ],
+   "logp_table": -3.600868576791223,
+   "logp_sched42": -6.907755278982137,
+   "brier_busy_table": 0.24697943708333328,
+   "mae_net_table": 56.45138888888889,
+   "brier_busy_sched42": 0.14274953703703705,
+   "mae_net_sched42": 46.961427972558646,
+   "table_file": "exitprob_artist_20261127.json tables['2026-11-29']",
+   "table_sha256_prefix": "3edaaea0"
   }
  }
 }
