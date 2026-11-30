@@ -7,6 +7,34 @@
 
 한국체육산업개발(주) 「2026년도 공공데이터 활용 경진대회」 출품작이에요. 올림픽공원 공식 서비스가 아니에요.
 
+## 시연
+
+![올타임 시연: 첫 화면 하루 재생, 근처 주차장, 방문 계획, 운영·검증 인력 배치, 오늘 추이, 시뮬레이션](docs/demo.gif)
+
+약 30초, 데스크톱 화면이에요. 순서: 첫 화면 하루 재생 → 근처 주차장 → 방문 계획(12월 4일 공연, 강남역 출발) → 운영·검증 맨 위 → 12월 6일 「인력 배치가 필요한 곳」(기준을 10분 150명에서 600명으로 바꾸면 목록이 줄어요) → 오늘 추이 → 시뮬레이션(11월 29일 19:30).
+같은 영상을 MP4로도 두었어요: [docs/demo.mp4](docs/demo.mp4). 공연 포스터는 영상과 화면 사진에서 가렸어요.
+
+## 화면
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screens/01-now.jpg" alt="첫 화면"><br><b>첫 화면</b>: 지금 혼잡 단계와 사람 수, 주차장, 다음 공연, 올림픽공원역 다음 열차, 출입문별 주차 대수 지도와 하루 막대</td>
+<td width="50%"><img src="docs/screens/02-plan.jpg" alt="방문 계획"><br><b>방문 계획</b>: 공연과 출발역을 고르면 덜 붐비는 출발 시각, 갈아타는 길, 공원 안 걷는 길(교통약자 모드)</td>
+</tr>
+<tr>
+<td><img src="docs/screens/03-nearpark.jpg" alt="근처 주차장"><br><b>근처 주차장</b>: 머무는 시간별 요금, 걸어서 걸리는 시간, 운영 시간</td>
+<td><img src="docs/screens/04-hub.jpg" alt="운영·검증"><br><b>운영·검증</b>: 공연 전에 고정한 예측을 공연 뒤 채점한 결과와 근거 검증 번호</td>
+</tr>
+<tr>
+<td><img src="docs/screens/05-staff.jpg" alt="인력 배치가 필요한 곳"><br><b>공연 날 시간표·알림</b>: 인력 배치가 필요한 곳, 운영자가 바꾸는 기준, 배치 지점 지도, 10분 단위 그래프</td>
+<td><img src="docs/screens/08-simulate.jpg" alt="시뮬레이션"><br><b>시뮬레이션</b>: 지난 날짜의 그 시각 화면과 알림을 다시 재생하고 사이트 계산과 대조</td>
+</tr>
+<tr>
+<td><img src="docs/screens/06-trend.jpg" alt="오늘 추이"><br><b>오늘 추이</b>: 5분마다 저장한 사람 수와 2시간 전에 낸 예측</td>
+<td><img src="docs/screens/07-fullpark.jpg" alt="만차 등록 시각"><br><b>주차장이 만차로 등록된 시각</b>: 주차장 혼잡도 정보에서 만차만 요일·시각으로 센 값</td>
+</tr>
+</table>
+
 ## 이 문서와 기획서
 
 | 문서 | 읽는 사람 | 담는 것 |
@@ -18,19 +46,44 @@
 
 ## 한눈에 보는 구조
 
+```mermaid
+flowchart LR
+  subgraph SRC["공공데이터 (받는 곳은 아래 「사용한 데이터」)"]
+    K1["한국체육산업개발<br/>실시간 주차현황"]
+    K2["한국체육산업개발<br/>공연 일정"]
+    S1["서울시<br/>실시간 도시데이터"]
+    S2["서울시·서울교통공사<br/>지하철·버스·승강기"]
+    E1["KOPIS·문화공공데이터광장<br/>공연정보"]
+    E2["카카오맵 도보 경로"]
+  end
+  subgraph SB["Supabase"]
+    CRON["예약 작업(pg_cron)<br/>5분마다"]
+    DB[("samples · forecast_log<br/>collect_log 등")]
+  end
+  subgraph VC["Vercel"]
+    API["서버 함수 api/"]
+    CALC["계산 파일<br/>model.js · ops_model.js · sim_engine.js"]
+    WEB["화면<br/>index · hub · ops · simulate 등"]
+  end
+  GH["GitHub Actions<br/>보조 수집 · 자동 점검"]
+  FILE[("파일 자료<br/>2025 입출차 · 생활인구 등")] --> AN["analysis/ 스크립트"] --> PRE["미리 계산한 값<br/>gp.js · fullpark.json 등"]
+  K1 & K2 & S1 & S2 & E1 & E2 --> API
+  CRON -- "/api/collect" --> API
+  GH -. "/api/collect(보조)" .-> API
+  API <--> DB
+  PRE --> CALC
+  CALC --- API
+  CALC --- WEB
+  API --> WEB
+  USER(("방문객 · 운영자")) --> WEB
+  OSM["OpenStreetMap 지도"] --> WEB
 ```
-[자료 받기]  Supabase 예약 작업(pg_cron)이 5분마다 /api/collect 호출
-     │        (서울시 실시간 인구, 공원 주차 대수, 지하철·버스)
-     │        GitHub Actions(collect.yml)도 같은 주소를 부르는 보조 수단이에요
-     ▼
-[저장]       Supabase 표(samples 등)에 5분마다 한 줄
-     │        그때 사이트가 낸 예상은 forecast_log에 (고치기·지우기 막힘)
-     ▼
-[계산]       model.js · ops_model.js · sim_engine.js
-     │        화면과 서버가 같은 파일을 써서 숫자가 어긋나지 않아요
-     ▼
-[화면]       Vercel이 정적 화면과 서버 함수(api/)를 함께 배포
-```
+
+- **자료 받기**: Supabase 예약 작업(pg_cron)이 5분마다 `/api/collect`를 불러 서울시 실시간 인구, 공원 주차 대수, 지하철을 받아 저장해요. GitHub Actions(`collect.yml`)도 같은 주소를 부르는 보조 수단이에요. 같은 5분 칸이 이미 채워져 있으면 다시 받지 않아요.
+- **저장**: Supabase 표에 5분마다 한 줄. 그때 사이트가 낸 예상과 알림은 `forecast_log`에 남고, 고치거나 지울 수 없어요.
+- **계산**: 화면과 서버가 같은 계산 파일을 써서 화면끼리 숫자가 어긋나지 않아요. 2025년 입출차처럼 큰 파일 자료는 `analysis/` 스크립트로 미리 계산해 작은 값만 사이트에 넣어요.
+- **화면**: Vercel이 화면과 서버 함수를 함께 배포해요.
+- AI 모델이나 MCP 서버는 쓰지 않아요. 계산은 모두 통계식이고, 공개된 코드로 같은 숫자를 다시 낼 수 있어요.
 
 서울시 자료를 못 받으면 한국체육산업개발(주) 자료(주차 대수, 공연 일정)만으로 안내하는 대체 모드로 바뀌어요. 이때는 사람 수를 내지 않아요.
 
@@ -115,6 +168,32 @@ Vercel 무료 요금제는 서버 함수를 12개까지 둘 수 있어요. 이�
 | 기상청, 공공데이터포털, KOPIS, 문화공공데이터광장 | 종관기상관측, 특일 정보, 전국주차장정보표준데이터, 공연정보 | 날씨·휴일 영향, 근처 공영주차장, 공연 목록 |
 
 전체 목록과 자료마다 쓰인 검증 번호는 사이트 「운영·검증 → 사용한 데이터」에 있어요.
+
+### 받는 곳과 받는 방법
+
+실시간 자료는 서버 함수가 직접 부르고, 파일 자료는 내려받아 `data/`에 둔 뒤 `analysis/` 스크립트로 계산해요. `data/`와 키는 저장소에 올리지 않아요.
+
+| 자료 | 받는 곳 | 방식 | 키(환경변수) | 쓰는 파일 |
+|---|---|---|---|---|
+| 올림픽공원 실시간 주차현황(동2·남2·북2문) | 공공데이터포털 [15168686](https://www.data.go.kr/data/15168686/openapi.do) → 한국체육산업개발 누리집 주소(`parkingorsApi.do`) | 실시간 API | 없음 | `api/parking.js`, `api/collect.js` |
+| 올림픽공원 공연 일정 | 올림픽공원 누리집 일정 안내(`eventInfoList`), 문화공공데이터광장 「공연정보(통합)」(`API_CCA_144`) | 한 시간마다 읽음 | `KCISA_KEY_PERF` | `api/_shows.js`, `api/_perf.js` |
+| 올림픽공원 2025 입출차정보 | 공공데이터포털 파일(「한국체육산업개발주식회사_올림픽공원 2025 입출차정보」) | 파일 내려받기 | 없음 | `analysis/` |
+| 차량 입출차·공연·날씨 연계 데이터 | 공공데이터포털 [15164822](https://www.data.go.kr/data/15164822/openapi.do) | 파일 내려받기 | 없음 | `analysis/` |
+| 주차장 혼잡도 정보 | 공공데이터포털 [15164156](https://www.data.go.kr/data/15164156/fileData.do) | 파일(CSV, cp949, 월 1회 갱신) | 없음 | `analysis/fullpark.py` → `fullpark.json` |
+| 월별주차현황 | 공공데이터포털 파일 | 파일 내려받기 | 없음 | `analysis/` |
+| 서울시 실시간 도시데이터(올림픽공원) | 서울 열린데이터광장 `citydata` | 실시간 API | `SEOUL_KEY` | `api/now.js`, `api/collect.js` |
+| 시영주차장 실시간 주차대수 | 서울 열린데이터광장 `GetParkingInfo` | 실시간 API | `SEOUL_KEY` | `api/parking.js` |
+| 승강기 가동현황(서울교통공사) | 서울 열린데이터광장 `SeoulMetroFaciInfo` | 실시간 API | `SEOUL_KEY` | `api/_elv.js` |
+| 지하철 실시간 도착 | 서울 열린데이터광장 `realtimeStationArrival` | 실시간 API | `SEOUL_SUBWAY_KEY` | `api/_subway.js` |
+| 버스 도착 | 서울시 버스정보(`ws.bus.go.kr` `getStationByUid`) | 실시간 API | `DATA_GO_KR_KEY` | `api/buses.js` |
+| 빠른하차정보(서울교통공사) | 공공데이터포털 15143840(`getFstExit`) | API | `DATA_GO_KR_KEY` | `api/_door.js` |
+| 9호선 엘리베이터 정보·고장 이력 | 공공데이터포털(`B553664` 승강기 정보·고장 조회) | API | `DATA_GO_KR_KEY` | `api/_elvkr.js` |
+| 역별 시간대별 승하차 인원 | 서울교통공사 파일, 공공데이터포털 15143845(최근 7일) | 파일·API | `DATA_GO_KR_KEY` | `analysis/` |
+| 서울 생활인구·생활이동 | 서울 열린데이터광장 파일 | 파일 내려받기 | 없음 | `analysis/` |
+| 공연 판매수 | 공연예술통합전산망(KOPIS) `pblprfr`, `prfstsPrfByFct` | API | `KOPIS_KEY` | `api/kopis.js` |
+| 도보 경로 | 카카오 `v2/routing/walk` | API(화면을 열 때만, 저장 안 함) | `KAKAO_REST_KEY` | `api/_walk.js` |
+| 지도 | OpenStreetMap 타일 | 화면에서 바로 | 없음 | 화면 |
+| 날씨(과거) | 기상청 종관기상관측 파일 | 파일 내려받기 | 없음 | `analysis/` |
 
 ## 원자료 점검: 빠진 기록 복원, 단위 오류 수정, 이상값 처리
 
