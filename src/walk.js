@@ -1,0 +1,138 @@
+/* ── 방문 계획 '산책·운동' 시안(?wv=a) ──────────────────────────────────────────
+   src/assemble.py가 app.js의 정해 둔 자리(WALK 표시)에 이 파일을 넣어요. 시안 스위치(WV)는 여기서 한 번만 읽어요.
+   - 산책 코스: src/data/walkcourse.json(analysis/access/walkcourse.py, OpenStreetMap 보행로)
+   - 공원 안 장소·운영 시간: src/data/walkplaces.json(누리집에서 확인한 날짜와 출처를 같이 둬요. 바뀌면 그 파일만 고쳐요)
+   - 공휴일: /api/shows?view=hol(공공데이터포털 특일 정보)을 먼저 쓰고, 못 받으면 walkplaces.json의 예비 목록을 써요
+   - 체감온도: feelNow() 한 곳에서만 구해요(첫 화면 문구와 방문 계획이 같은 값을 써요) */
+const WV=!!new URLSearchParams(location.search).get('wv');
+const WPLACE=WALKP.places;
+let HOLS=new Set(WALKP.hol.list),HOLAPI=false,MOODK=null,WSTART=null;
+const loadHols=()=>{if(loadHols.p)return;loadHols.p=getJSON('/api/shows?view=hol',6000).then(j=>{if(!(j&&j.ok&&Array.isArray(j.list)&&j.list.length))return;HOLS=new Set(j.list.map(x=>x.d));HOLAPI=true;renderHero();if(P.what!=='show'&&!P.auto)renderPass(false)}).catch(()=>{})};
+
+/* 시각 */
+const t2m=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+const tTxt=m=>m%60?`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`:`${m/60}시`;
+const spanTxt=([o,c])=>o%60||c%60?`${tTxt(o).replace(/시$/,':00')}~${tTxt(c).replace(/시$/,':00')}`:`${o/60}~${c/60}시`;
+const wdayOf=d=>d==='none'||!d?TODAY:d;
+const dowOf=d=>new Date(d+'T12:00:00+09:00').getDay();
+const restDay=d=>HOLS.has(d)||[0,6].includes(dowOf(d));
+const SUMMER=d=>{const m=+wdayOf(d).slice(5,7);return m>=5&&m<=9};
+
+/* 공원 안 장소: 그날 여는 시간. {off: 이유} = 쉬는 날, {h: null} = 시간 제한 없음(피크닉장), s = 회차 시작 시각들 */
+const placeDay=(p,d)=>{d=wdayOf(d);if(p.k!=='indoor')return{h:null};
+ const cd=p.closedDates||[];if(cd.includes(d)||cd.includes(d.slice(5)))return{off:'휴관일'};
+ if(p.closedMon&&dowOf(d)===1&&!HOLS.has(d))return{off:'월요일 휴관'};
+ if(p.sessions){const s=p.sessions.map(t2m);return{h:[s[0],s[s.length-1]+(p.sessionMin||60)],s}}
+ const r=p.restOpen&&restDay(d)&&(!p.restMonths||p.restMonths.includes(+d.slice(5,7)));
+ return{h:(r?p.restOpen:p.open).map(t2m)}};
+/* arr(분)에 닿으면: go = 그대로 들어가요, at = 이 시각까지 닿게 맞춰요(문 여는 시각, 회차 10분 전), off = 못 들어가요.
+   닫기 1시간 전부터는 들어가지 않는 것으로 봐요. arr가 없으면(다른 날) 여는 시각에 맞춰요. */
+const placeAt=(p,d,arr)=>{const D=placeDay(p,d);if(D.off)return{off:D.off};if(!D.h)return{go:true};
+ if(D.s){const n=D.s.find(t=>arr==null||t>=arr+10);return n!=null?{at:n-10,txt:`${tTxt(n)} 회차에 맞춰 도착해요`}:{off:'오늘 회차가 끝났어요'}}
+ const[o,c]=D.h;if(arr==null||arr<o)return{at:o,txt:`문 여는 ${tTxt(o)}에 도착해요`};if(arr<=c-60)return{go:true};return{off:'오늘은 문을 닫았어요'}};
+/* 왼쪽 목록 한 줄: st = 오른쪽 짧은 상태, sub = 아래 줄(시간·안내), ord = 늘어놓는 순서(여는 곳 먼저) */
+const placeNow=(p,d)=>{d=wdayOf(d);const D=placeDay(p,d),today=d===TODAY&&STATE==='live',tm=today?nowC()%1440:null;
+ if(D.off)return{st:'휴관',sub:p.note||'',ord:2};
+ if(!D.h)return{st:'',sub:p.note||'',ord:0};
+ const hrs=D.s?`${tTxt(D.s[0])}부터 하루 ${D.s.length}회`:spanTxt(D.h),sub=[hrs,p.note].filter(Boolean).join(' · ');
+ if(!today)return{st:D.s?`${tTxt(D.s[0])} 첫 회차`:spanTxt(D.h),sub:p.note||'',ord:0};
+ if(D.s){const n=D.s.find(t=>t>=tm+10);return n!=null?{st:`다음 회차 ${tTxt(n)}`,sub,ord:0}:{st:'오늘 끝남',sub,ord:1}}
+ const[o,c]=D.h;return tm<o?{st:`${tTxt(o)}에 열어요`,sub,ord:0}:tm<=c-60?{st:`${tTxt(c)}까지`,sub,ord:0}:{st:'오늘 끝남',sub,ord:1}};
+
+/* 체감온도(기상청 식): 여름(5~9월) 습구온도 바탕, 겨울(10~4월) 기온 10도 이하·바람 1.3m/s 이상일 때만 */
+const feelKMA=(t,rh,v,mon)=>{if(t==null)return null;if(mon>=5&&mon<=9){if(rh==null)return null;const tw=t*Math.atan(.151977*Math.sqrt(rh+8.313659))+Math.atan(t+rh)-Math.atan(rh-1.67633)+.00391838*Math.pow(rh,1.5)*Math.atan(.023101*rh)-4.686035;return -.2442+.55399*tw+.45535*t-.0022*tw*tw+.00278*tw*t+3}
+ if(v==null||t>10||v<1.3)return null;const k=Math.pow(v*3.6,.16);return 13.12+.6215*t-11.37*k+.3965*k*t};
+/* 서울시가 체감온도를 주면 그 값, 없으면 기상청 식 */
+const feelNow=()=>!N||N.temp==null?null:N.feel!=null?N.feel:feelKMA(N.temp,N.hum??null,N.wind??null,+TODAY.slice(5,7));
+/* 산책 판단: 비·눈이 오거나 체감 경고 이상 = stop, 주의 = 짧은 길, 여름 관심 = 그늘 먼저 */
+const wjudge=()=>{const mon=+TODAY.slice(5,7),f=feelNow(),sum=mon>=5&&mon<=9,lv=f==null?'':sum?(f>=38?'위험':f>=35?'경고':f>=33?'주의':f>=31?'관심':''):(f<-45?'위험':f<-25?'경고':f<-10?'주의':'관심');
+ const rain=!!N.ptype&&N.ptype!=='없음',k=rain||lv==='위험'||lv==='경고'?'stop':lv==='주의'?'short':lv==='관심'?(sum?'shade':'short'):'all';return{f,lv,sum,rain,k}};
+
+/* 첫 화면 오늘 문구(시안): 큰 제목 '지금 ○○'과 사람 수 아래 한 줄. 근거가 있을 때만 쓰고, 없으면 비워요.
+   나들이 권하는 문구는 6~21시에만. k = '방문 계획' 버튼을 누르면 펼칠 오늘 산책·운동 목록(course·short·place·picnic, 없으면 버튼은 원래대로) */
+const moodLine=()=>{const busyL=l=>LVN[l]>=2,soon=CITY.fcst.filter(f=>f[0]>NOWM&&f[0]<=NOWM+120),busy=busyL(N.lvl)||soon.some(f=>busyL(f[3]));
+ const lastEnd=Math.max(-1,...todayShows.map(s=>pred(s).end)),showOn=todayShows.length>0&&NOWM<lastEnd+30;
+ if(showOn&&(busy||N.lvl!=='여유'))return{t:'오늘은 공연 일정으로 혼잡해요',k:null};
+ if(busy)return{t:'지금은 혼잡하니 안전에 유의하세요',k:null};
+ if(NOWM<360||NOWM>=1260)return null;
+ const key=TODAY.replace(/-/g,''),w2=(N.wfc||[]).filter(f=>{const m=(f[0].slice(0,8)===key?0:1440)+(+f[0].slice(8,10))*60+(+f[0].slice(10,12));return f[0].slice(0,8)>=key&&m>NOWM&&m<=NOWM+120});
+ const wet=[N.ptype||'',...w2.map(f=>f[2])].some(p=>p&&p!=='없음'),inOpen=WPLACE.some(p=>p.k==='indoor'&&placeAt(p,TODAY,NOWM).go);
+ if(wet)return inOpen?{t:'오늘은 실내 구경하기 좋은 날이에요',k:'place'}:null;
+ if(showOn)return{t:'공연 전에 잠깐 걷는 건 어때요?',k:'short'};
+ const J=wjudge(),air=!N.air||N.air==='좋음'||N.air==='보통',mo=+TODAY.slice(5,7),f=feelNow()??N.temp,ts=[f,...w2.map(x=>x[1])].filter(t=>t!=null),mild=ts.length>0&&ts.every(t=>t>=15&&t<=24);
+ if(HOLS.has(TODAY)&&mo>=3&&mo<=8&&air&&mild)return{t:'오늘은 공휴일이에요. 피크닉 어때요?',k:'picnic'};
+ if(N.lvl==='여유'&&air&&J.k!=='stop'){const pf=PKB.some(b=>b[2]===1&&b[0]<=NOWM+120&&b[1]>NOWM)||(PARK&&PARK.sum>=PCAP0*.9);
+  return{t:pf?'산책하기 좋은 날이에요. 주차장은 만차가 예상돼요':'오늘은 여유롭게 산책하기 좋은 날이에요',k:J.k==='short'?'short':'course'}}
+ return null};
+
+/* 첫 화면에 그리기. 주차 만차 예상(PKB)을 그린 뒤에도 한 번 더 불러요 */
+const paintMood=()=>{const el=$('#heroMood');if(!el)return;const md=STATE==='live'&&WV?moodLine():null;MOODK=md?md.k:null;el.hidden=!md;el.textContent=md?md.t:'';if(md||(STATE==='live'&&WV))loadHols()};
+/* 산책 코스: off가 있는 코스(몽촌둘레길·역사문화길·토성언덕길)는 거리·시간·난이도를 올림픽공원 보행정보안내 값(서울시 UD 가이드북 2022)으로 써요.
+   교통약자 모드에는 안내판 난이도가 '쉬움'만인 코스만 보여요. 그늘 = 7월 한낮(11~16시) 나무 그림자에 드는 길 비율(%, Meta·WRI 나무 높이 지도) */
+const WCOURSE=(typeof WALKC!=='undefined'&&WALKC?WALKC.courses:[]).map(c=>{const o=c.off;return{...c,from:c.frm,mr:c.m,m:o?o.m:c.m,min:o?o.min:Math.round(c.m/67),sf:!!o&&Math.max(...o.lv)===1&&!c.steps}});
+const m2ll=(x,y)=>[4.023183991e-10*x-1.6387396096e-05*y+37.52581919507,2.059083523e-05*x+5.0316639e-10*y+127.11182349174];
+const nearLot=(x,y)=>{const d=(q,a,b)=>Math.hypot(q[0]-a,q[1]-b),L=LOTS.slice().sort((a,b)=>d(a,x,y)-d(b,x,y))[0],G=GATES.filter(g=>g[3]).sort((a,b)=>d([a[1],a[2]],L[0],L[1])-d([b[1],b[2]],L[0],L[1]))[0];return{lot:L,gate:G[0]}};
+const DIR8=['북','북동','동','남동','남','남서','서','북서'];
+const r10=m=>Math.max(10,Math.round(m/10)*10).toLocaleString('ko-KR');
+/* 코스 길 안내: 갈림길에서 꺾는 쪽·방향(8방위)·거리, 가까운 이름(지도 이름표·출입문) */
+const wguide=c=>{const near=q=>{let best=null,bd=50;for(const o of c.stops||[]){const dd=Math.hypot(o[1]-q[0],o[2]-q[1]);if(dd<bd){bd=dd;best=o[0]}}if(best)return best;bd=70;for(const o of [...PL.map(x=>[x[0],x[1],x[2]]),...GATES.map(x=>[x[0],x[1],x[2]])]){const dd=Math.hypot(o[1]-q[0],o[2]-q[1]);if(dd<bd){bd=dd;best=o[0]}}return best};
+ const k=c.m/c.mr,f=c.min/(c.mr/67);let t=0;return c.g.map(([tn,d,m0,x,y])=>{const m=m0*k,pre=`${tn<0?'왼쪽으로 꺾어 ':tn>0?'오른쪽으로 꺾어 ':''}${DIR8[d]}쪽으로 `,r={t,m,pre,txt:`${pre}약 ${r10(m)}m`,lm:near([x,y])};t+=m0/67*f;r.te=t;return r})};
+
+/* 왼쪽 칸: 산책 코스 / 공원 안 장소 */
+const CATS=d=>[['all','전체'],['short','짧은 길'],...(SUMMER(d)?[['shade','그늘길']]:[]),['water','호숫길'],['flat','계단 없는 길']];
+const inCat=(c,k)=>k==='all'||(k==='short'?c.m<=1000:k==='shade'?c.shade>=50:k==='flat'?!c.steps:c.water>=30);
+const courseList=()=>{const K=P.day===TODAY&&STATE==='live'&&N&&N.temp!=null?wjudge().k:'all';
+ const L=WCOURSE.map((c,i)=>({c,i})).filter(o=>!P.acc||o.c.sf),sc=o=>(K==='shade'?-o.c.shade*1000:0)+(K==='short'||K==='stop'?o.c.m:0)+(K==='all'?-o.c.m/10:0),R=L.slice().sort((a,b)=>sc(a)-sc(b));
+ if(!CATS(P.day).some(([k])=>k===P.wcat))P.wcat='all';
+ let V=R.filter(o=>inCat(o.c,P.wcat));if(P.wsort==='near')V=V.slice().sort((a,b)=>a.c.m-b.c.m);else if(P.wsort==='far')V=V.slice().sort((a,b)=>b.c.m-a.c.m);return V};
+const placeList=()=>WPLACE.map((p,i)=>({p,i,s:placeNow(p,P.day)})).sort((a,b)=>a.s.ord-b.s.ord);
+/* 그리기 전에 고른 코스·장소를 먼저 정해요(목록에 없으면 첫 번째). 그래서 화면을 두 번 그릴 일이 없어요 */
+const walkPick=()=>{P.wtab=P.wtab||'course';P.wcat=P.wcat||'all';P.wsort=P.wsort||'rec';
+ if(P.wtab==='place'){const L=placeList();P.course=null;if(!L.some(o=>o.i===P.place))P.place=L[0]?L[0].i:null}
+ else{const V=courseList();P.place=null;if(!V.some(o=>o.i===P.course))P.course=V[0]?V[0].i:null}};
+const walkDest=()=>{const q=P.place!=null?[WPLACE[P.place].x,WPLACE[P.place].y]:P.course!=null&&WCOURSE[P.course]?WCOURSE[P.course].pts[0]:null;if(!q)return null;
+ const near=STN.slice().sort((a,b)=>Math.hypot(a[3]-q[0],a[4]-q[1])-Math.hypot(b[3]-q[0],b[4]-q[1]))[0][0].replace(/역$/,'');
+ return{dest:m2ll(q[0],q[1]),name:P.place!=null?WPLACE[P.place].n:WCOURSE[P.course].from,near:[near]}};
+const walkLeft=()=>{const tabs=`<div class="wtab" role="tablist" aria-label="산책·운동">${[['course','산책 코스'],['place','공원 안 장소']].map(([k,n])=>`<button type="button" role="tab" data-wt="${k}" aria-selected="${P.wtab===k}">${n}</button>`).join('')}</div>`;
+ if(P.wtab==='place'){const L=placeList(),srcs=[...new Map(WPLACE.filter(p=>p.src).map(p=>[p.src,p.n])).entries()];
+  return tabs+`<div class="wsort"><span>${L.length}곳</span></div><ul class="wcl">${L.map(o=>`<li><button type="button" class="wc${o.i===P.place?' on':''}" data-p="${o.i}" aria-pressed="${o.i===P.place}"><span class="wcn">${esc(o.p.n)}</span><span class="wcm">${esc(o.s.st)}</span>${o.s.sub?`<span class="wcs">${esc(o.s.sub)}</span>`:''}</button></li>`).join('')}</ul><p class="wsrc">운영 시간 출처(${+WALKP.checked.slice(5,7)}월 ${+WALKP.checked.slice(8,10)}일 확인): ${srcs.map(([u,n])=>`<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</p>`}
+ const V=courseList(),badge=P.wsort==='rec'&&P.wcat==='all';
+ return tabs+`<div class="wcat" role="group" aria-label="코스 종류">${CATS(P.day).map(([k,n])=>`<button type="button" data-wc="${k}" aria-pressed="${P.wcat===k}">${n}</button>`).join('')}</div><div class="wsort"><span>${V.length}개</span><label><select id="wsort" aria-label="정렬">${[['rec','추천순'],['near','짧은 순'],['far','긴 순']].map(([k,n])=>`<option value="${k}"${P.wsort===k?' selected':''}>${n}</option>`).join('')}</select>${ic('chevron-down')}</label></div><ul class="wcl">${V.map((o,k)=>`<li><button type="button" class="wc${o.i===P.course?' on':''}" data-c="${o.i}" aria-pressed="${o.i===P.course}"><span class="wcn">${esc(o.c.n)}${badge&&!k?'<em>추천</em>':''}</span><span class="wcm">${(o.c.m/1000).toFixed(1)}km · 약 ${o.c.min}분</span></button></li>`).join('')||'<li class="lbl" style="padding:16px 0">이 조건에 맞는 코스 없음</li>'}</ul>${WCOURSE.some(c=>c.off)?`<p class="wsrc">${WCOURSE.filter(c=>c.off).map(c=>esc(c.n)).join('·')}의 거리·시간·난이도 출처: 서울특별시 「<a href="https://news.seoul.go.kr/culture/archives/525100" target="_blank" rel="noopener">보행정보 안내환경 유니버설디자인 가이드북</a>」(2022), 공공누리 제4유형</p>`:''}`};
+
+/* 가운데 칸: 도착 정보. dep = 서울시 예보로 정한 출발 시각(다른 날이면 없음).
+   장소는 운영 시간에 맞춰 출발 시각을 다시 정해요(문 열기 전이면 여는 시각, 회차면 회차 10분 전에 닿게) */
+const walkPass=({org,C,m,dep})=>{const PLc=P.place!=null?WPLACE[P.place]:null,c=PLc?{pts:[[PLc.x,PLc.y]],from:PLc.n,n:PLc.n}:WCOURSE[P.course],k=m.k,st0=c.pts[0],pl=l=>lineP(l.line),xp=l=>l.exp?'<span class="xp">급행</span>':'';
+ const wkTo=(x,y)=>Math.max(2,Math.round(Math.hypot(x-st0[0],y-st0[1])*3.5/67));
+ /* 공원까지(ride) + 공원 안 걷기(w) */
+ let ride,w,arrTxt,S_=null,NL=null;
+ if(k==='pt'&&C.t){const t=C.t,tN=TR.name(t.to);S_=STN.find(x=>x[0]===tN+'역');w=S_?wkTo(S_[3],S_[4]):t.walk;ride=t.min-t.walk;arrTxt=`${tN}역 도착`}
+ else{NL=k==='car'?nearLot(st0[0],st0[1]):null;w=NL?wkTo(NL.lot[0],NL.lot[1]):5;ride=m.min;arrTxt=k==='car'?`${NL.gate} 쪽 주차장 도착`:'올림픽공원 도착'}
+ WSTART=S_?{name:S_[0],x:S_[3],y:S_[4]}:NL?{name:`${NL.gate} 쪽 주차장`,x:NL.lot[0],y:NL.lot[1]}:null;
+ const today=P.day===TODAY&&STATE==='live',nowD=Math.ceil(nowC()/5)*5;let msg='혼잡하지 않아요',off=null;
+ if(PLc){const base=dep!=null?dep:today?nowD:null,A=placeAt(PLc,P.day,base!=null?(base+ride+w)%1440:null);
+  if(A.off)off=A.off;else if(A.at!=null){dep=r5(A.at-ride-w);if(today&&dep<nowD)dep=nowD;msg=A.txt}else if(dep==null&&today)dep=nowD}
+ const wx=today&&N.temp!=null?(()=>{const J=wjudge(),rain=J.rain;return`<div class="wx1">${ic(rain?'umbrella':'thermometer')}<span><b>${num1(N.temp)}°</b><i>${rain?esc(N.ptype):'비 없음'}${J.f!=null?` · 체감 ${num1(J.f)}°`:''}</i></span></div>`})():'';
+ if(off||dep==null)return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b class="pof">${off?(/휴관/.test(off)?'휴관':'마감'):'언제든'}</b><p class="pmsg">${esc(off==='월요일 휴관'?'월요일은 문을 닫아요':off==='휴관일'?'이날은 문을 닫아요':off||'시간 제한 없이 이용할 수 있어요')}</p></div>${wx}</div>${off?'<p class="prt">다른 날짜나 다른 곳을 골라 주세요</p>':''}`;
+ const t0=dep+ride+w;let R_;
+ if(k==='pt'&&C.t){const t=C.t,L=t.legs;R_=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',L[0]?xp(L[0]):''],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[dep+ride,arrTxt,'','soft'],[null,`도보 약 ${w}분`,'','wk']]}
+ else R_=[[dep,`${org} 출발`,`${MODE[k][0]} ${dur(m.min)}`,''],[dep+ride,arrTxt,'','soft'],[null,`도보 약 ${w}분`,'','wk']];
+ if(PLc){const D=placeDay(PLc,P.day),hrs=D.s?'':D.h?spanTxt(D.h):'';R_.push([t0,`${c.n} 도착`,[PLc.desc,hrs,PLc.note].filter(Boolean).join(' · '),''])}
+ else{const G=wguide(c);R_.push([t0,`${c.from}에서 ${c.n} 시작`,'','']);let buf=[],bm=0,last=c.from;const fl=()=>{if(buf.length)R_.push([null,buf.join(' → '),`약 ${r10(bm)}m 걷기`,'wkd']);buf=[];bm=0};
+  if(c.sp){const kk=c.m/c.mr,SP=c.sp.map(([n,d])=>[n,d*kk]);let cum=0,j=0;G.forEach(g=>{let used=0;const end=cum+g.m;
+    while(j<SP.length&&SP[j][1]<end){const d=SP[j][1]-cum-used;if(d>=15){buf.push(used?`이어서 약 ${r10(d)}m`:`${g.pre}약 ${r10(d)}m`);bm+=d;used+=d}fl();R_.push([t0+Math.round(SP[j][1]*c.min/c.m),`${SP[j][0]} 근처`,'','soft']);j++}
+    const rest=g.m-used;if(!used)buf.push(g.txt),bm+=g.m;else if(rest>=15)buf.push(`이어서 약 ${r10(rest)}m`),bm+=rest;cum=end});fl()}
+  else G.forEach((g,n)=>{buf.push(g.txt);bm+=g.m;const end=n===G.length-1;if(end||(g.lm&&g.lm!==last)){fl();if(!end){R_.push([t0+Math.round(g.te),`${g.lm} 근처`,'','soft']);last=g.lm}}});
+  R_.push([t0+c.min,`${c.to||c.from} 도착`,`${c.to?'편도':'한 바퀴'} ${(c.m/1000).toFixed(1)}km`,''])}
+ const[m1,m2]=msg==='혼잡하지 않아요'?['에 나서면','혼잡하지 않아요']:['에 나서면',msg];
+ return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl${/^1/.test(hm(dep))?' d1':''}"><b>${hm(dep)}</b><p class="pmsg"><span>${m1}</span> <span>${esc(m2)}</span></p></div>${wx}</div>${modeRows(C.M,k)}${m.txt&&k!=='pt'?`<p class="prt">${esc(m.txt)}</p>`:''}${ptl(R_,true)}${PLc&&PLc.links?`<p class="plk">${PLc.links.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}${ic('external-link')}</a>`).join('')}</p>`:''}`};
+const num1=v=>(Math.round(v*10)/10).toLocaleString('ko-KR');
+/* 오른쪽 지도: 코스(또는 장소)와, 역·주차장에서 코스 시작점까지 */
+const walkMap=S=>{if(P.place!=null){const q=WPLACE[P.place];S.course=[[q.x,q.y]];S.ctxt=q.n}else if(P.course!=null&&WCOURSE[P.course]){const c=WCOURSE[P.course];S.course=c.pts;S.ctxt=`${c.n} 출발`}S.wst=P.org!==null?WSTART:null};
+
+/* 누르기 */
+$('.h-t .acts a.btn').addEventListener('click',()=>{if(!(WV&&STATE==='live'&&MOODK))return;P.auto=false;P.day=TODAY;P.what='walk';P.mode=null;P.course=null;P.place=null;
+ if(MOODK==='place'||MOODK==='picnic'){P.wtab='place';if(MOODK==='picnic')P.place=WPLACE.findIndex(p=>p.k==='picnic')}else{P.wtab='course';P.wcat=MOODK==='short'?'short':'all'}renderQ();renderPass(false)});
+$('#pshow').addEventListener('click',e=>{const t=e.target.closest('[data-wt]');if(t){P.wtab=t.dataset.wt;P.course=null;P.place=null;renderPass(false);return}
+ const k=e.target.closest('[data-wc]');if(k){P.wcat=k.dataset.wc;P.course=null;renderPass(false);return}
+ const b=e.target.closest('.wc');if(!b)return;if(b.dataset.p!=null)P.place=+b.dataset.p;else P.course=+b.dataset.c;renderPass(false)});
+$('#pshow').addEventListener('change',e=>{if(e.target.id==='wsort'){P.wsort=e.target.value;P.course=null;renderPass(false)}});
