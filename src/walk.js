@@ -1,10 +1,10 @@
 /* ── 방문 계획 '산책·운동' 시안(?wv=a) ──────────────────────────────────────────
-   src/assemble.py가 app.js의 정해 둔 자리(WALK 표시)에 이 파일을 넣어요. 시안 스위치(WV)는 여기서 한 번만 읽어요.
+   src/assemble.py가 app.js의 정해 둔 자리(WALK 표시)에 이 파일을 넣어요. 산책·운동 화면은 모두에게 보여요. 첫 화면 큰 문구 제목만 시안 스위치(MV, 주소에 ?wv=a)로 켜요.
    - 산책 코스: src/data/walkcourse.json(analysis/access/walkcourse.py, OpenStreetMap 보행로)
    - 공원 안 장소·운영 시간: src/data/walkplaces.json(누리집에서 확인한 날짜와 출처를 같이 둬요. 바뀌면 그 파일만 고쳐요)
    - 공휴일: /api/shows?view=hol(공공데이터포털 특일 정보)을 먼저 쓰고, 못 받으면 walkplaces.json의 예비 목록을 써요
    - 체감온도: feelNow() 한 곳에서만 구해요(첫 화면 문구와 방문 계획이 같은 값을 써요) */
-const WV=!!new URLSearchParams(location.search).get('wv');
+const MV=!!new URLSearchParams(location.search).get('wv');
 const WPLACE=WALKP.places;
 let HOLS=new Set(WALKP.hol.list),HOLAPI=false,MOODK=null,WSTART=null;
 const loadHols=()=>{if(loadHols.p)return;loadHols.p=getJSON('/api/shows?view=hol',6000).then(j=>{if(!(j&&j.ok&&Array.isArray(j.list)&&j.list.length))return;HOLS=new Set(j.list.map(x=>x.d));HOLAPI=true;renderHero();if(P.what!=='show'&&!P.auto)renderPass(false)}).catch(()=>{})};
@@ -78,9 +78,9 @@ const moodLine=()=>{const busyL=l=>LVN[l]>=2,soon=CITY.fcst.filter(f=>f[0]>NOWM&
   return{t:pf?'산책하기 좋은 날이에요|주차장은 만차가 예상돼요':'오늘은 여유롭게|산책하기 좋은 날이에요',k:J.k==='short'?'short':'all'}}
  return rest()};
 /* 첫 화면에 그리기. 주차 만차 예상(PKB)을 그린 뒤에도 한 번 더 불러요 */
-const paintMood=()=>{if(!(WV&&STATE==='live'))return;const md=moodLine();MOODK=md?md.k:null;if(md)$('#heroH').innerHTML=md.t.split('|').map(esc).join('<br>');$('#heroLead').hidden=true;loadHols()};
-/* 시안 주소에서만: 버튼을 제목 바로 아래로, 이름은 '계획 짜기', 제목 글씨는 40px(.wv) */
-if(WV){document.body.classList.add('wv');const a=$('.h-t .acts');$('#facts').before(a);$('.h-t .acts a.btn').textContent='계획 짜기'}
+const paintMood=()=>{if(!(MV&&STATE==='live'))return;const md=moodLine();MOODK=md?md.k:null;if(md)$('#heroH').innerHTML=md.t.split('|').map(esc).join('<br>');$('#heroLead').hidden=true;loadHols()};
+/* 첫 화면 시안(?wv=a)에서만: 버튼을 제목 바로 아래로, 이름은 '계획 짜기', 제목 글씨는 40px(.wv) */
+if(MV){document.body.classList.add('wv');const a=$('.h-t .acts');$('#facts').before(a);$('.h-t .acts a.btn').textContent='계획 짜기'}
 /* 산책 코스: off가 있는 코스(몽촌둘레길·역사문화길·토성언덕길)는 거리·시간·난이도를 올림픽공원 보행정보안내 값(서울시 UD 가이드북 2022)으로 써요.
    교통약자 모드에는 안내판 난이도가 '쉬움'만인 코스만 보여요. 그늘 = 7월 한낮(11~16시) 나무 그림자에 드는 길 비율(%, Meta·WRI 나무 높이 지도) */
 const WCOURSE=(typeof WALKC!=='undefined'&&WALKC?WALKC.courses:[]).map(c=>{const o=c.off;return{...c,from:c.frm,mr:c.m,m:o?o.m:c.m,min:o?o.min:Math.round(c.m/67),sf:!!o&&Math.max(...o.lv)===1&&!c.steps}});
@@ -147,7 +147,7 @@ const num1=v=>(Math.round(v*10)/10).toLocaleString('ko-KR');
 const walkMap=S=>{if(P.place!=null){const q=WPLACE[P.place];S.course=[[q.x,q.y]];S.ctxt=q.n}else if(P.course!=null&&WCOURSE[P.course]){const c=WCOURSE[P.course];S.course=c.pts;S.ctxt=`${c.n} 출발`}S.wst=P.org!==null?WSTART:null};
 
 /* 누르기 */
-$('.h-t .acts a.btn').addEventListener('click',()=>{if(!(WV&&STATE==='live'&&MOODK))return;P.auto=false;P.day=TODAY;P.what='walk';P.mode=null;P.course=null;P.place=null;
+$('.h-t .acts a.btn').addEventListener('click',()=>{if(!(MV&&STATE==='live'&&MOODK))return;P.auto=false;P.day=TODAY;P.what='walk';P.mode=null;P.course=null;P.place=null;
  P.wcat=MOODK;renderQ();renderPass(false)});
 $('#pshow').addEventListener('click',e=>{const k=e.target.closest('[data-wc]');if(k){P.wcat=k.dataset.wc;P.course=null;P.place=null;renderPass(false);return}
  const b=e.target.closest('.wc');if(!b)return;if(b.dataset.p!=null)P.place=+b.dataset.p;else P.course=+b.dataset.c;renderPass(false)});
