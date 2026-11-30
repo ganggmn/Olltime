@@ -984,6 +984,15 @@ const spanTxt=([o,c])=>o%60||c%60?`${tTxt(o).replace(/시$/,':00')}~${tTxt(c).re
 const wdayOf=d=>d==='none'||!d?TODAY:d;
 const dowOf=d=>new Date(d+'T12:00:00+09:00').getDay();
 const restDay=d=>HOLS.has(d)||[0,6].includes(dowOf(d));
+/* 공원 출입 시간: 걸어서·자전거(지하철·버스로 와서 걷는 경우 포함) 5시, 차 6시부터. 22시 이후엔 공원 안쪽 출입 금지(광장은 24시) */
+const PARK_IN=k=>k==='car'||k==='taxi'?360:300,PARK_OUT=1320;
+/* 출발 시각을 공원 시간에 맞춰요. ride = 공원(역·주차장)까지, w = 공원 안 걷기, stay = 코스 시간(피크닉 60분, 실내 장소 0).
+   너무 이르면 들어갈 수 있는 시각으로 늦추고, 22시를 넘기면 그만큼 앞당겨요(지금보다 앞이면 못 감). nowD = 오늘이면 지금, 아니면 null */
+const parkFit=(dep,ride,w,stay,k,nowD)=>{const day0=dep-((dep%1440)+1440)%1440,pin=PARK_IN(k);let moved=false;
+ if(dep+ride-day0<pin)dep=Math.ceil((day0+pin-ride)/5)*5;
+ const late=dep+ride+w+stay-(day0+PARK_OUT);
+ if(late>0){const nd=Math.floor((dep-late)/5)*5;if((nowD==null||nd>=nowD)&&nd+ride-day0>=pin){dep=nd;moved=true}else return{off:true,dep}}
+ return{dep,moved}};
 const SUMMER=d=>{const m=+wdayOf(d).slice(5,7);return m>=5&&m<=9};
 
 /* 공원 안 장소: 그날 여는 시간. {off: 이유} = 쉬는 날, {h: null} = 시간 제한 없음(피크닉장), s = 회차 시작 시각들 */
@@ -1017,7 +1026,7 @@ const wjudge=()=>{const mon=+TODAY.slice(5,7),f=feelNow(),sum=mon>=5&&mon<=9,lv=
  const rain=!!N.ptype&&N.ptype!=='없음',k=rain||lv==='위험'||lv==='경고'?'stop':lv==='주의'?'short':lv==='관심'?(sum?'shade':'short'):'all';return{f,lv,sum,rain,k}};
 
 /* 첫 화면 큰 제목(시안): 오늘 문구. 맞는 문구가 없으면 원래 제목 '지금 ○○'을 그대로 둬요. t의 | 자리에서 줄을 바꿔요.
-   - 나들이를 권하는 문구(산책·실내 구경·피크닉·잠깐 걷기)는 6~21시에만
+   - 나들이를 권하는 문구(산책·실내 구경·피크닉·잠깐 걷기)는 5~21시에만(공원은 걸어서 5시부터 들어갈 수 있어요)
    - 눈 소식이 있으면 '커피 한 잔 어때요?'(가볍게 권하는 말), 다른 문구가 맞지 않는 주말·공휴일은 '맘껏 휴식'
    k = '계획 짜기'를 누르면 펼칠 오늘 산책·운동 목록(all·short·indoor·picnic, 없으면 버튼은 원래대로) */
 const moodLine=()=>{const busyL=l=>LVN[l]>=2,soon=CITY.fcst.filter(f=>f[0]>NOWM&&f[0]<=NOWM+120),busy=busyL(N.lvl)||soon.some(f=>busyL(f[3]));
@@ -1028,7 +1037,7 @@ const moodLine=()=>{const busyL=l=>LVN[l]>=2,soon=CITY.fcst.filter(f=>f[0]>NOWM&
  const pts=[N.ptype||'',...w2.map(f=>f[2])],snow=pts.some(p=>/눈/.test(p)&&!/비|빗/.test(p)),wet=pts.some(p=>p&&p!=='없음');
  const rest=()=>restDay(TODAY)?{t:'오늘은 맘껏|휴식을 즐겨봐요',k:'all'}:null;
  if(snow)return{t:'오늘은 눈이 내려요|커피 한 잔 어때요?',k:'indoor'};
- if(NOWM<360||NOWM>=1260)return rest();
+ if(NOWM<300||NOWM>=1260)return rest();
  if(wet)return WPLACE.some(p=>p.k==='indoor'&&placeAt(p,TODAY,NOWM).go)?{t:'오늘은 실내 구경하기|좋은 날이에요',k:'indoor'}:rest();
  if(showOn)return{t:'오늘은 잠깐|걷는 거 어때요?',k:'short'};
  const J=wjudge(),air=!N.air||N.air==='좋음'||N.air==='보통',mo=+TODAY.slice(5,7),f=feelNow()??N.temp,ts=[f,...w2.map(x=>x[1])].filter(t=>t!=null),mild=ts.length>0&&ts.every(t=>t>=15&&t<=24);
@@ -1085,8 +1094,10 @@ const walkPass=({org,C,m,dep})=>{const PLc=P.place!=null?WPLACE[P.place]:null,c=
  const today=P.day===TODAY&&STATE==='live',nowD=Math.ceil(nowC()/5)*5;let msg='혼잡하지 않아요',off=null;
  if(PLc){const base=dep!=null?dep:today?nowD:null,A=placeAt(PLc,P.day,base!=null?(base+ride+w)%1440:null);
   if(A.off)off=A.off;else if(A.at!=null){dep=r5(A.at-ride-w);if(today&&dep<nowD)dep=nowD;msg=A.txt}else if(dep==null&&today)dep=nowD}
+ /* 공원 출입 시간에 맞추기 */
+ if(!off&&dep!=null){const F=parkFit(dep,ride,w,PLc?(PLc.k==='picnic'?60:0):c.min,k,today?nowD:null);if(F.off)off='공원 안쪽은 22시까지 들어갈 수 있어요';else{dep=F.dep;if(F.moved&&!PLc)msg='22시 전에 코스를 마쳐요'}}
  const wx=today&&N.temp!=null?(()=>{const J=wjudge(),rain=J.rain;return`<div class="wx1">${ic(rain?'umbrella':'thermometer')}<span><b>${num1(N.temp)}°</b><i>${rain?esc(N.ptype):'비 없음'}${J.f!=null?` · 체감 ${num1(J.f)}°`:''}</i></span></div>`})():'';
- if(off||dep==null)return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b class="pof">${off?(/휴관/.test(off)?'휴관':'마감'):'언제든'}</b><p class="pmsg">${esc(off==='월요일 휴관'?'월요일은 문을 닫아요':off==='휴관일'?'이날은 문을 닫아요':off||'시간 제한 없이 이용할 수 있어요')}</p></div>${wx}</div>${off?'<p class="prt">다른 날짜나 다른 곳을 골라 주세요</p>':''}`;
+ if(off||dep==null)return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b class="pof">${off?(/휴관/.test(off)?'휴관':'마감'):'언제든'}</b><p class="pmsg">${esc(off==='월요일 휴관'?'월요일은 문을 닫아요':off==='휴관일'?'이날은 문을 닫아요':off||'시간 제한 없이 이용할 수 있어요')}</p></div>${wx}</div>${off?`<p class="prt">${PLc?'다른 날짜나 다른 곳을 골라 주세요':'더 짧은 코스나 다른 날짜를 골라 주세요'}</p>`:''}`;
  const t0=dep+ride+w;let R_;
  if(k==='pt'&&C.t){const t=C.t,L=t.legs;R_=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',L[0]?xp(L[0]):''],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[dep+ride,arrTxt,'','soft'],[null,`도보 약 ${w}분`,'','wk']]}
  else R_=[[dep,`${org} 출발`,`${MODE[k][0]} ${dur(m.min)}`,''],[dep+ride,arrTxt,'','soft'],[null,`도보 약 ${w}분`,'','wk']];
@@ -1545,7 +1556,7 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
    rows=[[p.st-45-wk,'올림픽공원역 도착','','soft',lnPill(5)+lnPill(9),s.venue==='KSPO DOME'?'<span class="xp">3번 출구</span>':''],[null,`도보 약 ${wk}분`,'','wk'],[p.st-45,`${s.venue} 도착`,'','']]}}
  else{const shows=SHOWS.filter(s=>s.d===P.day);title='산책·운동';let target=null,hour=14;
   const useF=P.day===TODAY&&STATE==='live'&&CITY.fcst.length>0;
-  if(useF){cap='서울시 예보';sub='오늘 · '+dayLabel(TODAY);const day_=m=>(m%1440)>=360&&(m%1440)<1320,NC=nowC();const calm=CITY.fcst.filter(f=>f[3]==='여유'&&f[0]>NC&&day_(f[0]));
+  if(useF){cap='서울시 예보';sub='오늘 · '+dayLabel(TODAY);const day_=m=>(m%1440)>=PARK_IN('pt')&&(m%1440)<PARK_OUT,NC=nowC();const calm=CITY.fcst.filter(f=>f[3]==='여유'&&f[0]>NC&&day_(f[0]));
    if(N.lvl==='여유'&&day_(NC)){target='now';hour=NC/60}else if(calm.length){target=calm[0][0];hour=target/60}
    const R=[];for(const f of CITY.fcst.filter(f=>f[0]>NC&&f[0]<=NC+540)){const l=R[R.length-1];if(l&&l.lvl===f[3]){l.to=f[0];l.lo=Math.min(l.lo,f[1]);l.hi=Math.max(l.hi,f[2])}else R.push({at:f[0],to:f[0],lvl:f[3],lo:f[1],hi:f[2]})}
    rows=R.map(r=>[r.at,`${r.lvl} · ${num(r.lo)}~${num(r.hi)}명`,r.to>r.at?`~ ${hmT(r.to)}`:'',r.lvl==='여유'?'':'soft'])}
@@ -1555,6 +1566,8 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
   const later=useF?'부터 한산':'전후 한산';
   let wNear=null;if(WV){walkPick();const w=walkDest();if(w){dest=w.dest;destName=w.name;wNear=w.near}}
   if(org){const C=compare(dest,hour,hol,false,wNear),m=C.M.find(x=>x.k===(P.mode||C.rec.k));cmpHtml=modeRows(C.M,m.k);route=esc(m.txt);modeTxt=`${MODE[m.k][0]} ${dur(m.min)}`;why=`최단 ${MODE[C.rec.k][0]}`+(C.rec.k==='car'&&P.day===TODAY&&PARK&&PARK.sum/PCAP0>=.9?` · 주차장 ${Math.round(PARK.sum/PCAP0*100)}%`:'');
+   /* 공원에 닿는 시각이 출입 시각(걸어서 5시, 차 6시)보다 이르면 그 시각으로 */
+   {const op=PARK_IN(m.k),N5=Math.ceil(nowC()/5)*5;if(target==='now'&&(N5+m.min)%1440<op)target=N5-N5%1440+op;else if(typeof target==='number'&&target%1440<op)target+=op-target%1440}
    if(target==='now'){const d=Math.ceil(nowC()/5)*5;bigT=hm(d);bigS=`${org} 출발 · 한산`;rows.unshift([d,`${org} 출발`,`${MODE[m.k][0]} ${dur(m.min)}`,''])}
    else if(target!==null){const dep=r5(target-m.min);bigT=hm(dep);bigS=`${org} 출발`;rows.unshift([dep,`${org} 출발`,`${MODE[m.k][0]} ${dur(m.min)} → ${hm(target)}${later}`,''])}
    else{bigT='언제든';bigS='공연 없음'}wArr=target==='now'?Math.ceil(nowC()/5)*5+m.min:target!==null?r5(target-m.min)+m.min:null;wC=C;wM=m;wDep=target==='now'?Math.ceil(nowC()/5)*5:target!==null?r5(target-m.min):null;}
@@ -1681,7 +1694,7 @@ $('#lsc').addEventListener('scroll',e=>{const b=e.currentTarget;b.classList.togg
  $('.ptabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=tabs.indexOf(document.activeElement);if(i<0)return;const n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];pick(n.id);n.focus();e.preventDefault()});
  pick('pt-map');
  /* 근처 주차장 칸: 화면 가까이 오면 불러와요 */
- {const f=$('#nearf');if(f){const go=()=>{if(f.src)return;f.addEventListener('load',()=>{fit(f);try{new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});f.src=f.dataset.src};
+ {const f=$('#nearf');if(f){const go=()=>{if(f.src)return;f.addEventListener('load',()=>{fit(f);try{new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});f.src=f.dataset.src+((v=>/^[abc]$/.test(v||'')?'&mv='+v:'')(new URLSearchParams(location.search).get('mv')))};
   if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();go()}},{rootMargin:'800px 0px'});io.observe(f)}else go()}}
  /* 방문 계획에서 고른 날과 시각을 위 지도로 */
  $('#toMap').onclick=()=>{const d=!P.day||P.day==='none'?TODAY:P.day,sh=P.what==='show'?SHOWS[P.show]:null,t=sh?pred(sh).inPk:d===TODAY?nowC():900;

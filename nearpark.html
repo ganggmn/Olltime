@@ -78,6 +78,17 @@ tr.off td{color:var(--ink-2)}
 .em .seg button{height:44px}
 .em .more{display:flex;align-items:center;justify-content:center;width:fit-content;height:44px;padding:0 24px;margin:24px auto 0;border:1px solid var(--ink);border-radius:8px;font-size:16px;font-weight:600;box-sizing:border-box}
 .em .more:hover{background:#F4F4F5}
+.more[hidden]{display:none!important} /* .em .more{display:flex}가 hidden을 덮어 다 펼친 뒤에도 '더 보기'가 남던 것 */
+.more .ic{width:18px;height:18px;flex:none}
+/* 시안 A: 표의 마지막 줄처럼(왼쪽 글자, 오른쪽 화살표) */
+.em.mv-a .more{justify-content:space-between;width:100%;height:56px;margin:0;padding:0 8px 0 44px;border:0;border-bottom:1px solid var(--line-weak);border-radius:0;font-size:15px;color:var(--ink)}
+.em.mv-a .more:hover{background:var(--surface-2,#F4F4F5)}
+/* 시안 B: 가운데 글자 + 아래 화살표(테두리 없음) */
+.em.mv-b .more{gap:4px;height:44px;margin:16px auto 0;padding:0 8px;border:0;border-radius:0;font-size:15px;color:var(--ink-2,#52525B)}
+.em.mv-b .more:hover{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+/* 시안 C: 마지막 줄이 흐려지고 그 위에 글자 + 화살표(흐린 곳 어디를 눌러도 펼쳐짐) */
+.em.mv-c .more{position:relative;z-index:1;align-items:flex-end;gap:4px;width:100%;height:96px;margin:-62px 0 0;padding:0 0 10px;border:0;border-radius:0;font-size:15px;color:var(--ink);background:linear-gradient(rgba(250,250,250,0),var(--bg,#FAFAFA) 62%)}
+.em.mv-c .more:hover{background:linear-gradient(rgba(250,250,250,0),var(--bg,#FAFAFA) 62%);text-decoration:underline;text-underline-offset:4px}
 .em .lg{display:none}
 .nort tr>:nth-child(6){display:none}
 .em.r th,.em.r td,.em.r th.n,.em.r td.n{text-align:center}
@@ -113,7 +124,7 @@ tr.off td{color:var(--ink-2)}
 .em.r tbody td:nth-child(4)::before{content:"운영"!important;display:inline;margin-right:6px;font-size:13px;color:var(--ink-2)}
 .em.r tbody td:nth-child(3) small{display:block;margin:2px 0 0}
 .em.r tbody td:nth-child(6){grid-column:3/5;grid-row:3;text-align:center;font-size:13px}}
-</style></head><body><script>if(/[?&]embed/.test(location.search))document.documentElement.classList.add('em','r')</script><main>
+</style></head><body><script>if(/[?&]embed/.test(location.search))document.documentElement.classList.add('em','r');{const v=new URLSearchParams(location.search).get('mv');if(/^[abc]$/.test(v||''))document.documentElement.classList.add('mv-'+v)}</script><main>
 <div class="top"><div><h1>올공 만차 때 근처 주차장 · 시안</h1>
 <p class="sub">서울시 주차정보안내시스템에 올라 있는 송파·강동 주차장 중 KSPO DOME 1.6km 안 70곳에서 골랐어요 · 분석용 미리보기</p></div></div>
 <div class="seg" role="group" aria-label="보기">
@@ -229,7 +240,7 @@ function hl(i){const kw=i>=0?KW[D.lots[i].code]:null,kp=kw&&kw.ok&&kw.path&&kw.p
 function draw(){mk.forEach((m,k)=>{m.g.style.display=(ALL||D.lots[k].ok)?'':'none'});$('thF').textContent=`${HR}시간 요금`;
  let nshow=0;const LIM=MORE?1e9:LIM0,NOK=D.lots.filter(r=>r.ok).length;
  $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r.ok)||(r.ok&&++nshow>LIM)?'':`<tr data-i="${i}" class="${r.ok?'':'off'}"><td class="k">${r.ok?i+1:''}</td><td>${r.n}<small>${r.ok?`${r.addr}${EM?'':` · 직선 ${r.m.toLocaleString('ko-KR')}m`}`:r.why.join(' · ')}</small></td><td class="n">${(k=>k&&k.ok?`${k.min}분<small>${DM(k.m)}</small>`:KB[r.code]?`${KB[r.code].min}분<small>${DM(KB[r.code].m)}</small>`:`약 ${r.w}분<small>${DM(r.wm)}</small>`)(KW[r.code])}</td><td class="nw">${hrs(r.h[DAY])}</td><td class="n">${won(fee(r,HR))}</td><td>${r.rt?`<b>${rtx(r)}</b><small>${rtsub(r)}</small>`:'무'}</td></tr>`).join('');
- $('more').hidden=MORE||NOK<=LIM0;if(EM)$('more').textContent=`${NOK-LIM0}곳 더 보기`;
+ $('more').hidden=MORE||NOK<=LIM0;if(EM)$('more').innerHTML=`<span>${NOK-LIM0}곳 더 보기</span>${/mv-[abc]/.test(document.documentElement.className)?'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>':''}`;
  $('tbl').classList.toggle('nort',!D.lots.some(r=>r.rt));if(EM)$('src').textContent='출처: 서울시 주차정보안내시스템 · 공공데이터포털'+(D.lots.some(r=>r.rt)?' · 서울특별시 공공데이터(시영주차장 실시간)':'')+' · 도보 경로: 카카오맵 · 지도 © OpenStreetMap 기여자';
  $('vA').setAttribute('aria-pressed',String(!ALL));$('vB').setAttribute('aria-pressed',String(ALL));
  document.querySelectorAll('#sD button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===DAY)));document.querySelectorAll('#sH button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===HR)));

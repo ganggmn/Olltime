@@ -16,6 +16,15 @@ const spanTxt=([o,c])=>o%60||c%60?`${tTxt(o).replace(/시$/,':00')}~${tTxt(c).re
 const wdayOf=d=>d==='none'||!d?TODAY:d;
 const dowOf=d=>new Date(d+'T12:00:00+09:00').getDay();
 const restDay=d=>HOLS.has(d)||[0,6].includes(dowOf(d));
+/* 공원 출입 시간: 걸어서·자전거(지하철·버스로 와서 걷는 경우 포함) 5시, 차 6시부터. 22시 이후엔 공원 안쪽 출입 금지(광장은 24시) */
+const PARK_IN=k=>k==='car'||k==='taxi'?360:300,PARK_OUT=1320;
+/* 출발 시각을 공원 시간에 맞춰요. ride = 공원(역·주차장)까지, w = 공원 안 걷기, stay = 코스 시간(피크닉 60분, 실내 장소 0).
+   너무 이르면 들어갈 수 있는 시각으로 늦추고, 22시를 넘기면 그만큼 앞당겨요(지금보다 앞이면 못 감). nowD = 오늘이면 지금, 아니면 null */
+const parkFit=(dep,ride,w,stay,k,nowD)=>{const day0=dep-((dep%1440)+1440)%1440,pin=PARK_IN(k);let moved=false;
+ if(dep+ride-day0<pin)dep=Math.ceil((day0+pin-ride)/5)*5;
+ const late=dep+ride+w+stay-(day0+PARK_OUT);
+ if(late>0){const nd=Math.floor((dep-late)/5)*5;if((nowD==null||nd>=nowD)&&nd+ride-day0>=pin){dep=nd;moved=true}else return{off:true,dep}}
+ return{dep,moved}};
 const SUMMER=d=>{const m=+wdayOf(d).slice(5,7);return m>=5&&m<=9};
 
 /* 공원 안 장소: 그날 여는 시간. {off: 이유} = 쉬는 날, {h: null} = 시간 제한 없음(피크닉장), s = 회차 시작 시각들 */
@@ -49,7 +58,7 @@ const wjudge=()=>{const mon=+TODAY.slice(5,7),f=feelNow(),sum=mon>=5&&mon<=9,lv=
  const rain=!!N.ptype&&N.ptype!=='없음',k=rain||lv==='위험'||lv==='경고'?'stop':lv==='주의'?'short':lv==='관심'?(sum?'shade':'short'):'all';return{f,lv,sum,rain,k}};
 
 /* 첫 화면 큰 제목(시안): 오늘 문구. 맞는 문구가 없으면 원래 제목 '지금 ○○'을 그대로 둬요. t의 | 자리에서 줄을 바꿔요.
-   - 나들이를 권하는 문구(산책·실내 구경·피크닉·잠깐 걷기)는 6~21시에만
+   - 나들이를 권하는 문구(산책·실내 구경·피크닉·잠깐 걷기)는 5~21시에만(공원은 걸어서 5시부터 들어갈 수 있어요)
    - 눈 소식이 있으면 '커피 한 잔 어때요?'(가볍게 권하는 말), 다른 문구가 맞지 않는 주말·공휴일은 '맘껏 휴식'
    k = '계획 짜기'를 누르면 펼칠 오늘 산책·운동 목록(all·short·indoor·picnic, 없으면 버튼은 원래대로) */
 const moodLine=()=>{const busyL=l=>LVN[l]>=2,soon=CITY.fcst.filter(f=>f[0]>NOWM&&f[0]<=NOWM+120),busy=busyL(N.lvl)||soon.some(f=>busyL(f[3]));
@@ -60,7 +69,7 @@ const moodLine=()=>{const busyL=l=>LVN[l]>=2,soon=CITY.fcst.filter(f=>f[0]>NOWM&
  const pts=[N.ptype||'',...w2.map(f=>f[2])],snow=pts.some(p=>/눈/.test(p)&&!/비|빗/.test(p)),wet=pts.some(p=>p&&p!=='없음');
  const rest=()=>restDay(TODAY)?{t:'오늘은 맘껏|휴식을 즐겨봐요',k:'all'}:null;
  if(snow)return{t:'오늘은 눈이 내려요|커피 한 잔 어때요?',k:'indoor'};
- if(NOWM<360||NOWM>=1260)return rest();
+ if(NOWM<300||NOWM>=1260)return rest();
  if(wet)return WPLACE.some(p=>p.k==='indoor'&&placeAt(p,TODAY,NOWM).go)?{t:'오늘은 실내 구경하기|좋은 날이에요',k:'indoor'}:rest();
  if(showOn)return{t:'오늘은 잠깐|걷는 거 어때요?',k:'short'};
  const J=wjudge(),air=!N.air||N.air==='좋음'||N.air==='보통',mo=+TODAY.slice(5,7),f=feelNow()??N.temp,ts=[f,...w2.map(x=>x[1])].filter(t=>t!=null),mild=ts.length>0&&ts.every(t=>t>=15&&t<=24);
@@ -117,8 +126,10 @@ const walkPass=({org,C,m,dep})=>{const PLc=P.place!=null?WPLACE[P.place]:null,c=
  const today=P.day===TODAY&&STATE==='live',nowD=Math.ceil(nowC()/5)*5;let msg='혼잡하지 않아요',off=null;
  if(PLc){const base=dep!=null?dep:today?nowD:null,A=placeAt(PLc,P.day,base!=null?(base+ride+w)%1440:null);
   if(A.off)off=A.off;else if(A.at!=null){dep=r5(A.at-ride-w);if(today&&dep<nowD)dep=nowD;msg=A.txt}else if(dep==null&&today)dep=nowD}
+ /* 공원 출입 시간에 맞추기 */
+ if(!off&&dep!=null){const F=parkFit(dep,ride,w,PLc?(PLc.k==='picnic'?60:0):c.min,k,today?nowD:null);if(F.off)off='공원 안쪽은 22시까지 들어갈 수 있어요';else{dep=F.dep;if(F.moved&&!PLc)msg='22시 전에 코스를 마쳐요'}}
  const wx=today&&N.temp!=null?(()=>{const J=wjudge(),rain=J.rain;return`<div class="wx1">${ic(rain?'umbrella':'thermometer')}<span><b>${num1(N.temp)}°</b><i>${rain?esc(N.ptype):'비 없음'}${J.f!=null?` · 체감 ${num1(J.f)}°`:''}</i></span></div>`})():'';
- if(off||dep==null)return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b class="pof">${off?(/휴관/.test(off)?'휴관':'마감'):'언제든'}</b><p class="pmsg">${esc(off==='월요일 휴관'?'월요일은 문을 닫아요':off==='휴관일'?'이날은 문을 닫아요':off||'시간 제한 없이 이용할 수 있어요')}</p></div>${wx}</div>${off?'<p class="prt">다른 날짜나 다른 곳을 골라 주세요</p>':''}`;
+ if(off||dep==null)return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b class="pof">${off?(/휴관/.test(off)?'휴관':'마감'):'언제든'}</b><p class="pmsg">${esc(off==='월요일 휴관'?'월요일은 문을 닫아요':off==='휴관일'?'이날은 문을 닫아요':off||'시간 제한 없이 이용할 수 있어요')}</p></div>${wx}</div>${off?`<p class="prt">${PLc?'다른 날짜나 다른 곳을 골라 주세요':'더 짧은 코스나 다른 날짜를 골라 주세요'}</p>`:''}`;
  const t0=dep+ride+w;let R_;
  if(k==='pt'&&C.t){const t=C.t,L=t.legs;R_=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',L[0]?xp(L[0]):''],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[dep+ride,arrTxt,'','soft'],[null,`도보 약 ${w}분`,'','wk']]}
  else R_=[[dep,`${org} 출발`,`${MODE[k][0]} ${dur(m.min)}`,''],[dep+ride,arrTxt,'','soft'],[null,`도보 약 ${w}분`,'','wk']];

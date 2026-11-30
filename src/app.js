@@ -463,7 +463,7 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
    rows=[[p.st-45-wk,'올림픽공원역 도착','','soft',lnPill(5)+lnPill(9),s.venue==='KSPO DOME'?'<span class="xp">3번 출구</span>':''],[null,`도보 약 ${wk}분`,'','wk'],[p.st-45,`${s.venue} 도착`,'','']]}}
  else{const shows=SHOWS.filter(s=>s.d===P.day);title='산책·운동';let target=null,hour=14;
   const useF=P.day===TODAY&&STATE==='live'&&CITY.fcst.length>0;
-  if(useF){cap='서울시 예보';sub='오늘 · '+dayLabel(TODAY);const day_=m=>(m%1440)>=360&&(m%1440)<1320,NC=nowC();const calm=CITY.fcst.filter(f=>f[3]==='여유'&&f[0]>NC&&day_(f[0]));
+  if(useF){cap='서울시 예보';sub='오늘 · '+dayLabel(TODAY);const day_=m=>(m%1440)>=PARK_IN('pt')&&(m%1440)<PARK_OUT,NC=nowC();const calm=CITY.fcst.filter(f=>f[3]==='여유'&&f[0]>NC&&day_(f[0]));
    if(N.lvl==='여유'&&day_(NC)){target='now';hour=NC/60}else if(calm.length){target=calm[0][0];hour=target/60}
    const R=[];for(const f of CITY.fcst.filter(f=>f[0]>NC&&f[0]<=NC+540)){const l=R[R.length-1];if(l&&l.lvl===f[3]){l.to=f[0];l.lo=Math.min(l.lo,f[1]);l.hi=Math.max(l.hi,f[2])}else R.push({at:f[0],to:f[0],lvl:f[3],lo:f[1],hi:f[2]})}
    rows=R.map(r=>[r.at,`${r.lvl} · ${num(r.lo)}~${num(r.hi)}명`,r.to>r.at?`~ ${hmT(r.to)}`:'',r.lvl==='여유'?'':'soft'])}
@@ -473,6 +473,8 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
   const later=useF?'부터 한산':'전후 한산';
   let wNear=null;if(WV){walkPick();const w=walkDest();if(w){dest=w.dest;destName=w.name;wNear=w.near}}
   if(org){const C=compare(dest,hour,hol,false,wNear),m=C.M.find(x=>x.k===(P.mode||C.rec.k));cmpHtml=modeRows(C.M,m.k);route=esc(m.txt);modeTxt=`${MODE[m.k][0]} ${dur(m.min)}`;why=`최단 ${MODE[C.rec.k][0]}`+(C.rec.k==='car'&&P.day===TODAY&&PARK&&PARK.sum/PCAP0>=.9?` · 주차장 ${Math.round(PARK.sum/PCAP0*100)}%`:'');
+   /* 공원에 닿는 시각이 출입 시각(걸어서 5시, 차 6시)보다 이르면 그 시각으로 */
+   {const op=PARK_IN(m.k),N5=Math.ceil(nowC()/5)*5;if(target==='now'&&(N5+m.min)%1440<op)target=N5-N5%1440+op;else if(typeof target==='number'&&target%1440<op)target+=op-target%1440}
    if(target==='now'){const d=Math.ceil(nowC()/5)*5;bigT=hm(d);bigS=`${org} 출발 · 한산`;rows.unshift([d,`${org} 출발`,`${MODE[m.k][0]} ${dur(m.min)}`,''])}
    else if(target!==null){const dep=r5(target-m.min);bigT=hm(dep);bigS=`${org} 출발`;rows.unshift([dep,`${org} 출발`,`${MODE[m.k][0]} ${dur(m.min)} → ${hm(target)}${later}`,''])}
    else{bigT='언제든';bigS='공연 없음'}wArr=target==='now'?Math.ceil(nowC()/5)*5+m.min:target!==null?r5(target-m.min)+m.min:null;wC=C;wM=m;wDep=target==='now'?Math.ceil(nowC()/5)*5:target!==null?r5(target-m.min):null;}
@@ -599,7 +601,7 @@ $('#lsc').addEventListener('scroll',e=>{const b=e.currentTarget;b.classList.togg
  $('.ptabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=tabs.indexOf(document.activeElement);if(i<0)return;const n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];pick(n.id);n.focus();e.preventDefault()});
  pick('pt-map');
  /* 근처 주차장 칸: 화면 가까이 오면 불러와요 */
- {const f=$('#nearf');if(f){const go=()=>{if(f.src)return;f.addEventListener('load',()=>{fit(f);try{new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});f.src=f.dataset.src};
+ {const f=$('#nearf');if(f){const go=()=>{if(f.src)return;f.addEventListener('load',()=>{fit(f);try{new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});f.src=f.dataset.src+((v=>/^[abc]$/.test(v||'')?'&mv='+v:'')(new URLSearchParams(location.search).get('mv')))};
   if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();go()}},{rootMargin:'800px 0px'});io.observe(f)}else go()}}
  /* 방문 계획에서 고른 날과 시각을 위 지도로 */
  $('#toMap').onclick=()=>{const d=!P.day||P.day==='none'?TODAY:P.day,sh=P.what==='show'?SHOWS[P.show]:null,t=sh?pred(sh).inPk:d===TODAY?nowC():900;

@@ -318,7 +318,7 @@ console.log('10. 방문 계획 산책·운동 시안(?wv=a)');
 const walkSrc = rd('src/walk.js'), WP = JSON.parse(rd('src/data/walkplaces.json'));
 const walkEnv = () => { const ctx = { location: { search: '?wv=a' }, WALKP: WP, WALKC: null, $: () => ({ addEventListener() {}, before() {}, classList: { add() {} } }), document: { body: { classList: { add() {} } } }, esc: x => String(x), getJSON: async () => null, TODAY: '2026-12-01', STATE: 'live', NOWM: 600, N: { lvl: '여유', temp: 13, hum: 70, wind: 2, ptype: '없음', air: '보통', feel: null, wfc: [] },
   CITY: { fcst: [] }, LVN: { '여유': 0, '보통': 1, '약간 혼잡': 2, '혼잡': 3 }, todayShows: [], pred: () => ({ end: 0 }), PKB: [], PARK: { sum: 1000 }, PCAP0: 2200, nowC: () => ctx.NOWM, P: {}, renderHero() {}, renderPass() {}, renderQ() {} };
-  const f = new Function('ctx', 'with(ctx){' + walkSrc + '\nreturn {placeAt,placeDay,placeNow,moodLine,feelNow,WPLACE,WV,setHols:a=>{HOLS=new Set(a)}}}'); return [ctx, f(ctx)]; };
+  const f = new Function('ctx', 'with(ctx){' + walkSrc + '\nreturn {placeAt,placeDay,placeNow,moodLine,feelNow,parkFit,WPLACE,WV,setHols:a=>{HOLS=new Set(a)}}}'); return [ctx, f(ctx)]; };
 await test('시안 스위치(?wv)는 walk.js 한 곳에서만 읽고, 화면을 두 번 그리는 처리가 없음', () => { ok((app.match(/get\('wv'\)/g) || []).length === 0, 'app.js에 남음'); ok((walkSrc.match(/get\('wv'\)/g) || []).length === 1); ok(!app.includes('renderPass._re') && !app.includes('renderPass._k')); ok(rd('index.html').includes('const walkLeft='), 'index.html 다시 만들기'); });
 await test('장소 운영 시간·공휴일은 데이터 파일에: 코드에 날짜 목록이 없고, 장소마다 출처 주소와 확인한 날이 있음', () => { ok(!/20\d\d-\d\d-\d\d/.test(walkSrc), 'walk.js에 날짜'); ok(!app.includes('const HOLS=')); ok(/^\d{4}-\d{2}-\d{2}$/.test(WP.checked)); for (const p of WP.places) ok(/^https?:\/\//.test(p.src || ''), p.n + ' 출처'); ok(WP.hol.list.length > 0 && /특일/.test(WP.hol.about)); });
 await test('장소 운영 시간: 월요일 휴관, 겨울 주말·공휴일 단축, 문 닫기 1시간 전부터 마감, 키즈카페는 다음 회차 10분 전', () => { const [ctx, W] = walkEnv(), by = n => W.WPLACE.find(p => p.n === n), mus = by('한성백제박물관'), kid = by('서울형 키즈카페');
@@ -340,5 +340,9 @@ await test('공휴일 API(/api/shows?view=hol): 특일 정보 JSON·XML·한 건
   const k = process.env.DATA_GO_KR_KEY; delete process.env.DATA_GO_KR_KEY; const r = mkRes(); await m.default({ query: { view: 'hol' } }, r); ok(r.code === 503 && r.body.ok === false); if (k) process.env.DATA_GO_KR_KEY = k; });
 
 await test('지하철: 밤(01:00~05:30)에는 서울시 자료에 열차가 남아 있어도 미운행', () => { const i = app.indexOf('const renderTrain='), body = app.slice(i, app.indexOf('\n', app.indexOf("box.innerHTML=`<h2 class=\"h-sub\">올림픽공원역 다음 열차</h2><ul class=\"shl trl\">${rows}", i))); ok(/night=km>=60&&km<330/.test(body)); ok(body.indexOf('if(night)return trainOff(') < body.indexOf('const now=Date.now()'), '자료를 보기 전에 밤인지 먼저 봄'); });
+await test('공원 출입 시간: 걸어서 5시·차 6시부터, 22시 전에 코스를 마치게 앞당기고, 못 마치면 마감. 첫 화면 나들이 문구는 5시부터', () => { const [ctx, W] = walkEnv();
+  let r = W.parkFit(250, 30, 6, 45, 'pt', null); ok(r.dep === 270 && !r.off, '지하철: 05:00에 공원 도착 ' + JSON.stringify(r)); r = W.parkFit(250, 30, 6, 45, 'car', null); ok(r.dep === 330, '차: 06:00에 주차장 도착 ' + JSON.stringify(r)); ok(W.parkFit(280, 30, 6, 45, 'pt', null).dep === 280, '05:10 도착이면 그대로');
+  r = W.parkFit(1260, 30, 6, 45, 'pt', 1200); ok(r.moved && r.dep + 30 + 6 + 45 <= 1320, '앞당김 ' + JSON.stringify(r)); r = W.parkFit(1270, 30, 6, 45, 'pt', 1270); ok(r.off, '지금보다 앞이라 마감');
+  ctx.NOWM = 310; ok(/산책/.test(W.moodLine().t), '5시 10분'); ok(app.includes("day_=m=>(m%1440)>=PARK_IN('pt')&&(m%1440)<PARK_OUT")); });
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }
