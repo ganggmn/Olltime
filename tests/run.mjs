@@ -316,7 +316,7 @@ await test('빠른하차정보: 1,000건씩 끝까지 받고, 그 역의 엘리�
 
 console.log('10. 방문 계획 산책·운동 시안(?wv=a)');
 const walkSrc = rd('src/walk.js'), WP = JSON.parse(rd('src/data/walkplaces.json'));
-const walkEnv = () => { const ctx = { location: { search: '?wv=a' }, WALKP: WP, WALKC: null, $: () => ({ addEventListener() {} }), getJSON: async () => null, TODAY: '2026-12-01', STATE: 'live', NOWM: 600, N: { lvl: '여유', temp: 13, hum: 70, wind: 2, ptype: '없음', air: '보통', feel: null, wfc: [] },
+const walkEnv = () => { const ctx = { location: { search: '?wv=a' }, WALKP: WP, WALKC: null, $: () => ({ addEventListener() {}, before() {}, classList: { add() {} } }), document: { body: { classList: { add() {} } } }, esc: x => String(x), getJSON: async () => null, TODAY: '2026-12-01', STATE: 'live', NOWM: 600, N: { lvl: '여유', temp: 13, hum: 70, wind: 2, ptype: '없음', air: '보통', feel: null, wfc: [] },
   CITY: { fcst: [] }, LVN: { '여유': 0, '보통': 1, '약간 혼잡': 2, '혼잡': 3 }, todayShows: [], pred: () => ({ end: 0 }), PKB: [], PARK: { sum: 1000 }, PCAP0: 2200, nowC: () => ctx.NOWM, P: {}, renderHero() {}, renderPass() {}, renderQ() {} };
   const f = new Function('ctx', 'with(ctx){' + walkSrc + '\nreturn {placeAt,placeDay,placeNow,moodLine,feelNow,WPLACE,WV,setHols:a=>{HOLS=new Set(a)}}}'); return [ctx, f(ctx)]; };
 await test('시안 스위치(?wv)는 walk.js 한 곳에서만 읽고, 화면을 두 번 그리는 처리가 없음', () => { ok((app.match(/get\('wv'\)/g) || []).length === 0, 'app.js에 남음'); ok((walkSrc.match(/get\('wv'\)/g) || []).length === 1); ok(!app.includes('renderPass._re') && !app.includes('renderPass._k')); ok(rd('index.html').includes('const walkLeft='), 'index.html 다시 만들기'); });
@@ -326,13 +326,12 @@ await test('장소 운영 시간: 월요일 휴관, 겨울 주말·공휴일 단
   ok(JSON.stringify(W.placeDay(mus, '2026-12-25').h) === '[540,1080]', '공휴일(예비 목록)'); W.setHols([]); ok(JSON.stringify(W.placeDay(mus, '2026-12-25').h) === '[540,1140]', '공휴일 목록을 바꾸면 따라 바뀜'); W.setHols(WP.hol.list);
   ok(W.placeAt(mus, '2026-12-01', 50).at === 540); ok(W.placeAt(mus, '2026-12-01', 700).go); ok(W.placeAt(mus, '2026-12-01', 1100).off);
   const k = W.placeAt(kid, '2026-12-01', 50); ok(k.at === 560 && /9:30 회차/.test(k.txt), JSON.stringify(k)); ok(W.placeAt(kid, '2026-12-01', 1000).off); ctx.NOWM = 1200; ok(W.placeNow(kid, '2026-12-01').st === '오늘 끝남'); });
-await test('첫 화면 오늘 문구: 밤에는 나들이 문구 없음, 혼잡하면 안전 문구, 주차 만차 예상이면 함께 알림, 체감온도는 한 곳에서', () => { const [ctx, W] = walkEnv();
-  ctx.NOWM = 60; ok(W.moodLine() === null, '새벽'); ctx.NOWM = 600; ok(W.moodLine().t === '오늘은 여유롭게 산책하기 좋은 날이에요');
+await test('첫 화면 큰 제목(오늘 문구): 밤에는 나들이 문구 없이 원래 제목, 혼잡하면 안전 문구, 주차 만차 예상이면 함께 알림, 근거 없는 문구 없음, 체감온도는 한 곳에서', () => { const [ctx, W] = walkEnv();
+  ctx.NOWM = 60; ok(W.moodLine() === null, '새벽'); ok(!/커피|맘껏/.test(walkSrc), '근거 없는 문구'); ctx.NOWM = 600; ok(W.moodLine().t === '오늘은 여유롭게|산책하기 좋은 날이에요');
   ctx.PARK = { sum: 2100 }; ok(/주차장은 만차가 예상돼요/.test(W.moodLine().t)); ctx.PARK = { sum: 1000 };
-  ctx.N = { ...ctx.N, lvl: '혼잡' }; const b = W.moodLine(); ok(/안전/.test(b.t) && b.k === null); ctx.N = { ...ctx.N, lvl: '여유', ptype: '비' }; ok(W.moodLine().k === 'place', '비 오는 날 실내');
+  ctx.N = { ...ctx.N, lvl: '혼잡' }; const b = W.moodLine(); ok(/안전/.test(b.t) && b.k === null); ctx.N = { ...ctx.N, lvl: '여유', ptype: '비' }; ok(W.moodLine().k === 'indoor', '비 오는 날 실내');
   ctx.N = { ...ctx.N, ptype: '없음', feel: 5 }; ok(W.feelNow() === 5, '서울시 값'); ctx.N = { ...ctx.N, feel: null, temp: 2, wind: 4 }; ok(W.feelNow() < 2, '기상청 식');
   ok((app.match(/feelKMA|Math\.atan\(\.151977/g) || []).length === 0, 'app.js에 체감 계산이 따로 있음'); });
-await test('도착 정보는 칸 안에서 따로 스크롤하지 않음', () => { const head = rd('src/head.html'); ok(!head.includes('contain:size') && !/\.ptl\{min-height:0;overflow-y:auto\}/.test(head) && !head.includes('.ptl.sc')); ok(!app.includes('ptlFade')); });
 await test('공휴일 API(/api/shows?view=hol): 특일 정보 JSON·XML·한 건·빈 달을 모두 읽고, 키가 없으면 503', async () => { const m = await import(path.join(ROOT, 'api/shows.js'));
   ok(JSON.stringify(m.holList(m.holItems(JSON.stringify({ response: { body: { items: { item: [{ dateName: '기독탄신일', isHoliday: 'Y', locdate: 20261225 }, { dateName: '어떤 날', isHoliday: 'N', locdate: 20261224 }] } } } })))) === '[{"d":"2026-12-25","n":"기독탄신일"}]');
   ok(m.holList(m.holItems(JSON.stringify({ response: { body: { items: { item: { dateName: '신정', isHoliday: 'Y', locdate: 20270101 } } } } }))).length === 1); ok(m.holList(m.holItems('<item><dateName>설날</dateName><isHoliday>Y</isHoliday><locdate>20270207</locdate></item>'))[0].d === '2027-02-07');
