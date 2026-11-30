@@ -16,6 +16,7 @@ grid = [[0] * 24 for _ in range(7)]  # 0 = 월요일
 for r in full:
     d = datetime.date.fromisoformat(r['등록일'])
     grid[d.weekday()][int(r['등록시간'][:2])] += 1
+# 등록시간의 분·초는 원자료 699건 모두 등록일의 월·일과 같게 적혀 있어(예: 2026-08-12 → 17:08:12) '시'만 믿을 수 있어요. 그래서 시 단위로만 세요.
 # 한 시각대(막대)의 만차가 모두 같은 날짜·시각 하나로 등록됐으면(3건 이상) 원자료 그대로 세고, 화면에 그 사실을 한 문장으로 적어요
 byh = collections.defaultdict(list)
 for r in full:

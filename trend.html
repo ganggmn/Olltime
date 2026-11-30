@@ -122,7 +122,7 @@ fetch('/fullpark.json').then(r=>r.json()).then(F=>{const G=F.grid,hr=[...Array(2
   let bh=0,bs=-1;for(let h=0;h<=21;h++){const v=[0,1,2].reduce((a,i)=>a+hr[h+i].w+hr[h+i].d,0);if(v>bs){bs=v;bh=h}}
   const dt=d=>`${+d.slice(0,4)}년 ${+d.slice(5,7)}월 ${+d.slice(8)}일`;
   $('#fpb').innerHTML=`만차 등록 ${num(F.full)}건 가운데 <b>${num(wk)}건이 토·일요일</b>이었고, <b>${bh}~${bh+2}시대에 ${num(bs)}건</b>이 몰렸어요.`;
-  $('#fps').textContent=`출처: ${F.source}. ${dt(F.from)}부터 ${dt(F.to)}까지 등록된 ${num(F.total)}건(원활·혼잡·만차) 가운데 만차만 셌어요.`+(F.batch||[]).map(b=>` ${b.hour}시 막대 ${num(b.n)}건은 모두 ${dt(b.date)} ${b.time}에 한꺼번에 등록된 기록이에요.`).join('');
+  $('#fps').textContent=`출처: ${F.source}. ${dt(F.from)}부터 ${dt(F.to)}까지 등록된 ${num(F.total)}건(원활·혼잡·만차) 가운데 만차만 셌어요.`+(F.batch||[]).map(b=>` ${b.hour}시 막대 ${num(b.n)}건은 모두 ${dt(b.date)} ${b.hour}시대에 한꺼번에 등록된 기록이에요.`).join('');
   const svg=$('#c3'),W=720,H=190,X0=40,X1=712,Y0=14,Y1=160,mx=Math.max(...hr.map(x=>x.w+x.d)),ym=Math.ceil(mx/10)*10||10,y=v=>Y1-(Y1-Y0)*v/ym,bw=(X1-X0)/24;
   const P=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e};
   [0,ym/2,ym].forEach(v=>{P('line',{x1:X0,x2:X1,y1:y(v),y2:y(v),stroke:'#E5E5E5'});P('text',{x:X0-6,y:y(v)+4,'text-anchor':'end',class:'ax'},num(v))});
