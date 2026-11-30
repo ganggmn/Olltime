@@ -21,6 +21,7 @@ const C_IN='#A1A1AA',C_SHOW='#D9D9DE',C_OUT='#E76767';
 const GQ={'북2문':[47,75,104],'동2문':[47,77,103],'남2문':[29,65,132],'서2문':[16,52,101]}; /* 2025년 1~7월, 10분 동안 나간 차: 상위 10%, 상위 1%, 최대 */
 const gateC=(n,v)=>{const q=GQ[n];return!q||v<q[0]?'#A1A1AA':v<q[1]?'#FFD64D':'#E76767'};
 const ic=(n,extra='')=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"${extra}>${ICONS[n]||''}</svg>`;
+ICONS['chevron-right']='<path d="m9 18 6-6-6-6"/>';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const hmT=m=>(m>=1440?'다음 날 ':'')+hm(m);
@@ -104,11 +105,16 @@ const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending',fb=STATE=
  const wx=()=>[`${N.temp}도`,N.ptype&&N.ptype!=='없음'?N.ptype:'',N.air?`미세먼지 ${N.air}`:''].filter(Boolean).map(x=>`<span class="nw">${esc(x)}</span>`).join(' · ');
  const rows=live?[['혼잡도',`<span>사람 <b class="${LVC(N.lvl)}" style="font-weight:600">${esc(N.lvl)}</b> <span class="nw">${num(N.lo)}~${num(N.hi)}명</span></span>`+park],['날씨',wx()]]:pend?[['주차장',park],['날씨',ph]]:[['주차장',park],['날씨','연결 안 됨']];
  $('#facts').innerHTML=rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
- const SH=S.length?S:NEXTD?SHOWS.filter(s=>s.d===NEXTD):[];
+ /* 이번 주(오늘 ~ 일요일) 공연을 다 보여줘요. 이번 주에 없으면 다음 공연 날 */
+ const wkEnd=(()=>{const x=new Date(TODAY+'T12:00:00+09:00'),w=x.getUTCDay();x.setUTCDate(x.getUTCDate()+(w?7-w:0));return x.toISOString().slice(0,10)})();
+ const AI=SHOWS.map((s,i)=>({s,i})),WK=AI.filter(o=>o.s.d>=TODAY&&o.s.d<=wkEnd),SH=WK.length?WK:NEXTD?AI.filter(o=>o.s.d===NEXTD):[];
  if(!SH.length){$('#today').innerHTML='';return}
- const isToday=SH[0].d===TODAY;
- $('#today').innerHTML=`<h2 class="h-sub">${isToday?'오늘 공연':'다음 공연 · '+esc(SH[0].day)}</h2><ul class="shl">${SH.map(s=>{const p=pred(s);return`<li><span class="t">${s.t}</span><span>${esc(s.name)}<span class="cap">${esc(s.venue)} · ${s.run?`${s.t}–${hm(p.end)} (${s.run}분)`:'종료 미정'}</span></span><span class="bk" data-k="${esc(`${s.d}|${s.venue}|${s.t}`)}"></span></li>`}).join('')}</ul><p class="cap">출처: 올림픽공원 공연 일정</p>`;
- SH.forEach(s=>bookOf(s).then(u=>{const k=`${s.d}|${s.venue}|${s.t}`,b=[...$$('#today .bk')].find(x=>x.dataset.k===k);if(u&&b&&!b.firstChild){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='예매하기';b.appendChild(a)}}))};
+ const dl=d=>d===TODAY?'오늘':dayShort(d).replace(/ (.)$/,' ($1)'),CH=ic('chevron-right');
+ const shr=SH.map(({s,i},k)=>{const first=!k||SH[k-1].s.d!==s.d,nb=SH[k+1]&&SH[k+1].s.d===s.d?' class="nb"':'',tm=s.run?`<span class="tm">${s.t}–${hm(pred(s).end)}</span> · ${esc(s.venue)}`:`<span class="tm">${s.t}</span> · ${esc(s.venue)} · 종료 미정`;
+  return`<li${nb}><a class="rw" href="#plan" data-i="${i}" aria-label="${dl(s.d)} ${s.t} ${esc(s.name)} 방문 계획 짜기"><span class="dt">${first?`<b class="d1">${dl(s.d)}</b>`:''}</span><span>${esc(s.name)}<span class="cap">${tm}</span></span><span class="sp"></span>${CH}</a><span class="bk" data-k="${esc(`${s.d}|${s.venue}|${s.t}`)}"></span></li>`}).join('');
+ $('#today').innerHTML=`<h2 class="h-sub">${WK.length?'이번 주 공연':'다음 공연'}</h2><ul class="shl wk">${shr}</ul><p class="cap">출처: 올림픽공원 공연 일정</p>`;
+ SH.forEach(({s})=>bookOf(s).then(u=>{const k=`${s.d}|${s.venue}|${s.t}`,b=[...$$('#today .bk')].find(x=>x.dataset.k===k);if(u&&b&&!b.firstChild){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='예매하기';b.appendChild(a)}}))};
+$('#today').addEventListener('click',e=>{const a=e.target.closest('a[data-i]');if(!a)return;const s=SHOWS[+a.dataset.i];if(!s)return;P.auto=false;P.day=s.d;P.what='show';P.show=+a.dataset.i;P.mode=null;renderQ();renderPass(true)});
 
 /* 지도 */
 const svg=$('#svg'),dyn=$('#dyn');
@@ -693,8 +699,11 @@ const etaOf=(t,now)=>{if(t.cd==='2')return null;
  if(/전역 (도착|출발|진입)/.test(t.msg))return el<60?{s:90,x:'1정거장 전'}:mins(90-el);
  m=t.msg.match(/(\d+)분\s*(?:(\d+)초)?\s*후/);if(m)return mins(+m[1]*60+(+m[2]||0)-el);
  return null};
-const renderTrain=()=>{const box=$('#train');
- if(!TRAIN||!TRAIN.ok||Date.now()-Date.parse(TRAIN.fetchedAt)>600000){box.hidden=true;return}
+/* 밤(01:00~05:30)이나 받은 자료에 열차가 하나도 없는 늦은 밤에는 숨기지 않고 미운행으로 보여줘요 */
+const OFF=[[5,'둔촌동 방면'],[5,'방이 방면'],[9,'둔촌오륜 방면'],[9,'한성백제 방면']];
+const trainOff=(box,src)=>{box.hidden=false;box.innerHTML=`<h2 class="h-sub">올림픽공원역 다음 열차</h2><ul class="shl trl">${OFF.map(([n,w])=>`<li class="off"><span class="t">${lnPill(n)}</span><span>${w}</span><span class="eta">미운행</span></li>`).join('')}</ul>${src?'<p class="cap">출처: 서울시</p>':''}`};
+const renderTrain=()=>{const box=$('#train'),km=Math.floor((Date.now()+9*36e5)%864e5/6e4),night=km>=60&&km<330,late=km>=1380||km<330;
+ if(!TRAIN||!TRAIN.ok||Date.now()-Date.parse(TRAIN.fetchedAt)>600000){if(night)return trainOff(box,false);box.hidden=true;return}
  const now=Date.now(),G=new Map();
  for(const t of TRAIN.list){const ln=LINE(t.id),e=ln&&etaOf(t,now);if(!e)continue;
   const way=((t.line.split(' - ')[1]||'').replace(/\s*\(.*$/,'').replace(/방면$/,' 방면').trim())||t.updn,k=t.id+'|'+t.updn;
@@ -702,7 +711,7 @@ const renderTrain=()=>{const box=$('#train');
  const rows=[...G.values()].sort((a,b)=>a.id.localeCompare(b.id)||a.way.localeCompare(b.way)).map(g=>{const ts=g.ts.sort((a,b)=>a.s-b.s).slice(0,2);
   return`<li><span class="t">${lnPill(+g.id-1000)}</span><span>${esc(g.way)}<span class="cap">${[...new Set(ts.map(x=>x.d))].map(esc).join(', ')}</span></span><span class="eta">${ts.map((x,i)=>i?`<span>${x.x}</span>`:`<b>${x.x}</b>`).join('')}</span></li>`}).join('');
  const at=TRAIN.list.map(t=>t.at).sort().pop()||'';
- if(!rows){box.hidden=true;return}
+ if(!rows){if(night||late)return trainOff(box,true);box.hidden=true;return}
  box.hidden=false;box.innerHTML=`<h2 class="h-sub">올림픽공원역 다음 열차</h2><ul class="shl trl">${rows}</ul><p class="cap">출처: 서울시${at?` · ${esc(at.slice(11,16))}`:''}</p>`};
 /* 걷는 길 앞으로 30분 (KSPO DOME 공연 날)
    걷는 인원(10분) = 방향별 공연 뒤 합 × 10분 몫(2025 공연 날 60일, 출차가 몰리기 시작한 때 기준)
