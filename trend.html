@@ -39,6 +39,10 @@ details{margin-top:14px;font-size:14px}summary{cursor:pointer;color:var(--ink-2)
 <p class="sub" id="cs" style="margin-top:10px"></p>
 <p class="tip" id="t2"></p>
 <details><summary>표로 보기</summary><div id="tb"></div></details>
+<section id="fp" hidden><h2>주차장이 만차로 등록된 시각</h2><p class="big" id="fpb"></p>
+<svg id="c3" viewBox="0 0 720 190" role="img" aria-label="시각별 만차 등록 건수"></svg>
+<div class="lg"><span><i style="width:12px;height:12px;background:#0A0A0A"></i>토·일요일</span><span><i style="width:12px;height:12px;background:#A1A1AA"></i>평일</span></div>
+<p class="sub" id="fps" style="margin-top:10px"></p></section>
 <h3 class="mt" style="font-size:14px;font-weight:600;margin:20px 0 0">방법</h3><dl class="kv mt"><div><dt>서울시 인원 범위</dt><dd>1만 명 미만 500명 · 이상 2,000명 단위</dd></div><div><dt>굵은 선</dt><dd>추정 인원 (항상 서울시 범위 안)</dd></div><div><dt>인원 추정</dt><dd>새벽 값 + 2025 생활인구 날 종류별 패턴 (월–목 · 금 · 토 · 일·공휴일 · 큰 공연) · 범위 경계 변경 시 재조정 · 월–목 둘레 주민 증감 반영 · 차 대수 미사용</dd></div><div><dt>주차 예상</dt><dd>2025 같은 종류 날 중앙값 + (기준 시각 실측 − 중앙값) × 유지율</dd></div><div><dt>주차 유지율 (2025, 215일)</dt><dd>공연 없는 날 2h 88% · 4h 75% · 8h 63% · 큰 공연 85% · 72% · 46%</dd></div><div><dt>인원 유지율 (2025 생활인구)</dt><dd>2h: 월–목 94% · 기타 89% · 큰 공연 82% · 4h 60%</dd></div><div><dt>8시간 초과</dt><dd>8시간 값 사용 · 미확인</dd></div><div><dt>주차 대수</dt><dd>장기 주차 약 1,000대 포함 · 2,200대, 50·70·90% 단계 = 한국체육산업개발 누리집</dd></div><div><dt>출처</dt><dd>서울특별시 공공데이터 · 한국체육산업개발 · <a href="/verify" style="color:inherit">검증 기록</a></dd></div></dl>
 </main>
 <script src="/gp.js"></script>
@@ -113,4 +117,20 @@ $('#zone').addEventListener('change',e=>{zone=e.target.value;$('#t2').textConten
 setInterval(()=>{if(day===today&&document.visibilityState==='visible')load()},300000);
 fetch('/api/shows').then(r=>r.json()).then(j=>{if(j&&j.ok&&OLL.addShows(j.list).length){EVT=mkEVT();load()}}).catch(()=>{});
 $('#days').addEventListener('click',e=>{const b=e.target.closest('button');if(b){day=b.dataset.d;$('#t1').textContent='';$('#t2').textContent='';load()}});load();
+/* 만차 등록 시각: 한국체육산업개발 「주차장 혼잡도 정보」(공공데이터포털 15164156)에서 만차만 요일 × 시각으로 센 값(fullpark.json, analysis/fullpark.py가 만듦) */
+fetch('/fullpark.json').then(r=>r.json()).then(F=>{const G=F.grid,hr=[...Array(24)].map((_,h)=>({w:G[5][h]+G[6][h],d:G.slice(0,5).reduce((a,r)=>a+r[h],0)})),wk=hr.reduce((a,x)=>a+x.w,0);
+  let bh=0,bs=-1;for(let h=0;h<=21;h++){const v=[0,1,2].reduce((a,i)=>a+hr[h+i].w+hr[h+i].d,0);if(v>bs){bs=v;bh=h}}
+  const dt=d=>`${+d.slice(0,4)}년 ${+d.slice(5,7)}월 ${+d.slice(8)}일`;
+  $('#fpb').innerHTML=`만차 등록 ${num(F.full)}건 가운데 <b>${num(wk)}건이 토·일요일</b>이었고, <b>${bh}~${bh+2}시대에 ${num(bs)}건</b>이 몰렸어요.`;
+  $('#fps').textContent=`출처: ${F.source}. ${dt(F.from)}부터 ${dt(F.to)}까지 등록된 ${num(F.total)}건(원활·혼잡·만차) 가운데 만차만 셌어요.`;
+  const svg=$('#c3'),W=720,H=190,X0=40,X1=712,Y0=14,Y1=160,mx=Math.max(...hr.map(x=>x.w+x.d)),ym=Math.ceil(mx/10)*10||10,y=v=>Y1-(Y1-Y0)*v/ym,bw=(X1-X0)/24;
+  const P=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e};
+  [0,ym/2,ym].forEach(v=>{P('line',{x1:X0,x2:X1,y1:y(v),y2:y(v),stroke:'#E5E5E5'});P('text',{x:X0-6,y:y(v)+4,'text-anchor':'end',class:'ax'},num(v))});
+  for(let h=0;h<24;h+=3)P('text',{x:X0+bw*h+bw/2,y:H-10,'text-anchor':'middle',class:'ax'},h+'시');
+  hr.forEach((x,h)=>{const g=P('g',{});const bx=X0+bw*h+3,w=bw-6;
+    const rect=(v0,v1,fill)=>{const e=document.createElementNS(NS,'rect');e.setAttribute('x',bx);e.setAttribute('width',w);e.setAttribute('y',y(v1));e.setAttribute('height',Math.max(0,y(v0)-y(v1)-(v0?2:0)));e.setAttribute('fill',fill);e.setAttribute('rx',2);g.appendChild(e)};
+    if(x.w)rect(0,x.w,'#0A0A0A');if(x.d)rect(x.w,x.w+x.d,'#A1A1AA');
+    const t=document.createElementNS(NS,'title');t.textContent=`${h}시대 · 토·일요일 ${x.w}건 · 평일 ${x.d}건`;g.appendChild(t)});
+  $('#fp').hidden=false}).catch(()=>{});
+
 </script></body></html>
