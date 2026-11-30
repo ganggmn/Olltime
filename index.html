@@ -1381,13 +1381,13 @@ const num1=v=>(Math.round(v*10)/10).toLocaleString('ko-KR');
 const WCOURSE=(typeof WALKC!=='undefined'&&WALKC?WALKC.courses:[]).map(c=>{const o=c.off;return{...c,from:c.frm,mr:c.m,m:o?o.m:c.m,min:o?o.min:Math.round(c.m/67),sf:!!o&&Math.max(...o.lv)===1&&!c.steps}});
 const WPLACE=[{k:'indoor',n:'한성백제박물관',x:432,y:633,h:d=>[540,wwin(d)?1080:1140],m:d=>`${wwin(d)?'9~18시':'9~19시'} · 월요일 휴관`,u:'https://news.seoul.go.kr/culture/archives/80'},
  {k:'indoor',n:'서울백제어린이박물관',x:603,y:121,h:d=>wend(d)?[570,1050]:[540,1080],m:d=>`${wend(d)?'9:30~17:30':'9~18시'} · 무료`,u:'https://mediahub.seoul.go.kr/archives/2018642'},
- {k:'indoor',n:'서울형 키즈카페',x:603,y:121,h:d=>wend(d)?[570,1050]:[540,1080],m:()=>'36개월 미만 · 예약',d:'서울백제어린이박물관 안 · 36개월 미만 · 무료 · 우리동네키움포털 예약',u:'https://mediahub.seoul.go.kr/archives/2018417'},
+ {k:'indoor',n:'서울형 키즈카페',x:603,y:121,ss:[570,660,810,900,990],m:()=>'36개월 미만 · 무료',d:'서울백제어린이박물관 안 · 36개월 미만 · 9:30, 11:00, 13:30, 15:00, 16:30에 60분씩 · 서울시공공서비스예약 또는 현장 접수',u:'https://baekjemuseum.seoul.go.kr/dreamvillage/'},
  {k:'indoor',n:'소마미술관',x:315,y:540,h:()=>[600,1080],m:()=>'10~18시 · 월요일 휴관',d:'10~18시 · 요금은 전시마다 달라요',u:'http://www.somamuseum.org/',off:['2027-02-07','2027-09-15']},
  {k:'picnic',n:'피크닉장',x:523,y:99,m:()=>'잔디광장 · 무료',u:'https://parks.seoul.go.kr/parks/detailView.do?pIdx=93'}];
 const wdayOf=d=>d==='none'||!d?TODAY:d,wend=d=>{d=wdayOf(d);return HOLS.has(d)||[0,6].includes(new Date(d+'T12:00:00+09:00').getDay())},wwin=d=>wend(d)&&[11,12,1,2].includes(+wdayOf(d).slice(5,7));
 const m2ll=(x,y)=>[4.023183991e-10*x-1.6387396096e-05*y+37.52581919507,2.059083523e-05*x+5.0316639e-10*y+127.11182349174];
 const nearLot=(x,y)=>{const d=(q,a,b)=>Math.hypot(q[0]-a,q[1]-b),L=LOTS.slice().sort((a,b)=>d(a,x,y)-d(b,x,y))[0],G=GATES.filter(g=>g[3]).sort((a,b)=>d([a[1],a[2]],L[0],L[1])-d([b[1],b[2]],L[0],L[1]))[0];return{lot:L,gate:G[0]}};
-const wopen=(p,d,tm)=>{d=wdayOf(d);if(p.k!=='indoor')return true;if(d.slice(5)==='01-01'||(p.off||[]).includes(d))return false;if(new Date(d+'T12:00:00+09:00').getDay()===1&&!HOLS.has(d))return false;if(tm==null||!p.h)return true;const[o,c]=p.h(d);return tm>=o-60&&tm<=c-60};
+const wopen=(p,d,tm)=>{d=wdayOf(d);if(p.k!=='indoor')return true;if(d.slice(5)==='01-01'||(p.off||[]).includes(d))return false;if(new Date(d+'T12:00:00+09:00').getDay()===1&&!HOLS.has(d))return false;if(tm!=null&&p.ss)return p.ss.some(t=>t>=tm+20);if(tm==null||!p.h)return true;const[o,c]=p.h(d);return tm>=o-60&&tm<=c-60};
 const wtm=d=>wdayOf(d)===TODAY&&NOWM!=null?nowC()%1440:null;
 /* 코스 길 안내: 갈림길에서 꺾는 쪽·방향(8방위)·거리, 가까운 이름(지도 이름표·출입문) */
 const DIR8=['북','북동','동','남동','남','남서','서','북서'];
