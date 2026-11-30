@@ -21,6 +21,7 @@ const C_IN='#A1A1AA',C_SHOW='#D9D9DE',C_OUT='#E76767';
 const GQ={'북2문':[47,75,104],'동2문':[47,77,103],'남2문':[29,65,132],'서2문':[16,52,101]}; /* 2025년 1~7월, 10분 동안 나간 차: 상위 10%, 상위 1%, 최대 */
 const gateC=(n,v)=>{const q=GQ[n];return!q||v<q[0]?'#A1A1AA':v<q[1]?'#FFD64D':'#E76767'};
 const ic=(n,extra='')=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"${extra}>${ICONS[n]||''}</svg>`;
+ICONS['chevron-right']='<path d="m9 18 6-6-6-6"/>';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const hmT=m=>(m>=1440?'다음 날 ':'')+hm(m);
@@ -92,11 +93,16 @@ const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending',fb=STATE=
  const wx=()=>[`${N.temp}도`,N.ptype&&N.ptype!=='없음'?N.ptype:'',N.air?`미세먼지 ${N.air}`:''].filter(Boolean).map(x=>`<span class="nw">${esc(x)}</span>`).join(' · ');
  const rows=live?(WV?[['혼잡도',`<span>사람 <b class="${LVC(N.lvl)}" style="font-weight:600">${esc(N.lvl)}</b> <span class="nw">${num(N.lo)}~${num(N.hi)}명</span></span>`+park],['날씨',wx()]]:[['주차장',park],['날씨',wx()]]):pend?[['주차장',park],['날씨',ph]]:[['주차장',park],['날씨','연결 안 됨']];
  $('#facts').innerHTML=rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
- const SH=S.length?S:NEXTD?SHOWS.filter(s=>s.d===NEXTD):[];
+ /* 이번 주(오늘 ~ 일요일) 공연을 다 보여줘요. 이번 주에 없으면 다음 공연 날. 줄을 누르면 그 공연으로 방문 계획, 예매처가 있으면 오른쪽에 '예매하기' */
+ const wkEnd=(()=>{const x=new Date(TODAY+'T12:00:00+09:00'),w=x.getUTCDay();x.setUTCDate(x.getUTCDate()+(w?7-w:0));return x.toISOString().slice(0,10)})();
+ const AI=SHOWS.map((s,i)=>({s,i})),WK=AI.filter(o=>o.s.d>=TODAY&&o.s.d<=wkEnd),SH=WK.length?WK:NEXTD?AI.filter(o=>o.s.d===NEXTD):[];
  if(!SH.length){$('#today').innerHTML='';return}
- const isToday=SH[0].d===TODAY;
- $('#today').innerHTML=`<h2 class="h-sub">${isToday?'오늘 공연':'다음 공연 · '+esc(SH[0].day)}</h2><ul class="shl">${SH.map(s=>{const p=pred(s);return`<li><span class="t">${s.t}</span><span>${esc(s.name)}<span class="cap">${esc(s.venue)} · ${s.run?`${s.t}–${hm(p.end)} (${s.run}분)`:'종료 미정'}</span></span><span class="bk" data-k="${esc(`${s.d}|${s.venue}|${s.t}`)}"></span></li>`}).join('')}</ul><p class="cap">출처: 올림픽공원 공연 일정</p>`;
- SH.forEach(s=>bookOf(s).then(u=>{const k=`${s.d}|${s.venue}|${s.t}`,b=[...$$('#today .bk')].find(x=>x.dataset.k===k);if(u&&b&&!b.firstChild){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='예매하기';b.appendChild(a)}}))};
+ const dl=d=>d===TODAY?'오늘':dayShort(d).replace(/ (.)$/,' ($1)'),CH=ic('chevron-right'),bkey=s=>`${s.d}|${s.venue}|${s.t}`;
+ const shr=SH.map(({s,i},k)=>{const first=!k||SH[k-1].s.d!==s.d,nb=SH[k+1]&&SH[k+1].s.d===s.d?' class="nb"':'',tm=s.run?`<span class="tm">${s.t}–${hm(pred(s).end)}</span> · ${esc(s.venue)}`:`<span class="tm">${s.t}</span> · ${esc(s.venue)} · 종료 미정`;
+  return`<li${nb}><a class="rw" href="#plan" data-i="${i}" aria-label="${dl(s.d)} ${s.t} ${esc(s.name)} 방문 계획 짜기"><span class="dt">${first?`<b class="d1">${dl(s.d)}</b>`:''}</span><span>${esc(s.name)}<span class="cap">${tm}</span></span>${CH}</a><span class="bk" data-k="${esc(bkey(s))}"></span></li>`}).join('');
+ $('#today').innerHTML=`<h2 class="h-sub">${WK.length?'이번 주 공연':'다음 공연'}</h2><ul class="shl wk">${shr}</ul><p class="cap">출처: 올림픽공원 공연 일정</p>`;
+ SH.forEach(({s})=>bookOf(s).then(u=>{const b=[...$$('#today .bk')].find(x=>x.dataset.k===bkey(s));if(u&&b&&!b.firstChild){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='예매하기';b.appendChild(a)}}))};
+$('#today').addEventListener('click',e=>{const a=e.target.closest('a[data-i]');if(!a)return;const s=SHOWS[+a.dataset.i];if(!s)return;P.auto=false;P.day=s.d;P.what='show';P.show=+a.dataset.i;P.mode=null;renderQ();renderPass(true)});
 
 /* 지도 */
 const svg=$('#svg'),dyn=$('#dyn');
