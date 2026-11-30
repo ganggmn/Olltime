@@ -47,36 +47,27 @@
 ## 한눈에 보는 구조
 
 ```mermaid
-flowchart LR
-  subgraph SRC["공공데이터 (받는 곳은 아래 「사용한 데이터」)"]
-    K1["한국체육산업개발<br/>실시간 주차현황"]
-    K2["한국체육산업개발<br/>공연 일정"]
-    S1["서울시<br/>실시간 도시데이터"]
-    S2["서울시·서울교통공사<br/>지하철·버스·승강기"]
-    E1["KOPIS·문화공공데이터광장<br/>공연정보"]
-    E2["카카오맵 도보 경로"]
-  end
-  subgraph SB["Supabase"]
-    CRON["예약 작업(pg_cron)<br/>5분마다"]
-    DB[("samples · forecast_log<br/>collect_log 등")]
-  end
-  subgraph VC["Vercel"]
-    API["서버 함수 api/"]
-    CALC["계산 파일<br/>model.js · ops_model.js · sim_engine.js"]
-    WEB["화면<br/>index · hub · ops · simulate 등"]
-  end
+flowchart TB
+  SRC["공공데이터 API<br/>한국체육산업개발 · 서울시<br/>KOPIS · 문화공공데이터광장 · 카카오"]
+  CRON["Supabase 예약 작업(pg_cron)<br/>5분마다"]
   GH["GitHub Actions<br/>보조 수집 · 자동 점검"]
-  FILE[("파일 자료<br/>2025 입출차 · 생활인구 등")] --> AN["analysis/ 스크립트"] --> PRE["미리 계산한 값<br/>gp.js · fullpark.json 등"]
-  K1 & K2 & S1 & S2 & E1 & E2 --> API
+  API["Vercel 서버 함수 api/"]
+  DB[("Supabase 표<br/>samples · forecast_log · collect_log")]
+  FILE[("공공데이터 파일<br/>2025 입출차 · 혼잡도<br/>생활인구 등")]
+  AN["analysis/ 스크립트<br/>미리 계산"]
+  CALC["계산 파일<br/>model.js · ops_model.js · sim_engine.js"]
+  WEB["화면 (Vercel)<br/>지금 · 방문 계획 · 운영·검증 · 시뮬레이션"]
+  USER(("방문객 · 운영자"))
+
   CRON -- "/api/collect" --> API
-  GH -. "/api/collect(보조)" .-> API
+  GH -. "/api/collect (보조)" .-> API
+  SRC --> API
   API <--> DB
-  PRE --> CALC
-  CALC --- API
-  CALC --- WEB
+  FILE --> AN --> CALC
+  CALC --> API
+  CALC --> WEB
   API --> WEB
-  USER(("방문객 · 운영자")) --> WEB
-  OSM["OpenStreetMap 지도"] --> WEB
+  WEB --> USER
 ```
 
 - **자료 받기**: Supabase 예약 작업(pg_cron)이 5분마다 `/api/collect`를 불러 서울시 실시간 인구, 공원 주차 대수, 지하철을 받아 저장해요. GitHub Actions(`collect.yml`)도 같은 주소를 부르는 보조 수단이에요. 같은 5분 칸이 이미 채워져 있으면 다시 받지 않아요.
