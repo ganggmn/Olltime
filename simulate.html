@@ -125,12 +125,12 @@ ol.tl time{font-weight:600;font-variant-numeric:tabular-nums}ol.tl span{display:
 </head><body><main>
 <p class="top" style="display:flex;justify-content:space-between;align-items:center;margin:0 0 28px"><b style="font-size:20px">올타임</b><a href="/hub" style="color:var(--ink-2);font-size:14px;padding:12px 0;text-decoration:none">운영·검증</a></p>
 <h1>운영 시뮬레이션</h1>
-<p class="sub">사이트와 같은 계산으로 하루를 5분씩 돌려요 · 이용자에게 보이는 값 · 알림 · 공연 날 체크 목록</p>
+<p class="sub">사이트와 같은 계산으로 하루를 5분씩 돌려 봐요. 그 시각에 이용자가 보는 값, 운영 알림, 공연 날 체크 목록을 확인할 수 있어요.</p>
 <form id="f" onsubmit="return false">
 <a class="skip" href="#res" id="skip">결과 바로가기</a>
 <div class="bar">
   <div class="bgrp"><label class="bl" for="day">시뮬레이션 날짜</label><input type="date" id="day" min="2026-01-01" max="2026-12-31"></div>
-  <div class="bgrp"><span class="bl" id="lbMode">사용 데이터</span><div class="seg" id="mode" role="group" aria-labelledby="lbMode"><button type="button" data-v="agency" title="실시간 주차 · 2025 입출차 · 공연 일정">기관 데이터만</button><button type="button" data-v="all" title="+ 서울시 인원 · 지하철 승하차">기관 + 서울시·교통공사</button></div></div>
+  <div class="bgrp"><span class="bl" id="lbMode">사용 데이터</span><div class="seg" id="mode" role="group" aria-labelledby="lbMode"><button type="button" data-v="agency" title="실시간 주차, 2025년 입출차 기록, 공연 일정">기관 데이터만</button><button type="button" data-v="all" title="기관 데이터에 서울시 인원과 지하철 승하차를 더해요">기관 + 서울시·교통공사</button></div></div>
   <div class="bgrp"><span class="bl" id="lbBase">주차·인원 값</span><div class="seg" id="base" role="group" aria-labelledby="lbBase"><button type="button" data-v="pattern" title="2025년 비슷한 날로 만든 값">2025년 패턴 (모의)</button><button type="button" data-v="real" title="그날 5분마다 수집한 값">실측 기록</button></div></div>
   <p class="cap" id="realrange"></p>
 </div>
@@ -151,30 +151,30 @@ ol.tl time{font-weight:600;font-variant-numeric:tabular-nums}ol.tl span{display:
     <button type="button" class="btn" id="addshow" style="margin-top:12px">공연 추가</button>
   </div></details>
   <details class="grp" id="gVal"><summary><h2>값 조정</h2></summary><div class="bd"><div class="row">
-    <label>주차 × (%)<input type="number" id="carK" value="100" min="0" max="300" step="5" inputmode="numeric"></label>
-    <label>주차 + (대)<input type="number" id="carAdd" value="0" step="50" inputmode="numeric"></label>
-    <label>인원 × (%)<input type="number" id="pplK" value="100" min="0" max="300" step="5" inputmode="numeric"></label>
-    <label>인원 + (명)<input type="number" id="pplAdd" value="0" step="500" inputmode="numeric"></label>
-    <label>새벽 인원 (명)<input type="number" id="dawn" value="4000" min="0" step="500" inputmode="numeric"></label>
+    <label>주차 대수 배율 (%)<input type="number" id="carK" value="100" min="0" max="300" step="5" inputmode="numeric"></label>
+    <label>주차 대수 더하기 (대)<input type="number" id="carAdd" value="0" step="50" inputmode="numeric"></label>
+    <label>사람 수 배율 (%)<input type="number" id="pplK" value="100" min="0" max="300" step="5" inputmode="numeric"></label>
+    <label>사람 수 더하기 (명)<input type="number" id="pplAdd" value="0" step="500" inputmode="numeric"></label>
+    <label>새벽 사람 수 (명)<input type="number" id="dawn" value="4000" min="0" step="500" inputmode="numeric"></label>
   </div></div></details>
   <details class="grp" id="gFault"><summary><h2>장애·이벤트</h2></summary><div class="bd"><div class="stack">
     <div class="row"><label>서울시 데이터 끊김 시작<input type="time" id="pg0" step="300"></label><label>종료<input type="time" id="pg1" step="300"></label></div>
     <div class="row"><label>주차 데이터 끊김 시작<input type="time" id="cg0" step="300"></label><label>종료<input type="time" id="cg1" step="300"></label></div>
-    <label class="chk"><input type="checkbox" id="reason" checked>장애 사유 기록</label>
-    <div class="row"><label>인원 급변 시각<input type="time" id="jm" step="300"></label><label>변동 인원 (명)<input type="number" id="jd" step="500" placeholder="예: -5000" inputmode="numeric"></label></div>
-    <div class="row"><label>주차 데이터 정지 시작<input type="time" id="st0" step="300"></label><label>종료<input type="time" id="st1" step="300"></label></div>
-    <label>공연 종료 지연 (분)<input type="number" id="late" value="0" min="0" max="180" step="5" inputmode="numeric"></label>
+    <label class="chk"><input type="checkbox" id="reason" checked>끊긴 이유를 수집 기록에 남김</label>
+    <div class="row"><label>사람 수가 갑자기 바뀌는 시각<input type="time" id="jm" step="300"></label><label>바뀌는 사람 수 (명)<input type="number" id="jd" step="500" placeholder="예: -5000" inputmode="numeric"></label></div>
+    <div class="row"><label>주차 값이 멈추는 시작<input type="time" id="st0" step="300"></label><label>종료<input type="time" id="st1" step="300"></label></div>
+    <label>공연이 늦게 끝나는 시간 (분)<input type="number" id="late" value="0" min="0" max="180" step="5" inputmode="numeric"></label>
     <label class="chk"><input type="checkbox" id="elev">올림픽공원역 3번 출구 엘리베이터 보수</label>
   </div></div></details>
   <details class="grp" id="gRule"><summary><h2>알림 기준</h2></summary><div class="bd"><div class="row">
-    <label>구간 (분)<input type="number" id="r_win" min="5" max="180" step="5" placeholder="예: 10" inputmode="numeric"></label>
-    <label>인원 변화 ≥ (명)<input type="number" id="r_dn" min="1" step="100" placeholder="예: 2000" inputmode="numeric"></label>
-    <label>또는 인원 변화 ≥ (%)<input type="number" id="r_dp" min="0.1" step="0.1" placeholder="예: 20.0" inputmode="decimal"></label>
-    <label>오차 ≥ 평소 오차 × (배)<input type="number" id="r_k" min="0.1" step="0.1" placeholder="예: 3.0" inputmode="decimal"></label>
-    <label>낮 주차 대수 정지 ≥ (분)<input type="number" id="r_stale" min="10" max="720" step="10" placeholder="예: 60" inputmode="numeric"></label>
-    <label>값 없음 ≥ (분)<input type="number" id="r_gap" min="10" max="720" step="5" placeholder="예: 20" inputmode="numeric"></label>
-    <label>역 앞 보도 밀도 ≥ (명/m²)<input type="number" id="r_dens" min="0.1" max="6" step="0.1" placeholder="예: 1.1" inputmode="decimal"></label>
-  </div><p class="note">운영자 화면 저장값 기준 · 여기서 변경한 값은 저장되지 않음</p></div></details>
+    <label>몇 분 사이 변화를 볼지 (분)<input type="number" id="r_win" min="5" max="180" step="5" placeholder="예: 10" inputmode="numeric"></label>
+    <label>사람 수가 이만큼 넘게 바뀌면 (명)<input type="number" id="r_dn" min="1" step="100" placeholder="예: 2000" inputmode="numeric"></label>
+    <label>또는 이 비율 넘게 바뀌면 (%)<input type="number" id="r_dp" min="0.1" step="0.1" placeholder="예: 20.0" inputmode="decimal"></label>
+    <label>오차가 평소의 몇 배를 넘으면 (배)<input type="number" id="r_k" min="0.1" step="0.1" placeholder="예: 3.0" inputmode="decimal"></label>
+    <label>낮에 주차 대수가 멈춰 있는 시간 (분 이상)<input type="number" id="r_stale" min="10" max="720" step="10" placeholder="예: 60" inputmode="numeric"></label>
+    <label>값이 비어 있는 시간 (분 이상)<input type="number" id="r_gap" min="10" max="720" step="5" placeholder="예: 20" inputmode="numeric"></label>
+    <label>역 앞 보도 1m²에 이만큼 넘게 있으면 (명)<input type="number" id="r_dens" min="0.1" max="6" step="0.1" placeholder="예: 1.1" inputmode="decimal"></label>
+  </div><p class="note">운영자 화면에 저장한 기준에서 시작해요. 여기서 바꾼 값은 저장되지 않아요.</p></div></details>
   </div>
 </div>
 <div class="h-m">
@@ -196,11 +196,11 @@ ol.tl time{font-weight:600;font-variant-numeric:tabular-nums}ol.tl span{display:
     <div class="lg"><span id="lgPpl"><i style="width:12px;height:12px;background:var(--line)"></i>서울시 범위</span><span><i style="width:22px;border-top:2px solid var(--ink)"></i>추정 인원</span><span><i style="width:22px;border-top:2px dashed var(--ink-2)"></i>2시간 전 예측</span><span><i style="width:22px;border-top:2px dotted var(--ink)"></i>이후 예측</span><span class="lgA" hidden><i style="width:22px;border-top:2px solid var(--ink-3)"></i>시나리오 A</span><span><i style="width:22px;border-top:1px dashed var(--ink-3)"></i>공연 시작</span></div>
     <p class="tip" id="t2" aria-live="polite"></p>
     </div>
-    <p class="note" id="agnote" hidden>기관 데이터 모드: 인원 그래프, 체크 항목 3건(입장 몰림·동2문·보도 밀도) 제외</p>
+    <p class="note" id="agnote" hidden>기관 데이터만 쓰면 사람 수 그래프와 체크 항목 3건(입장 몰림, 동2문, 보도 밀도)이 빠져요.</p>
   </div>
   <div class="pv" id="pv-al" role="tabpanel" aria-labelledby="tb-al" hidden><div id="alarea"></div></div>
   <div class="pv" id="pv-ck" role="tabpanel" aria-labelledby="tb-ck" hidden>
-    <p class="sub">인력 배치 위치·시각 · 운영자 시간표와 동일 계산</p>
+    <p class="sub">인력을 둘 곳과 시각이에요. 운영자 화면 시간표와 같은 계산이에요.</p>
     <div id="ckarea"></div>
   </div>
   <div class="pv" id="pv-vs" role="tabpanel" aria-labelledby="tb-vs" hidden>
@@ -289,7 +289,7 @@ function hover(svg,tipEl,say){const cur=document.createElementNS(NS,'line');cur.
     e.preventDefault();show(Math.max(0,Math.min(1435,m)))};
   if(document.activeElement===svg&&svg._m!=null)show(svg._m)}
 const near=(arr,m,k='v')=>{let b=null,bd=1e9;for(const p of arr||[]){const d=Math.abs(p.m-m);if(d<bd){bd=d;b=p}}return bd<=10&&b?b[k]:null};
-function draw(r,o,A){const S=r.series,now=r.now,mock=o.base!=='real',MK='모의 데이터 (2025년 동일 유형일 기준)',SA=A?A.r.series:null;
+function draw(r,o,A){const S=r.series,now=r.now,mock=o.base!=='real',MK='모의 데이터 (2025년 같은 종류 날 기준)',SA=A?A.r.series:null;
   $('#lgCar').lastChild.textContent=mock?MK:'실측';$('#lgPpl').lastChild.textContent=mock?MK:'서울시 범위';document.querySelectorAll('.lgA').forEach(x=>{x.hidden=!A});
   $('#c1').setAttribute('aria-label',`주차 대수: ${mock?'모의 데이터':'실측'}, 2시간 전 예측, 이후 예측${A?', 시나리오 A':''}`);$('#c2').setAttribute('aria-label',`공원 안 사람 수: ${mock?'모의 데이터':'서울시 범위'}, 추정 인원, 2시간 전 예측, 이후 예측${A?', 시나리오 A':''}`);
   {const top=Math.max(2600,...S.car.map(p=>p.v),...S.carFut.map(p=>p.v),...(SA?SA.car.map(p=>p.v).concat(SA.carFut.map(p=>p.v)):[])),ym=Math.ceil(top/1000)*1000,{El,y}=chart($('#c1'),ym,num);
@@ -343,13 +343,13 @@ function hero(r,o,r0,ch){const c=r.screen,c0=r0.screen,AR=(f,cc)=>ch.length?OSIM
   if(!c.agency)F.push([`추정 인원`,`${esc(AR(x=>x.pe!=null?num(x.pe)+'명':'없음',c))}<span class="cap">${esc(c.peSrc)}</span>`]);
   $('#facts').className='facts'+(F.length<2?' one':'');$('#facts').innerHTML=F.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   /* 지표: 2시간 뒤 · 방문 계획(퇴장 시작 예상) */
-  const M=[];if(!c.agency)M.push(['2시간 후 인원 예측',AR(x=>x.ppl2!=null?num(x.ppl2)+'명':'없음',c),c.ppl2Src+(c.carry?' · 전일 보정':'')]);
+  const M=[];if(!c.agency)M.push(['2시간 후 인원 예측',AR(x=>x.ppl2!=null?num(x.ppl2)+'명':'없음',c),c.ppl2Src+(c.carry?' · 같은 공연 전날 기록으로 고침':'')]);
   M.push(['2시간 후 주차 예측',AR(x=>x.car2!=null?num(x.car2)+'대':'없음',c),c.car2Src]);
   c.plans.forEach(p=>M.push([`공연 · ${p.name?`${p.name} (${p.venue})`:p.venue}`,`퇴장 ${hm(p.out)} 예상`,`${hm(p.s)}~${hm(p.e)} · ${c.planSrc}`]));
   $('#metrics').innerHTML=M.map(([k,v,s])=>`<div class="mt"><p class="cap">${esc(k)}</p><p class="v" style="margin:2px 0 0">${esc(v)}</p><p class="cap">${esc(s)}</p></div>`).join('')}
 /* 목록 그리기 */
-const alSum=(r,o)=>{const nA=r.alerts.filter(a=>a.lv==='hot').length,nW=r.alerts.filter(a=>a.lv==='warn').length;return `${hm(0)}~${hm(r.now)} · 긴급 ${nA} · 주의 ${nW} · 전체 ${r.alerts.length}`};
-const errTxt=(r,o)=>{const C=r.score.car,Q=r.score.ppl,all=o.mode==='all',sameN=!all||C.n===Q.n;return `MAE, 2시간 전 기준${sameN?`, n=${C.n}`:''} · 주차 ${C.mae==null?'-':num(C.mae)+'대'}${sameN?'':` (n=${C.n})`}`+(all?` · 인원 ${Q.mae==null?'-':num(Q.mae)+'명'}${sameN?'':` (n=${Q.n})`}`:'')};
+const alSum=(r,o)=>{const nA=r.alerts.filter(a=>a.lv==='hot').length,nW=r.alerts.filter(a=>a.lv==='warn').length;return `${hm(0)}~${hm(r.now)} 알림: 긴급 ${nA}건, 주의 ${nW}건, 모두 ${r.alerts.length}건`};
+const errTxt=(r,o)=>{const C=r.score.car,Q=r.score.ppl,all=o.mode==='all',sameN=!all||C.n===Q.n;return `2시간 전 예측이 평균 주차 ${C.mae==null?'-':num(C.mae)+'대'}${sameN?'':`(${C.n}번 비교)`}`+(all?`, 사람 수 ${Q.mae==null?'-':num(Q.mae)+'명'}${sameN?'':`(${Q.n}번 비교)`}`:'')+` 빗나갔어요${sameN?`(${C.n}번 비교)`:''}`};
 const LVL={hot:'긴급',warn:'주의'};
 const alList=list=>`<p class="th">발생~종료 시각</p><ol class="tl">${list.map(a=>{const head=[LVL[a.lv],a.kind&&a.kind!=='알림'?a.kind:''].filter(Boolean).join(' · ');return `<li class="${a.lv}"><time>${a.from}${a.to!==a.from?'~'+a.to:''}</time><div>${head?`<b>${head}</b> · `:''}${a.text}</div></li>`}).join('')||'<li><time></time><div>알림 없음</div></li>'}</ol>`;
 const ckList=list=>`<ol class="tl">${list.map(c=>`<li class="${c.lv}"><time>${c.time}</time><div><b>${c.where}</b> · ${c.what}<span>${c.why}</span></div></li>`).join('')||'<li><time></time><div>공연 없음</div></li>'}</ol>`;
@@ -360,7 +360,7 @@ let LT=null;const say=t=>{clearTimeout(LT);LT=setTimeout(()=>{$('#live').textCon
 async function go(){const my=++busy,S=curS();$('#now').setAttribute('aria-valuetext',hm(S.now));$('#pin').textContent=PIN?'비교 종료':'시나리오 비교';
   const dB=await dataOf(S);if(my!==busy)return;
   const o=OSIM.optsFrom(dB.ok?S:{...S,base:'pattern'},dB);o.post=postSaved();
-  const baseTxt=S.base==='real'&&!dB.ok?'실측 데이터 불러오기 실패 → 2025년 패턴으로 실행':S.base==='real'?`실측 ${dB.real.length}건 (5분 간격, ${hm(dB.real[0][0])}~${hm(dB.real[dB.real.length-1][0])})`+(dB.prev&&o.mode==='all'?' · 전일 보정 적용':''):'2025년 동일 유형일 패턴 · 인원 범위: 1만 명 미만 500명 / 이상 2,000명 단위';
+  const baseTxt=S.base==='real'&&!dB.ok?'실측 기록을 불러오지 못해 2025년 모양으로 돌렸어요':S.base==='real'?`실측 ${dB.real.length}건 (5분 간격, ${hm(dB.real[0][0])}~${hm(dB.real[dB.real.length-1][0])})`+(dB.prev&&o.mode==='all'?' · 같은 공연 전날 기록으로 고침':''):'2025년 같은 종류 날의 모양으로 만든 값이에요. 사람 수 범위는 1만 명 미만 500명, 1만 명 이상 2,000명 단위예요.';
   let A=null;if(PIN){const SA={...PIN,now:S.now,vs:undefined},dA=await dataOf(SA);if(my!==busy)return;const oA=OSIM.optsFrom(dA.ok?SA:{...SA,base:'pattern'},dA);oA.post=postSaved();A={o:oA,r:OSIM.simulate(oA),ch:OSIM.changes(oA)}}
   const r=OSIM.simulate(o),ch=OSIM.changes(o),r0=ch.length?OSIM.simulate(OSIM.plain(o)):r,ck=OSIM.siteCheck(o,r0),rc=dB.rec?OSIM.recCompare(o,dB.rec,S.now):null;LAST=r;
   /* 왼쪽: 그 시각 이용자 화면 + 검증 */
@@ -371,10 +371,10 @@ async function go(){const my=++busy,S=curS();$('#now').setAttribute('aria-valuet
   const K=[];
   if(ck)K.push(['사이트 계산 대조',(ck.same?'일치':'불일치 · '+ck.diff.join(' · '))+(ch.length?' (변경 전 기준)':'')]);
   if(o.base==='real')K.push(['실제 기록 대조',!rc?'없음 (2026.11.30 02:20부터 수집)':rc.from>S.now?`없음 (${hm(rc.from)}부터 수집)`:`${hm(rc.from)}~${hm(S.now)}, ${rc.n}건 · `+[rc.all?'일치':rc.diff.length?`불일치 ${rc.diff.length}건 (${rc.diff.slice(0,3).map(hm).join(', ')}${rc.diff.length>3?' …':''})`:'',rc.miss.length?`기록 누락 ${rc.miss.length}건`:''].filter(Boolean).join(' · ')+(ch.length?' (변경 전 기준)':'')]);
-  if(o.base==='real')K.push(['예측 오차',A?`A: ${errTxt(A.r,A.o)}<br>B: ${errTxt(r,o)}`:errTxt(r,o)+' · <a href="/hub#verify/v17" target="_top">검증 #17</a>']);
+  if(o.base==='real')K.push(['예측 오차',A?`A: ${errTxt(A.r,A.o)}<br>B: ${errTxt(r,o)}`:errTxt(r,o)+' · <a href="/hub#verify/v17" target="_top">검증 기록 17번</a>']);
   if(ch.length)K.push([`변경 항목 ${ch.length}건`,ch.join(' · ')]);
   if(A)K.push(['시나리오 A (기준)',descr(A.o,A.ch)],['시나리오 B (현재)',descr(o,ch)+` · 차이 ${nd}건`]);
-  if(o.mode==='agency')K.push(['기관 데이터 모드','인원 그래프, 체크 항목 3건(입장 몰림·동2문·보도 밀도) 제외']);
+  if(o.mode==='agency')K.push(['기관 데이터만 쓸 때','사람 수 그래프와 체크 항목 3건(입장 몰림, 동2문, 보도 밀도)이 빠져요']);
   K.push(['입력 데이터',baseTxt]);
   $('#kv').innerHTML=K.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   /* 오른쪽 탭: 비교 표는 비교할 때만 */
@@ -383,7 +383,7 @@ async function go(){const my=++busy,S=curS();$('#now').setAttribute('aria-valuet
   else if(rc&&rc.from<=S.now)$('#alarea').innerHTML=`<div class="two">${col('시뮬레이션 결과',`<p class="sub">${alSum(r,o)}</p>${alList(r.alerts)}`)}${col('실제 기록 (5분 단위)',`<p class="sub">${hm(rc.from)}~${hm(S.now)} · 전체 ${rc.rec.length}</p>${alList(rc.rec)}`)}</div>`;
   else $('#alarea').innerHTML=`<p class="sub" style="margin-bottom:8px">${alSum(r,o)}</p>${alList(r.alerts)}`;
   $('#ckarea').innerHTML=A?`<div class="two">${col('시나리오 A',ckList(A.r.check))}${col('시나리오 B',ckList(r.check))}</div>`:ckList(r.check);
-  $('#srcline').textContent='출처: 한국체육산업개발(주) 실시간 주차현황 · 2025 입출차 · 공연 일정'+(o.mode==='all'?' · 서울특별시 공공데이터(실시간 도시데이터 · 서울 생활인구) · 서울교통공사(역별 승하차)':'')+' · 계산 model.js · ops_model.js · sim_engine.js'+(rc?' · 실제 기록 forecast_log(/api/score?view=alerts)':'');
+  $('#srcline').textContent='출처: 한국체육산업개발(주) 실시간 주차현황 · 2025 입출차 · 공연 일정'+(o.mode==='all'?' · 서울특별시 공공데이터(실시간 도시데이터 · 서울 생활인구) · 서울교통공사(역별 승하차)':'')+' · 계산 코드 model.js, ops_model.js, sim_engine.js'+(rc?' · 실제 기록은 예측 기록 표(forecast_log)':'');
   draw(r,o,A);scrub(r,o);putQ();
   say(`${hm(S.now)} · ${alSum(r,o)}`+(ck?` · 사이트 계산 대조 ${ck.same?'일치':'불일치'}`:''))}
 let T=null;const later=()=>{clearTimeout(T);T=setTimeout(go,120)};
