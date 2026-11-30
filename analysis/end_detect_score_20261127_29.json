@@ -1,0 +1,143 @@
+{
+ "scored_at": "2026-11-30T10:20+09:00",
+ "rule_file": "analysis/end_detect_prereg.json",
+ "rule_sha256": "b7fa24dd6b4e15e658eaa926550366234f4ef0caefee3d9601ff75ca7103f926",
+ "command": "python3 analysis/end_detect_live.py <날짜> <시작> 130 <주차 5분 CSV> <서울시 원본> 을 세 저녁에 돌리고, 지금 인원 어림은 세 저녁의 칸을 모아 합계 정확도를 냄",
+ "inputs": {
+  "parking": "/api/trend?day=날짜 의 5분 주차 대수. 11/27은 17:05부터, 11/29는 15:00~23:20만 옮겨 씀(채점 창은 시작 뒤라 결과에 영향 없음, 11/27은 앞선 채점과 같은 값이 나옴). 11/28은 앞선 채점과 같은 파일",
+  "seoul_raw": "맥 data/citydata/raw_YYYYMMDD.jsonl.gz(저장소에 올리지 않음). 11/28 원본은 앞선 채점(215줄) 뒤 235줄로 늘어 칸이 21 → 22개가 됨"
+ },
+ "days": [
+  {
+   "result": {
+    "day": "2026-11-27",
+    "start": "19:00",
+    "sched_end": "21:10",
+    "park_onset": "21:15",
+    "fire": "21:45",
+    "est_end": "21:30",
+    "pop_drop_stamp": "20:20",
+    "pop_drop_seen": "20:50",
+    "est_end_minus_onset_min": 15.0,
+    "sched_end_minus_onset_min": -5.0,
+    "lead_vs_pop_min": -55.0,
+    "nowcast": {
+     "N0": {
+      "acc": 76.5,
+      "mae": 2795,
+      "n": 22
+     },
+     "N1": {
+      "acc": 92.2,
+      "mae": 927,
+      "n": 22
+     },
+     "N2": {
+      "acc": 86.8,
+      "mae": 1567,
+      "n": 22
+     }
+    }
+   },
+   "parking_sha256": "ea335f2ac616fafc296cd04a319b93325913edd1a34488d2ae28894a5af49821",
+   "seoul_raw_sha256": "3e1df9ec6a690c91a61666a09deca21c9771084390a3b4388a18329928fb611b",
+   "seoul_rows": 287,
+   "seoul_last": "2026-11-27 23:25:00"
+  },
+  {
+   "result": {
+    "day": "2026-11-28",
+    "start": "18:00",
+    "sched_end": "20:10",
+    "park_onset": "20:20",
+    "fire": "20:45",
+    "est_end": "20:30",
+    "pop_drop_stamp": "20:40",
+    "pop_drop_seen": "21:10",
+    "est_end_minus_onset_min": 10.0,
+    "sched_end_minus_onset_min": -10.0,
+    "lead_vs_pop_min": 25.0,
+    "nowcast": {
+     "N0": {
+      "acc": 72.2,
+      "mae": 3205,
+      "n": 22
+     },
+     "N1": {
+      "acc": 90.7,
+      "mae": 1076,
+      "n": 22
+     },
+     "N2": {
+      "acc": 85.9,
+      "mae": 1625,
+      "n": 22
+     }
+    }
+   },
+   "parking_sha256": "799fa515bc6f4c435906f82ebd468c92f662db1fc665053e23a61e86dd923a43",
+   "seoul_raw_sha256": "b3b257608e4599fac04ae6243c33b28d4fd939fc36679a7a318a8563e6c3e3ee",
+   "seoul_rows": 235,
+   "seoul_last": "2026-11-28 23:25:00"
+  },
+  {
+   "result": {
+    "day": "2026-11-29",
+    "start": "17:00",
+    "sched_end": "19:10",
+    "park_onset": "19:20",
+    "fire": "19:40",
+    "est_end": "19:25",
+    "pop_drop_stamp": "18:00",
+    "pop_drop_seen": "18:30",
+    "est_end_minus_onset_min": 5.0,
+    "sched_end_minus_onset_min": -10.0,
+    "lead_vs_pop_min": -70.0,
+    "nowcast": {
+     "N0": {
+      "acc": 70.7,
+      "mae": 3364,
+      "n": 22
+     },
+     "N1": {
+      "acc": 89.6,
+      "mae": 1196,
+      "n": 22
+     },
+     "N2": {
+      "acc": 79.7,
+      "mae": 2333,
+      "n": 22
+     }
+    }
+   },
+   "parking_sha256": "3a2a5f02860bcb2f1bacdef3a7abff0b29d9d5a4ec9b544eb69b380f6e2bf87e",
+   "seoul_raw_sha256": "664bc9daaddd06c9c7092a332719398a278ad88f33f9b7a3d9a37c2f554433ae",
+   "seoul_rows": 259,
+   "seoul_last": "2026-11-29 23:30:00"
+  }
+ ],
+ "pool_three_evenings": {
+  "N0": {
+   "acc": 73.2,
+   "mae": 3121,
+   "n": 66
+  },
+  "N1": {
+   "acc": 90.8,
+   "mae": 1066,
+   "n": 66
+  },
+  "N2": {
+   "acc": 84.2,
+   "mae": 1841,
+   "n": 66
+  }
+ },
+ "reading": {
+  "지금 인원 어림": "세 저녁 모두 N1(감지한 종료로 퇴장 모양) > N2(예정 종료) > N0(가장 최근 서울시 값). 합계 66칸: N1 90.8% · N2 84.2% · N0 73.2%",
+  "종료 시각": "감지한 종료는 사후 정답(출차 시작)보다 15·10·5분 늦었고, 예정 종료(시작+130분)는 5·10·10분 일렀음. 종료 시각 자체는 감지기가 예정 종료보다 낫다고 할 수 없음",
+  "서울시보다 빠른가": "세 저녁 중 하루(11/28, 25분 빠름)뿐. 11/27·11/29는 공연 중에 서울시 값이 2,000명 넘게 내려간 칸이 먼저 나와(20:20, 18:00) '서울시 하락 시각' 정의가 공연 중 출렁임에 걸림 → 이 지표는 이 정의로는 쓸 수 없음",
+  "판정": "사전 고정대로 유의성 판정은 하지 않음. 한 공연 사흘"
+ }
+}
