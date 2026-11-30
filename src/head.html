@@ -98,7 +98,9 @@ button,input{font-family:inherit;color:inherit}
 .today{margin-top:48px}
 .h-sub{font-size:16px;line-height:1.6;font-weight:600;letter-spacing:0}
 .shl{margin-top:12px;border-top:1px solid var(--line-weak)}
-.shl li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line-weak)}
+.shl li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line-weak)}
+.shl .bk{align-self:center}.shl .bk a,.plk a{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;font-size:15px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.ptl:has(+.plk){flex:none}.plk{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;padding-left:84px}.plk .ic{width:16px;height:16px}
 .shl .t{font-weight:600;font-variant-numeric:tabular-nums}
 .shl .cap{display:block}
 .today .sum{margin-top:16px}
