@@ -89,9 +89,9 @@ const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending',fb=STATE=
  const r=$('#retry');r.hidden=live||(pend&&!r.dataset.busy);r.disabled=pend;r.textContent=pend?'불러오는 중':'다시 불러오기';
  const ph='<span class="ph"></span>',PCAP=2200,plv=v=>{const r=v/PCAP;return r>=.9?['만차','var(--bad)']:r>=.7?['약간 혼잡','var(--warn)']:r>=.5?['보통','']:['여유','']},fl=Math.round(FLOORP);
  const fo=$('#facts .fx'),fop=fo&&fo.open?' open':'';
- const park=PARK?(([l,c])=>`<details class="fx"${fop}><summary>${live&&MV?'주차 ':''}<span style="font-weight:600${c?';color:'+c:''}">${l}</span> <span class="nw">${num(PARK.sum)} / ${num(PCAP)}대${ic('chevron-down')}</span></summary><span class="cap">장기 제외 ${num(Math.max(0,PARK.sum-fl))}대</span></details>`)(plv(PARK.sum)):pend?ph:'연결 안 됨';
+ const park=PARK?(([l,c])=>`<details class="fx"${fop}><summary>${live?'주차 ':''}<span style="font-weight:600${c?';color:'+c:''}">${l}</span> <span class="nw">${num(PARK.sum)} / ${num(PCAP)}대${ic('chevron-down')}</span></summary><span class="cap">장기 제외 ${num(Math.max(0,PARK.sum-fl))}대</span></details>`)(plv(PARK.sum)):pend?ph:'연결 안 됨';
  const wx=()=>[`${N.temp}도`,N.ptype&&N.ptype!=='없음'?N.ptype:'',N.air?`미세먼지 ${N.air}`:''].filter(Boolean).map(x=>`<span class="nw">${esc(x)}</span>`).join(' · ');
- const rows=live?(MV?[['혼잡도',`<span>사람 <b class="${LVC(N.lvl)}" style="font-weight:600">${esc(N.lvl)}</b> <span class="nw">${num(N.lo)}~${num(N.hi)}명</span></span>`+park],['날씨',wx()]]:[['주차장',park],['날씨',wx()]]):pend?[['주차장',park],['날씨',ph]]:[['주차장',park],['날씨','연결 안 됨']];
+ const rows=live?([['혼잡도',`<span>사람 <b class="${LVC(N.lvl)}" style="font-weight:600">${esc(N.lvl)}</b> <span class="nw">${num(N.lo)}~${num(N.hi)}명</span></span>`+park],['날씨',wx()]]):pend?[['주차장',park],['날씨',ph]]:[['주차장',park],['날씨','연결 안 됨']];
  $('#facts').innerHTML=rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
  /* 이번 주(오늘 ~ 일요일) 공연을 다 보여줘요. 이번 주에 없으면 다음 공연 날. 줄을 누르면 그 공연으로 방문 계획 */
  const wkEnd=(()=>{const x=new Date(TODAY+'T12:00:00+09:00'),w=x.getUTCDay();x.setUTCDate(x.getUTCDate()+(w?7-w:0));return x.toISOString().slice(0,10)})();
