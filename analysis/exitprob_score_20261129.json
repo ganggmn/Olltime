@@ -1,0 +1,47 @@
+{
+ "scored_at": "2026-11-30T10:25+09:00",
+ "rule": "exitprob_prereg_20261127.json 그대로(sha256 a1b30121b5b2bcbc…), exitprob.py cbb55e5fb73c5863…",
+ "commands": [
+  "exitprob.py score 2026-11-29 17:00 130 checks/exitprob_20261129.json - <parking 복사본>",
+  "exitprob.py score 2026-11-29 17:00 130 exitprob_prereg_20261127.json '2026-11-29 P0(전날 없을 때 예비)' <parking 복사본>"
+ ],
+ "parking_copy": "맥 data/parking/parking.csv 복사본(sha256 da3c3c8cb4d52362…). 11/29 16:20~24:00은 10분 간격으로 빈 칸 없음",
+ "note": "past3.pkl이 없어 맥 data 폴더에서 past3.py를 다시 돌려 만든 뒤 채점. 표 파일은 공연 전에 고정한 그대로(exitprob_20261129.json sha256 b5e3ff28f0ddb961…)",
+ "res": {
+  "P3 전날(11/28) 같은 공연": {
+   "day": "2026-11-29",
+   "onset_after_start_min": 145.0,
+   "onset_slot": "19:20",
+   "in_80": true,
+   "range_80": [
+    "18:30",
+    "20:00"
+   ],
+   "logp_table": -1.9337839692574728,
+   "logp_sched42": -6.907755278982137,
+   "brier_busy_table": 0.18364610583333332,
+   "mae_net_table": 49.479166666666664,
+   "brier_busy_sched42": 0.14274953703703705,
+   "mae_net_sched42": 46.961427972558646
+  },
+  "P0": {
+   "day": "2026-11-29",
+   "onset_after_start_min": 145.0,
+   "onset_slot": "19:20",
+   "in_80": true,
+   "range_80": [
+    "18:50",
+    "20:40"
+   ],
+   "logp_table": -2.7457520682862215,
+   "logp_sched42": -6.907755278982137,
+   "brier_busy_table": 0.16898030833333333,
+   "mae_net_table": 51.82916666666667,
+   "brier_busy_sched42": 0.14274953703703705,
+   "mae_net_sched42": 46.961427972558646,
+   "brier_busy_hour_median": 0.14274953703703705,
+   "mae_net_hour_median": 46.961427972558646,
+   "logp_hour_median": -6.907755278982137
+  }
+ }
+}
