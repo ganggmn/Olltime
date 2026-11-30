@@ -681,8 +681,8 @@ html:not(.only-story) #story{display:none}
     <p class="cap" id="heroCap">&nbsp;</p>
     <h1 id="heroH">불러오는 중</h1>
     <p class="hnum" id="heroLead"></p>
+    <div class="acts"><a class="btn" href="#plan">계획 짜기</a><button class="btn sec" type="button" id="retry" hidden>다시 불러오기</button></div>
     <dl class="facts" id="facts"></dl>
-    <div class="acts"><a class="btn" href="#plan">방문 계획</a><button class="btn sec" type="button" id="retry" hidden>다시 불러오기</button></div>
   </div>
   <div class="h-m"><div class="mod">
     <div class="ptabs" role="tablist" aria-label="지도 영역에 보여줄 내용"><button type="button" role="tab" id="pt-map" aria-selected="true" aria-controls="pv-map"><i data-ic="square-parking"></i><span>주차·출입문</span></button><button type="button" role="tab" id="pt-walk" aria-selected="false" aria-controls="pv-walk"><i data-ic="footprints"></i><span>걷는 길 혼잡</span></button><button type="button" role="tab" id="pt-trend" aria-selected="false" aria-controls="pv-trend"><i data-ic="chart-line"></i><span>오늘 추이</span></button></div>
@@ -914,20 +914,34 @@ $$('i[data-ic]').forEach(n=>{n.outerHTML=ic(n.dataset.ic,n.id?` id="${n.id}"`:''
 
 /* 머리글 */
 let FLOORP=1030,FLOORD=false,PT=[],PP=[];const PCAP0=2200;
+const HOLS=new Set('2026-12-25 2027-01-01 2027-02-06 2027-02-07 2027-02-08 2027-02-09 2027-03-01 2027-05-01 2027-05-03 2027-05-05 2027-05-13 2027-06-06 2027-07-17 2027-07-19 2027-08-15 2027-08-16 2027-09-14 2027-09-15 2027-09-16 2027-10-03 2027-10-04 2027-10-09 2027-10-11 2027-12-25 2027-12-27'.split(' '));
+const mood=()=>{const busyL=l=>LVN[l]>=2,soon=CITY.fcst.filter(f=>f[0]>NOWM&&f[0]<=NOWM+120),busy=busyL(N.lvl)||soon.some(f=>busyL(f[3]));
+ const key=TODAY.replace(/-/g,''),w2=(N.wfc||[]).filter(f=>{const m=(f[0].slice(0,8)===key?0:1440)+(+f[0].slice(8,10))*60+(+f[0].slice(10,12));return f[0].slice(0,8)>=key&&m>NOWM&&m<=NOWM+120});
+ const pts=[N.ptype||'',...w2.map(f=>f[2])],snow=pts.some(p=>/눈/.test(p)&&!/비|빗/.test(p)),wet=pts.some(p=>p&&p!=='없음');
+ const rain=wet?(snow?'오늘은 눈이 내려요<br>커피 한 잔 어때요?':'오늘은 실내 구경하기<br>좋은 날이에요'):'';
+ const lastEnd=Math.max(-1,...todayShows.map(s=>pred(s).end));
+ if(todayShows.length&&NOWM<lastEnd+30)return busy||N.lvl!=='여유'?'오늘은 공연 일정으로<br>혼잡해요':rain||'오늘은 잠깐<br>걷는 거 어때요?';
+ if(todayShows.length&&busy)return'오늘은 공연 일정으로<br>혼잡해요';
+ if(busy)return'오늘은 혼잡하니<br>안전에 유의하세요';
+ if(rain)return rain;
+ const mo=+TODAY.slice(5,7),air=!N.air||N.air==='좋음'||N.air==='보통',ts=[N.feel!=null?N.feel:N.temp,...w2.map(f=>f[1])].filter(t=>t!=null),mild=ts.length>0&&ts.every(t=>t>=15&&t<=24);
+ if(HOLS.has(TODAY)&&mo>=3&&mo<=8&&air&&mild)return'오늘은 공휴일이에요<br>피크닉 어때요?';
+ if(N.lvl==='여유'&&air)return'오늘은 여유롭게<br>산책하기 좋은 날이에요';
+ return'오늘은 맘껏<br>휴식을 즐겨봐요'};
 const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending',fb=STATE==='fail'&&AG&&AG.stage&&AG.stage.car?AG.stage:null;
  $('#now').setAttribute('aria-busy',String(pend));
  $('#stamp').textContent=live?syncTxt(NOWM):pend?'동기화 중':fb?'대체 모드 · '+syncTxt((k=>k.getUTCHours()*60+k.getUTCMinutes())(new Date(Date.parse(AG.at)+9*36e5))):'동기화 실패';
  $('#ftStamp').textContent=live?`서울시 ${hm(NOWM)} 측정 · 30분 늦게 공개돼요`:pend?'동기화 중':'서울시 자료를 받아오지 못했어요 · 과거 데이터로 예상해요';
  $('#heroCap').innerHTML=esc(dayLabel(TODAY))+(live?`<span class="mob"> · ${syncTxt(NOWM)}</span>`:pend?'':' · 서울시 연결 안 됨');
- $('#heroH').innerHTML=live?`지금 <span class="${LVC(N.lvl)}">${esc(N.lvl)}</span>`:pend?'불러오는 중':fb?`주차 <span style="${fb.car.lvl==='만차'?'color:var(--bad)':fb.car.lvl==='약간 혼잡'?'color:var(--warn)':''}">${esc(fb.car.lvl)}</span>`:'연결 안 됨';
+ $('#heroH').innerHTML=live?mood():pend?'불러오는 중':fb?`주차 <span style="${fb.car.lvl==='만차'?'color:var(--bad)':fb.car.lvl==='약간 혼잡'?'color:var(--warn)':''}">${esc(fb.car.lvl)}</span>`:'연결 안 됨';
  const S=todayShows;
- $('#heroLead').textContent=live?`${num(N.lo)}~${num(N.hi)}명`:fb&&fb.show?`${fb.show.venue} ${fb.show.phase} · ~${fb.show.to}`:'';
+ $('#heroLead').textContent=!live&&fb&&fb.show?`${fb.show.venue} ${fb.show.phase} · ~${fb.show.to}`:'';$('#heroLead').hidden=live;
  const r=$('#retry');r.hidden=live||(pend&&!r.dataset.busy);r.disabled=pend;r.textContent=pend?'불러오는 중':'다시 불러오기';
  const ph='<span class="ph"></span>',PCAP=2200,plv=v=>{const r=v/PCAP;return r>=.9?['만차','var(--bad)']:r>=.7?['약간 혼잡','var(--warn)']:r>=.5?['보통','']:['여유','']},fl=Math.round(FLOORP);
  const fo=$('#facts .fx'),fop=fo&&fo.open?' open':'';
- const park=PARK?(([l,c])=>`<details class="fx"${fop}><summary><span style="font-weight:600${c?';color:'+c:''}">${l}</span> <span class="nw">${num(PARK.sum)} / ${num(PCAP)}대${ic('chevron-down')}</span></summary><span class="cap">장기 제외 ${num(Math.max(0,PARK.sum-fl))}대</span></details>`)(plv(PARK.sum)):pend?ph:'연결 안 됨';
+ const park=PARK?(([l,c])=>`<details class="fx"${fop}><summary>${live?'주차 ':''}<span style="font-weight:600${c?';color:'+c:''}">${l}</span> <span class="nw">${num(PARK.sum)} / ${num(PCAP)}대${ic('chevron-down')}</span></summary><span class="cap">장기 제외 ${num(Math.max(0,PARK.sum-fl))}대</span></details>`)(plv(PARK.sum)):pend?ph:'연결 안 됨';
  const wx=()=>[`${N.temp}도`,N.ptype&&N.ptype!=='없음'?N.ptype:'',N.air?`미세먼지 ${N.air}`:''].filter(Boolean).map(x=>`<span class="nw">${esc(x)}</span>`).join(' · ');
- const rows=live?[['주차장',park],['날씨',wx()]]:pend?[['주차장',park],['날씨',ph]]:[['주차장',park],['날씨','연결 안 됨']];
+ const rows=live?[['혼잡도',`<span>사람 <b class="${LVC(N.lvl)}" style="font-weight:600">${esc(N.lvl)}</b> <span class="nw">${num(N.lo)}~${num(N.hi)}명</span></span>`+park],['날씨',wx()]]:pend?[['주차장',park],['날씨',ph]]:[['주차장',park],['날씨','연결 안 됨']];
  $('#facts').innerHTML=rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
  const SH=S.length?S:NEXTD?SHOWS.filter(s=>s.d===NEXTD):[];
  if(!SH.length){$('#today').innerHTML='';return}

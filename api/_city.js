@@ -29,7 +29,9 @@ export function compactCity(raw) {
     demo: { male: num(p.MALE_PPLTN_RATE), female: num(p.FEMALE_PPLTN_RATE), age: [0, 10, 20, 30, 40, 50, 60, 70].map(k => num(p['PPLTN_RATE_' + k])), resnt: num(p.RESNT_PPLTN_RATE), nonres: num(p.NON_RESNT_PPLTN_RATE) },
     temp: num(w.TEMP), hum: num(w.HUMIDITY), wind: num(w.WIND_SPD),
     pcp: w.PCP_MSG || '', ptype: w.PRECPT_TYPE || '없음',
-    pm10: num(w.PM10), pm25: num(w.PM25), air: w.AIR_IDX || ''
+    pm10: num(w.PM10), pm25: num(w.PM25), air: w.AIR_IDX || '',
+    feel: num(w.SENSIBLE_TEMP),
+    wfc: list(w.FCST24HOURS).map(f => [String(f.FCST_DT || ''), num(f.TEMP), f.PRECPT_TYPE || '']).filter(f => /^\d{12}$/.test(f[0]))
   };
   const fcst = list(p.FCST_PPLTN)
     .map(f => [minutesFrom(f.FCST_TIME, base), num(f.FCST_PPLTN_MIN), num(f.FCST_PPLTN_MAX), f.FCST_CONGEST_LVL])
