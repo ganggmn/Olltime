@@ -588,11 +588,18 @@ $('#lsc').addEventListener('scroll',e=>{const b=e.currentTarget;b.classList.togg
   if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();go()}},{rootMargin:'800px 0px'});io.observe(f)}else go()}}
  /* 방문 계획에서 고른 날과 시각을 위 지도로 */
  $('#toMap').onclick=()=>{const d=!P.day||P.day==='none'?TODAY:P.day,sh=P.what==='show'?SHOWS[P.show]:null,t=sh?pred(sh).inPk:d===TODAY?nowC():900;
-  if(timer)stop();pick('pt-map');setView(d);userT=true;renderView(true);setT(t);sayT();$('#now').scrollIntoView({behavior:smooth()});$('#tr').focus({preventScroll:true})}}
+  if(timer)stop();pick('pt-map');setView(d);userT=true;renderView(true);setT(t);sayT();if(appV('now'))scrollTo(0,0);else $('#now').scrollIntoView({behavior:smooth()});$('#tr').focus({preventScroll:true})}}
+
+/* 폰 앱 보기: 아래 탭으로 화면을 바꿔요. 지금에는 근처 주차장과 정확도가 같이 들어가요 */
+const APPV={now:['now','near','story'],plan:['plan'],lost:['lost']},APPMQ=matchMedia('(max-width:760px)');
+const appOf=id=>{const el=id&&document.getElementById(id),s=el&&el.closest('main>section');return s?Object.keys(APPV).find(k=>APPV[k].includes(s.id)):null};
+const appV=v=>{if(ONLY||!APPMQ.matches){delete document.body.dataset.v;return false}document.body.dataset.v=v;$$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v));return true};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1),v=appOf(id);if(!v||!appV(v))return;e.preventDefault();history.replaceState(null,'','#'+id);if(id===v)scrollTo(0,0);else document.getElementById(id).scrollIntoView()});
+appV(appOf(location.hash.slice(1))||'now');APPMQ.addEventListener('change',()=>{appV(document.body.dataset.v||'now');dispatchEvent(new Event('scroll'))});
 
 /* 탭 위치 */
 {const secs=['now','plan','lost'].map(id=>document.getElementById(id));const tabs=$$('.tabs a');
- const spy=()=>{const y=window.scrollY+window.innerHeight*.3;let cur=secs[0];for(const s of secs)if(s.offsetTop<=y)cur=s;tabs.forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+cur.id))};
+ const spy=()=>{if(document.body.dataset.v)return;const y=window.scrollY+window.innerHeight*.3;let cur=secs[0];for(const s of secs)if(s.offsetTop<=y)cur=s;tabs.forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+cur.id))};
  addEventListener('scroll',spy,{passive:true});spy()}
 
 /* 처음 그리기: 서울시 데이터 없이 먼저 그리고, 들어오면 다시 그려요 */

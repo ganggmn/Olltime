@@ -663,6 +663,40 @@ html:not(.only-story) #story{display:none}
 #lost .lf .n{font-variant-numeric:tabular-nums;color:var(--ink-2);font-weight:400}
 #lost .lf button[aria-pressed=true] .n{color:var(--ink)}
 @media(max-width:1000px){#lost .lgrid{grid-template-columns:minmax(0,1fr);margin-top:24px}#lost .lgrid>*{padding:0!important;border-left:0!important}#lost .lgrid>*+*{margin-top:32px}#lost .lfc .psec{display:none}#lost .lf{flex-direction:row;gap:20px;border:0;overflow-x:auto;scrollbar-width:none}#lost .lf button{border:0;min-height:44px;gap:6px;font-size:15px}#lost .lf button[aria-pressed=true]{box-shadow:inset 0 -2px 0 var(--ink)}#lost .lgrid>.lmain{margin-top:16px}#lost .lsearch{flex:1}#lost .lsearch input{width:auto;flex:1}#lost .lostbar{flex:1 1 100%;display:flex}#lost .lscroll{height:480px}}
+/* 폰 앱 보기: 아래 탭 막대, 화면별 보기, 지도 위로 올라오는 내용 칸 */
+.tabs .ic,.hubgo .ic{display:none}
+@media(max-width:760px){
+:root{--tb:calc(64px + env(safe-area-inset-bottom))}
+body{padding-bottom:var(--tb)}.only-story body{padding-bottom:0}
+.tabs,.hubgo{position:fixed;bottom:0;z-index:20;height:var(--tb);padding:0 0 env(safe-area-inset-bottom);background:var(--bg);border-top:1px solid var(--line)}
+.tabs{left:0;width:75%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;overflow:visible}
+.hubgo{right:0;width:25%;border-width:1px 0 0;border-radius:0;text-decoration:none}
+.tabs a,.hubgo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:0;font-size:12px;line-height:1.2;color:var(--ink-2)}
+.tabs a{height:auto;padding:0}.tabs a::after{display:none}
+.tabs .ic,.hubgo .ic{display:block;width:24px;height:24px}
+body[data-v=now] :is(#plan,#lost),body[data-v=plan] main>section:not(#plan),body[data-v=lost] main>section:not(#lost),body:is([data-v=plan],[data-v=lost]) .ft{display:none}
+main>section.band,.ft{position:relative;z-index:2;background:var(--bg)}
+/* 지금: 지도를 위에 고정하고 내용 칸이 그 위로 올라와요 */
+body[data-v] .hero,body[data-v=plan] #plan{position:relative;z-index:1;margin-top:76px;padding:36px 0 48px;border-top:0}
+body[data-v] .hero:has(#pt-map[aria-selected=true]){margin-top:calc(46dvh - 20px)}
+body[data-v=plan] #plan{margin-top:calc(40dvh - 20px)}
+body[data-v] .hero:not(:has(#pt-map[aria-selected=true])) .hgrid{grid-template-areas:"m" "t" "i"}
+body[data-v] .hero::before,body[data-v=plan] #plan::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -12px 32px -18px rgba(0,0,0,.35)}
+body[data-v] .hero::after,body[data-v=plan] #plan::after{content:"";position:absolute;top:10px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line)}
+body[data-v] .mod{border:0;border-radius:0;background:none;overflow:visible}
+body[data-v] .mod:has(#pt-map[aria-selected=true]) .mapbox{position:fixed;top:var(--hd);left:0;right:0;height:46dvh;z-index:-3;border:0}
+body[data-v] .mod .mapctl{top:auto;bottom:32px}
+body[data-v] .mod .ptabs{position:fixed;top:calc(var(--hd) + 12px);left:12px;z-index:-2;display:flex;gap:4px;margin:0;padding:5px;border:1px solid var(--line);border-radius:999px;background:var(--bg);box-shadow:0 10px 24px -14px rgba(0,0,0,.35)}
+body[data-v] .mod .ptabs button{display:inline-flex;height:40px;min-height:40px;margin:0;padding:0 13px;border:0;border-radius:999px;font-size:14px}
+body[data-v] .mod .ptabs button .ic{display:none}
+body[data-v] .mod .ptabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+body[data-v] .mod .vsw{padding:0}body[data-v] .modb,body[data-v] .modp{padding-left:0;padding-right:0}
+/* 방문 계획: 경로 지도를 위에 고정해요 */
+body[data-v=plan] #pmap{position:fixed;top:var(--hd);left:0;right:0;height:40dvh!important;margin:0;z-index:-3}
+body[data-v=plan] .pmapc .psec{display:none}
+body[data-v=plan] .pgrid>.pmapc{border-top:0;margin-top:20px;padding-top:0!important}
+body[data-v=lost] #lost{border-top:0;padding-top:36px}
+}
 </style>
 <script>if(new URLSearchParams(location.search).get('only')==='story')document.documentElement.classList.add('only-story')</script>
 </head>
@@ -670,9 +704,9 @@ html:not(.only-story) #story{display:none}
 <a class="skip" href="#main">본문 바로가기</a>
 <header class="hd"><div class="wrap">
   <a class="brand" href="#now">올타임</a>
-  <nav class="tabs" aria-label="주요 메뉴"><a href="#now">지금</a><a href="#plan">방문 계획</a><a href="#lost">분실물</a></nav>
+  <nav class="tabs" aria-label="주요 메뉴"><a href="#now"><i data-ic="clock"></i>지금</a><a href="#plan"><i data-ic="route"></i>방문 계획</a><a href="#lost"><i data-ic="search"></i>분실물</a></nav>
   <span class="cap" id="stamp">동기화 중</span>
-  <a class="hubgo" href="/hub">운영·검증</a>
+  <a class="hubgo" href="/hub"><i data-ic="chart-line"></i>운영·검증</a>
 </div></header>
 
 <main id="main" tabindex="-1">
@@ -1477,11 +1511,18 @@ $('#lsc').addEventListener('scroll',e=>{const b=e.currentTarget;b.classList.togg
   if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();go()}},{rootMargin:'800px 0px'});io.observe(f)}else go()}}
  /* 방문 계획에서 고른 날과 시각을 위 지도로 */
  $('#toMap').onclick=()=>{const d=!P.day||P.day==='none'?TODAY:P.day,sh=P.what==='show'?SHOWS[P.show]:null,t=sh?pred(sh).inPk:d===TODAY?nowC():900;
-  if(timer)stop();pick('pt-map');setView(d);userT=true;renderView(true);setT(t);sayT();$('#now').scrollIntoView({behavior:smooth()});$('#tr').focus({preventScroll:true})}}
+  if(timer)stop();pick('pt-map');setView(d);userT=true;renderView(true);setT(t);sayT();if(appV('now'))scrollTo(0,0);else $('#now').scrollIntoView({behavior:smooth()});$('#tr').focus({preventScroll:true})}}
+
+/* 폰 앱 보기: 아래 탭으로 화면을 바꿔요. 지금에는 근처 주차장과 정확도가 같이 들어가요 */
+const APPV={now:['now','near','story'],plan:['plan'],lost:['lost']},APPMQ=matchMedia('(max-width:760px)');
+const appOf=id=>{const el=id&&document.getElementById(id),s=el&&el.closest('main>section');return s?Object.keys(APPV).find(k=>APPV[k].includes(s.id)):null};
+const appV=v=>{if(ONLY||!APPMQ.matches){delete document.body.dataset.v;return false}document.body.dataset.v=v;$$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v));return true};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1),v=appOf(id);if(!v||!appV(v))return;e.preventDefault();history.replaceState(null,'','#'+id);if(id===v)scrollTo(0,0);else document.getElementById(id).scrollIntoView()});
+appV(appOf(location.hash.slice(1))||'now');APPMQ.addEventListener('change',()=>{appV(document.body.dataset.v||'now');dispatchEvent(new Event('scroll'))});
 
 /* 탭 위치 */
 {const secs=['now','plan','lost'].map(id=>document.getElementById(id));const tabs=$$('.tabs a');
- const spy=()=>{const y=window.scrollY+window.innerHeight*.3;let cur=secs[0];for(const s of secs)if(s.offsetTop<=y)cur=s;tabs.forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+cur.id))};
+ const spy=()=>{if(document.body.dataset.v)return;const y=window.scrollY+window.innerHeight*.3;let cur=secs[0];for(const s of secs)if(s.offsetTop<=y)cur=s;tabs.forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+cur.id))};
  addEventListener('scroll',spy,{passive:true});spy()}
 
 /* 처음 그리기: 서울시 데이터 없이 먼저 그리고, 들어오면 다시 그려요 */

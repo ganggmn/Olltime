@@ -663,6 +663,40 @@ html:not(.only-story) #story{display:none}
 #lost .lf .n{font-variant-numeric:tabular-nums;color:var(--ink-2);font-weight:400}
 #lost .lf button[aria-pressed=true] .n{color:var(--ink)}
 @media(max-width:1000px){#lost .lgrid{grid-template-columns:minmax(0,1fr);margin-top:24px}#lost .lgrid>*{padding:0!important;border-left:0!important}#lost .lgrid>*+*{margin-top:32px}#lost .lfc .psec{display:none}#lost .lf{flex-direction:row;gap:20px;border:0;overflow-x:auto;scrollbar-width:none}#lost .lf button{border:0;min-height:44px;gap:6px;font-size:15px}#lost .lf button[aria-pressed=true]{box-shadow:inset 0 -2px 0 var(--ink)}#lost .lgrid>.lmain{margin-top:16px}#lost .lsearch{flex:1}#lost .lsearch input{width:auto;flex:1}#lost .lostbar{flex:1 1 100%;display:flex}#lost .lscroll{height:480px}}
+/* 폰 앱 보기: 아래 탭 막대, 화면별 보기, 지도 위로 올라오는 내용 칸 */
+.tabs .ic,.hubgo .ic{display:none}
+@media(max-width:760px){
+:root{--tb:calc(64px + env(safe-area-inset-bottom))}
+body{padding-bottom:var(--tb)}.only-story body{padding-bottom:0}
+.tabs,.hubgo{position:fixed;bottom:0;z-index:20;height:var(--tb);padding:0 0 env(safe-area-inset-bottom);background:var(--bg);border-top:1px solid var(--line)}
+.tabs{left:0;width:75%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;overflow:visible}
+.hubgo{right:0;width:25%;border-width:1px 0 0;border-radius:0;text-decoration:none}
+.tabs a,.hubgo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:0;font-size:12px;line-height:1.2;color:var(--ink-2)}
+.tabs a{height:auto;padding:0}.tabs a::after{display:none}
+.tabs .ic,.hubgo .ic{display:block;width:24px;height:24px}
+body[data-v=now] :is(#plan,#lost),body[data-v=plan] main>section:not(#plan),body[data-v=lost] main>section:not(#lost),body:is([data-v=plan],[data-v=lost]) .ft{display:none}
+main>section.band,.ft{position:relative;z-index:2;background:var(--bg)}
+/* 지금: 지도를 위에 고정하고 내용 칸이 그 위로 올라와요 */
+body[data-v] .hero,body[data-v=plan] #plan{position:relative;z-index:1;margin-top:76px;padding:36px 0 48px;border-top:0}
+body[data-v] .hero:has(#pt-map[aria-selected=true]){margin-top:calc(46dvh - 20px)}
+body[data-v=plan] #plan{margin-top:calc(40dvh - 20px)}
+body[data-v] .hero:not(:has(#pt-map[aria-selected=true])) .hgrid{grid-template-areas:"m" "t" "i"}
+body[data-v] .hero::before,body[data-v=plan] #plan::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -12px 32px -18px rgba(0,0,0,.35)}
+body[data-v] .hero::after,body[data-v=plan] #plan::after{content:"";position:absolute;top:10px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line)}
+body[data-v] .mod{border:0;border-radius:0;background:none;overflow:visible}
+body[data-v] .mod:has(#pt-map[aria-selected=true]) .mapbox{position:fixed;top:var(--hd);left:0;right:0;height:46dvh;z-index:-3;border:0}
+body[data-v] .mod .mapctl{top:auto;bottom:32px}
+body[data-v] .mod .ptabs{position:fixed;top:calc(var(--hd) + 12px);left:12px;z-index:-2;display:flex;gap:4px;margin:0;padding:5px;border:1px solid var(--line);border-radius:999px;background:var(--bg);box-shadow:0 10px 24px -14px rgba(0,0,0,.35)}
+body[data-v] .mod .ptabs button{display:inline-flex;height:40px;min-height:40px;margin:0;padding:0 13px;border:0;border-radius:999px;font-size:14px}
+body[data-v] .mod .ptabs button .ic{display:none}
+body[data-v] .mod .ptabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+body[data-v] .mod .vsw{padding:0}body[data-v] .modb,body[data-v] .modp{padding-left:0;padding-right:0}
+/* 방문 계획: 경로 지도를 위에 고정해요 */
+body[data-v=plan] #pmap{position:fixed;top:var(--hd);left:0;right:0;height:40dvh!important;margin:0;z-index:-3}
+body[data-v=plan] .pmapc .psec{display:none}
+body[data-v=plan] .pgrid>.pmapc{border-top:0;margin-top:20px;padding-top:0!important}
+body[data-v=lost] #lost{border-top:0;padding-top:36px}
+}
 </style>
 <script>if(new URLSearchParams(location.search).get('only')==='story')document.documentElement.classList.add('only-story')</script>
 </head>
