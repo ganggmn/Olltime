@@ -93,15 +93,14 @@ const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending',fb=STATE=
  const wx=()=>[`${N.temp}도`,N.ptype&&N.ptype!=='없음'?N.ptype:'',N.air?`미세먼지 ${N.air}`:''].filter(Boolean).map(x=>`<span class="nw">${esc(x)}</span>`).join(' · ');
  const rows=live?(WV?[['혼잡도',`<span>사람 <b class="${LVC(N.lvl)}" style="font-weight:600">${esc(N.lvl)}</b> <span class="nw">${num(N.lo)}~${num(N.hi)}명</span></span>`+park],['날씨',wx()]]:[['주차장',park],['날씨',wx()]]):pend?[['주차장',park],['날씨',ph]]:[['주차장',park],['날씨','연결 안 됨']];
  $('#facts').innerHTML=rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
- /* 이번 주(오늘 ~ 일요일) 공연을 다 보여줘요. 이번 주에 없으면 다음 공연 날. 줄을 누르면 그 공연으로 방문 계획, 예매처가 있으면 오른쪽에 '예매하기' */
+ /* 이번 주(오늘 ~ 일요일) 공연을 다 보여줘요. 이번 주에 없으면 다음 공연 날. 줄을 누르면 그 공연으로 방문 계획 */
  const wkEnd=(()=>{const x=new Date(TODAY+'T12:00:00+09:00'),w=x.getUTCDay();x.setUTCDate(x.getUTCDate()+(w?7-w:0));return x.toISOString().slice(0,10)})();
  const AI=SHOWS.map((s,i)=>({s,i})),WK=AI.filter(o=>o.s.d>=TODAY&&o.s.d<=wkEnd),SH=WK.length?WK:NEXTD?AI.filter(o=>o.s.d===NEXTD):[];
  if(!SH.length){$('#today').innerHTML='';return}
- const dl=d=>d===TODAY?'오늘':dayShort(d).replace(/ (.)$/,' ($1)'),CH=ic('chevron-right'),bkey=s=>`${s.d}|${s.venue}|${s.t}`;
+ const dl=d=>d===TODAY?'오늘':dayShort(d).replace(/ (.)$/,' ($1)'),CH=ic('chevron-right');
  const shr=SH.map(({s,i},k)=>{const first=!k||SH[k-1].s.d!==s.d,nb=SH[k+1]&&SH[k+1].s.d===s.d?' class="nb"':'',tm=s.run?`<span class="tm">${s.t}–${hm(pred(s).end)}</span> · ${esc(s.venue)}`:`<span class="tm">${s.t}</span> · ${esc(s.venue)} · 종료 미정`;
-  return`<li${nb}><a class="rw" href="#plan" data-i="${i}" aria-label="${dl(s.d)} ${s.t} ${esc(s.name)} 방문 계획 짜기"><span class="dt">${first?`<b class="d1">${dl(s.d)}</b>`:''}</span><span>${esc(s.name)}<span class="cap">${tm}</span></span>${CH}</a><span class="bk" data-k="${esc(bkey(s))}"></span></li>`}).join('');
- $('#today').innerHTML=`<h2 class="h-sub">${WK.length?'이번 주 공연':'다음 공연'}</h2><ul class="shl wk">${shr}</ul><p class="cap">출처: 올림픽공원 공연 일정</p>`;
- SH.forEach(({s})=>bookOf(s).then(u=>{const b=[...$$('#today .bk')].find(x=>x.dataset.k===bkey(s));if(u&&b&&!b.firstChild){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='예매하기';b.appendChild(a)}}))};
+  return`<li${nb}><a class="rw" href="#plan" data-i="${i}" aria-label="${dl(s.d)} ${s.t} ${esc(s.name)} 방문 계획 짜기"><span class="dt">${first?`<b class="d1">${dl(s.d)}</b>`:''}</span><span>${esc(s.name)}<span class="cap">${tm}</span></span>${CH}</a></li>`}).join('');
+ $('#today').innerHTML=`<h2 class="h-sub">${WK.length?'이번 주 공연':'다음 공연'}</h2><ul class="shl wk">${shr}</ul><p class="cap">출처: 올림픽공원 공연 일정</p>`;};
 $('#today').addEventListener('click',e=>{const a=e.target.closest('a[data-i]');if(!a)return;const s=SHOWS[+a.dataset.i];if(!s)return;P.auto=false;P.day=s.d;P.what='show';P.show=+a.dataset.i;P.mode=null;renderQ();renderPass(true)});
 
 /* 지도 */
@@ -414,7 +413,6 @@ const LISTR={a:null,b:null};
 /* KOPIS 공연목록의 시설 이름은 '올림픽공원'까지만 와요(공연장 이름 없음). 그래서 공연 이름으로 먼저 맞추고,
    이름으로 못 찾으면 시설 이름에 공연장이 적힌 것이 하나뿐일 때만 그걸 써요 */
 const pickPoster=(rows,s,row)=>{const VK={'KSPO DOME':['KSPO','체조'],'올림픽홀':['올림픽홀'],'핸드볼경기장':['핸드볼','티켓링크']},nz=x=>String(x||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''),dd=s.d.replace(/-/g,'.');const C=(rows||[]).filter(r=>r.poster&&/^https?:\/\/(www\.)?kopis\.or\.kr\//.test(r.poster)&&/올림픽공원|KSPO|체조|핸드볼|올림픽홀|티켓링크/.test(r.fcltynm||'')&&(!r.prfpdfrom||(r.prfpdfrom<=dd&&dd<=(r.prfpdto||r.prfpdfrom))));const b=nz(s.short),c=nz(s.name),hit=C.find(r=>{const a=nz(r.prfnm);return a&&((b.length>=2&&a.includes(b))||(c.length>=2&&(a.includes(c)||c.includes(a))))});if(hit)return row?hit:hit.poster.replace(/^http:/,'https:');const v=C.filter(r=>(VK[s.venue]||[]).some(k=>String(r.fcltynm||'').includes(k)));return v.length===1?(row?v[0]:v[0].poster.replace(/^http:/,'https:')):(row?null:'')};
-const BOOK={},bookOf=s=>{const key=`${s.d}|${s.venue}|${s.t}`;return BOOK[key]||(BOOK[key]=(async()=>{try{const d8=s.d.replace(/-/g,''),inR=LISTR.a&&d8>=LISTR.a&&d8<=LISTR.b,r=pickPoster(await kopisRows(inR?LISTR.a:d8,inR?LISTR.b:d8),s,true);if(!r||!/^PF\d{4,9}$/.test(r.mt20id||''))return'';const j=await getJSON(`/api/kopis?t=detail&id=${r.mt20id}`,6000),m=j&&j.ok&&j.rows&&j.rows[0]&&String(j.rows[0].relates||'').match(/<relateurl>\s*(https?:\/\/[^<\s]+)\s*<\/relateurl>/);return m?m[1].replace(/&amp;/g,'&'):''}catch(e){return''}})())};
 /* 같은 공연을 받는 중에 목록이 다시 그려져도 같은 결과를 기다리게, 값이 아니라 기다리는 약속을 담아 둬요 */
 const posterOf=s=>{const key=`${s.d}|${s.venue}|${s.t}`;return POSTER[key]||(POSTER[key]=(async()=>{try{const d8=s.d.replace(/-/g,''),inR=LISTR.a&&d8>=LISTR.a&&d8<=LISTR.b;return pickPoster(await kopisRows(inR?LISTR.a:d8,inR?LISTR.b:d8),s)}catch(e){return''}})())};
 /* 오늘이면 t분 무렵 올림픽공원 혼잡 단계(서울시 실측·예보에서 가장 가까운 값), 아니면 null */
@@ -636,8 +634,11 @@ const etaOf=(t,now)=>{if(t.cd==='2')return null;
  if(/전역 (도착|출발|진입)/.test(t.msg))return el<60?{s:90,x:'1정거장 전'}:mins(90-el);
  m=t.msg.match(/(\d+)분\s*(?:(\d+)초)?\s*후/);if(m)return mins(+m[1]*60+(+m[2]||0)-el);
  return null};
-const renderTrain=()=>{const box=$('#train');
- if(!TRAIN||!TRAIN.ok||Date.now()-Date.parse(TRAIN.fetchedAt)>600000){box.hidden=true;return}
+/* 밤(01:00~05:30)이나 받은 자료에 열차가 하나도 없는 늦은 밤에는 숨기지 않고 미운행으로 보여줘요 */
+const OFF=[[5,'둔촌동 방면'],[5,'방이 방면'],[9,'둔촌오륜 방면'],[9,'한성백제 방면']];
+const trainOff=(box,src)=>{box.hidden=false;box.innerHTML=`<h2 class="h-sub">올림픽공원역 다음 열차</h2><ul class="shl trl">${OFF.map(([n,w])=>`<li class="off"><span class="t">${lnPill(n)}</span><span>${w}</span><span class="eta">미운행</span></li>`).join('')}</ul>${src?'<p class="cap">출처: 서울시</p>':''}`};
+const renderTrain=()=>{const box=$('#train'),km=Math.floor((Date.now()+9*36e5)%864e5/6e4),night=km>=60&&km<330,late=km>=1380||km<330;
+ if(!TRAIN||!TRAIN.ok||Date.now()-Date.parse(TRAIN.fetchedAt)>600000){if(night)return trainOff(box,false);box.hidden=true;return}
  const now=Date.now(),G=new Map();
  for(const t of TRAIN.list){const ln=LINE(t.id),e=ln&&etaOf(t,now);if(!e)continue;
   const way=((t.line.split(' - ')[1]||'').replace(/\s*\(.*$/,'').replace(/방면$/,' 방면').trim())||t.updn,k=t.id+'|'+t.updn;
@@ -645,7 +646,7 @@ const renderTrain=()=>{const box=$('#train');
  const rows=[...G.values()].sort((a,b)=>a.id.localeCompare(b.id)||a.way.localeCompare(b.way)).map(g=>{const ts=g.ts.sort((a,b)=>a.s-b.s).slice(0,2);
   return`<li><span class="t">${lnPill(+g.id-1000)}</span><span>${esc(g.way)}<span class="cap">${[...new Set(ts.map(x=>x.d))].map(esc).join(', ')}</span></span><span class="eta">${ts.map((x,i)=>i?`<span>${x.x}</span>`:`<b>${x.x}</b>`).join('')}</span></li>`}).join('');
  const at=TRAIN.list.map(t=>t.at).sort().pop()||'';
- if(!rows){box.hidden=true;return}
+ if(!rows){if(night||late)return trainOff(box,true);box.hidden=true;return}
  box.hidden=false;box.innerHTML=`<h2 class="h-sub">올림픽공원역 다음 열차</h2><ul class="shl trl">${rows}</ul><p class="cap">출처: 서울시${at?` · ${esc(at.slice(11,16))}`:''}</p>`};
 /* 걷는 길 앞으로 30분 (KSPO DOME 공연 날)
    걷는 인원(10분) = 방향별 공연 뒤 합 × 10분 몫(2025 공연 날 60일, 출차가 몰리기 시작한 때 기준)
