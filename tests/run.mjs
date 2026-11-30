@@ -339,5 +339,6 @@ await test('공휴일 API(/api/shows?view=hol): 특일 정보 JSON·XML·한 건
   ok(m.holList(m.holItems(JSON.stringify({ response: { body: { items: '' } } }))).length === 0);
   const k = process.env.DATA_GO_KR_KEY; delete process.env.DATA_GO_KR_KEY; const r = mkRes(); await m.default({ query: { view: 'hol' } }, r); ok(r.code === 503 && r.body.ok === false); if (k) process.env.DATA_GO_KR_KEY = k; });
 
+await test('지하철: 밤(01:00~05:30)에는 서울시 자료에 열차가 남아 있어도 미운행', () => { const i = app.indexOf('const renderTrain='), body = app.slice(i, app.indexOf('\n', app.indexOf("box.innerHTML=`<h2 class=\"h-sub\">올림픽공원역 다음 열차</h2><ul class=\"shl trl\">${rows}", i))); ok(/night=km>=60&&km<330/.test(body)); ok(body.indexOf('if(night)return trainOff(') < body.indexOf('const now=Date.now()'), '자료를 보기 전에 밤인지 먼저 봄'); });
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }

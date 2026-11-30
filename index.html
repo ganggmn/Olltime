@@ -1716,11 +1716,12 @@ const etaOf=(t,now)=>{if(t.cd==='2')return null;
  if(/전역 (도착|출발|진입)/.test(t.msg))return el<60?{s:90,x:'1정거장 전'}:mins(90-el);
  m=t.msg.match(/(\d+)분\s*(?:(\d+)초)?\s*후/);if(m)return mins(+m[1]*60+(+m[2]||0)-el);
  return null};
-/* 밤(01:00~05:30)이나 받은 자료에 열차가 하나도 없는 늦은 밤에는 숨기지 않고 미운행으로 보여줘요 */
+/* 밤(01:00~05:30)에는 열차가 다니지 않으니, 서울시 자료에 열차가 남아 있어도 미운행으로 보여줘요. 늦은 밤(23시~)에 자료에 열차가 하나도 없을 때도 미운행 */
 const OFF=[[5,'둔촌동 방면'],[5,'방이 방면'],[9,'둔촌오륜 방면'],[9,'한성백제 방면']];
 const trainOff=(box,src)=>{box.hidden=false;box.innerHTML=`<h2 class="h-sub">올림픽공원역 다음 열차</h2><ul class="shl trl">${OFF.map(([n,w])=>`<li class="off"><span class="t">${lnPill(n)}</span><span>${w}</span><span class="eta">미운행</span></li>`).join('')}</ul>${src?'<p class="cap">출처: 서울시</p>':''}`};
 const renderTrain=()=>{const box=$('#train'),km=Math.floor((Date.now()+9*36e5)%864e5/6e4),night=km>=60&&km<330,late=km>=1380||km<330;
- if(!TRAIN||!TRAIN.ok||Date.now()-Date.parse(TRAIN.fetchedAt)>600000){if(night)return trainOff(box,false);box.hidden=true;return}
+ if(night)return trainOff(box,!!(TRAIN&&TRAIN.ok));
+ if(!TRAIN||!TRAIN.ok||Date.now()-Date.parse(TRAIN.fetchedAt)>600000){box.hidden=true;return}
  const now=Date.now(),G=new Map();
  for(const t of TRAIN.list){const ln=LINE(t.id),e=ln&&etaOf(t,now);if(!e)continue;
   const way=((t.line.split(' - ')[1]||'').replace(/\s*\(.*$/,'').replace(/방면$/,' 방면').trim())||t.updn,k=t.id+'|'+t.updn;
@@ -1728,7 +1729,7 @@ const renderTrain=()=>{const box=$('#train'),km=Math.floor((Date.now()+9*36e5)%8
  const rows=[...G.values()].sort((a,b)=>a.id.localeCompare(b.id)||a.way.localeCompare(b.way)).map(g=>{const ts=g.ts.sort((a,b)=>a.s-b.s).slice(0,2);
   return`<li><span class="t">${lnPill(+g.id-1000)}</span><span>${esc(g.way)}<span class="cap">${[...new Set(ts.map(x=>x.d))].map(esc).join(', ')}</span></span><span class="eta">${ts.map((x,i)=>i?`<span>${x.x}</span>`:`<b>${x.x}</b>`).join('')}</span></li>`}).join('');
  const at=TRAIN.list.map(t=>t.at).sort().pop()||'';
- if(!rows){if(night||late)return trainOff(box,true);box.hidden=true;return}
+ if(!rows){if(late)return trainOff(box,true);box.hidden=true;return}
  box.hidden=false;box.innerHTML=`<h2 class="h-sub">올림픽공원역 다음 열차</h2><ul class="shl trl">${rows}</ul><p class="cap">출처: 서울시${at?` · ${esc(at.slice(11,16))}`:''}</p>`};
 /* 걷는 길 앞으로 30분 (KSPO DOME 공연 날)
    걷는 인원(10분) = 방향별 공연 뒤 합 × 10분 몫(2025 공연 날 60일, 출차가 몰리기 시작한 때 기준)
