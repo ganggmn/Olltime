@@ -328,7 +328,7 @@ html:not(.only-story) #story{display:none}
 .secsub{color:var(--ink-2);margin:-12px 0 24px;max-width:680px}
 @media(max-width:760px){.modb,.modp{padding-left:16px;padding-right:16px}.h-i{margin-top:0}}
 /* 3판: 설명 대신 숫자 */
-.h-t h1{font-size:48px;line-height:1.2;letter-spacing:-.03em}
+.h-t h1{font-size:40px;line-height:1.25;letter-spacing:-.03em}
 .hnum{margin-top:8px;font-size:24px;line-height:1.3;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;min-height:1.3em}
 .acts{margin-top:28px}
 .mob{display:none}
@@ -345,7 +345,7 @@ html:not(.only-story) #story{display:none}
 .kv dt{color:var(--ink-2)}
 .kv dd{margin:0;font-variant-numeric:tabular-nums}
 .ins .kv{margin-top:16px}
-@media(max-width:960px){.hgrid{grid-template-areas:"t" "i" "m"}.mob{display:inline}.h-t h1{font-size:40px}.kv div{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:960px){.hgrid{grid-template-areas:"t" "i" "m"}.mob{display:inline}.h-t h1{font-size:32px}.kv div{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.hgrid{grid-template-areas:"t" "m" "i"}.h-i{margin-top:12px}}
 /* 3판 2차: 가독성·상태 색 */
 .fx summary{display:block;cursor:pointer;list-style:none}
@@ -675,7 +675,7 @@ html:not(.only-story) #story{display:none}
 .wcn{font-size:16px;font-weight:400;display:flex;align-items:center;gap:8px}
 .wcn em{font-style:normal;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--bg)}
 .wcm{font-size:14px;color:var(--ink-2);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wcat{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line-weak);margin-top:4px}
+.wcat{display:flex;flex-wrap:wrap;gap:0 16px;border-bottom:1px solid var(--line-weak);margin-top:4px}
 .wcat button{all:unset;cursor:pointer;padding:8px 0;font-size:15px;color:var(--ink-2);white-space:nowrap;box-shadow:inset 0 -2px 0 transparent}
 .wcat button[aria-pressed=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
 .wcat button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
