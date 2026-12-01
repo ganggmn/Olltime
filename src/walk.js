@@ -126,7 +126,7 @@ const walkPass=({org,C,m,dep})=>{const PLc=P.place!=null?WPLACE[P.place]:null,c=
  if(PLc){const base=dep!=null?dep:today?nowD:null,A=placeAt(PLc,P.day,base!=null?(base+ride+w)%1440:null);
   if(A.off)off=A.off;else if(A.at!=null){dep=r5(A.at-ride-w);if(today&&dep<nowD)dep=nowD;msg=A.txt}else if(dep==null&&today)dep=nowD}
  /* 공원 출입 시간에 맞추기 */
- if(!off&&dep!=null){const F=parkFit(dep,ride,w,PLc?(PLc.k==='picnic'?60:0):c.min,k,today?nowD:null);if(F.off)off='공원 안쪽은 22시까지 들어갈 수 있어요';else{dep=F.dep;if(F.moved&&!PLc)msg='22시 전에 코스를 마쳐요'}}
+ if(!off&&dep!=null){const F=parkFit(dep,ride,w,PLc?(PLc.k==='picnic'?60:0):c.min,k,today?nowD:null);if(F.off)off='공원 안쪽은 22시까지 들어갈 수 있어요';else{/* 첫차·출입 시각 때문에 늦춰졌으면 문구도 실제 도착 시각으로 */if(F.dep>dep&&PLc&&msg!=='혼잡하지 않아요')msg=`${hm(F.dep+ride+w)}에 도착해요`;dep=F.dep;if(F.moved&&!PLc)msg='22시 전에 코스를 마쳐요'}}
  const wx=today&&N.temp!=null?(()=>{const J=wjudge(),rain=J.rain;return`<div class="wx1">${ic(rain?'umbrella':'thermometer')}<span><b>${num1(N.temp)}°</b><i>${rain?esc(N.ptype):'비 없음'}${J.f!=null?` · 체감 ${num1(J.f)}°`:''}</i></span></div>`})():'';
  if(off||dep==null)return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b class="pof">${off?(/휴관/.test(off)?'휴관':'마감'):'언제든'}</b><p class="pmsg">${esc(off==='월요일 휴관'?'월요일은 문을 닫아요':off==='휴관일'?'이날은 문을 닫아요':off||'시간 제한 없이 이용할 수 있어요')}</p></div>${wx}</div>${modeRows(C.M,k)}${off?`<p class="prt">${PLc?'다른 날짜나 다른 곳을 골라 주세요':/22시/.test(off)?'더 짧은 코스나 다른 이동수단, 다른 날짜를 골라 주세요':'더 짧은 코스나 다른 날짜를 골라 주세요'}</p>`:''}`;
  const t0=dep+ride+w;let R_;

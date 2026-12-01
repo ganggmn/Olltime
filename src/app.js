@@ -500,7 +500,7 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
  else if(!sh&&!P.auto&&org&&wM&&(wDep!=null||P.place!=null))$('#pass').innerHTML=walkPass({org,C:wC,m:wM,dep:wDep});
  PMS=P.auto?{}:{venue:sh?sh.venue:'',sub:sh?`${sh.t} ${sh.short}`:'',st:pst,walk:pwk,path:ppath,wtxt:pwt,kw:pst&&sh?kwKey(pst.name,sh.venue,P.acc):null};if(!sh&&!P.auto)walkMap(PMS);drawPmap();fitPmap();ptlFade();
  $('#pkakao').href=kakao;
- if(say)$('#srPass').textContent=`${title}. ${bigT}${/^(에|까지|부터|전후|이면)/.test(msg||bigS)?'':' '}${msg||bigS}.${modeTxt?' '+modeTxt+'.':''}`};
+ if(say)$('#srPass').textContent=P.auto?(org?'일정을 정해 주세요.':'출발지를 정해 주세요.'):`${title}. ${bigT}${/^(에|까지|부터|전후|이면)/.test(msg||bigS)?'':' '}${msg||bigS}.${modeTxt?' '+modeTxt+'.':''}`};
 
 /* 그래프 */
 const mk=(id,label,fn)=>{const s=$(id);s.setAttribute('aria-label',label);const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(W)s.innerHTML=fn(W,H)};new ResizeObserver(draw).observe(s)};
