@@ -326,11 +326,11 @@ await test('장소 운영 시간: 월요일 휴관, 겨울 주말·공휴일 단
   ok(JSON.stringify(W.placeDay(mus, '2026-12-25').h) === '[540,1080]', '공휴일(예비 목록)'); W.setHols([]); ok(JSON.stringify(W.placeDay(mus, '2026-12-25').h) === '[540,1140]', '공휴일 목록을 바꾸면 따라 바뀜'); W.setHols(WP.hol.list);
   ok(W.placeAt(mus, '2026-12-01', 50).at === 540); ok(W.placeAt(mus, '2026-12-01', 700).go); ok(W.placeAt(mus, '2026-12-01', 1100).off);
   const k = W.placeAt(kid, '2026-12-01', 50); ok(k.at === 560 && /9:30 회차/.test(k.txt), JSON.stringify(k)); ok(W.placeAt(kid, '2026-12-01', 1000).off); ctx.NOWM = 1200; ok(W.placeNow(kid, '2026-12-01').st === '오늘 끝남'); });
-await test('첫 화면 큰 제목(오늘 문구): 밤에는 나들이 문구 없음, 눈 소식이면 커피, 맞는 문구 없는 주말·공휴일은 맘껏 휴식·평일은 원래 제목, 혼잡하면 안전 문구, 주차 만차 예상 알림, 체감온도는 한 곳에서', () => { const [ctx, W] = walkEnv();
+await test('첫 화면 큰 제목(오늘 문구): 밤에는 나들이 문구 없음, 눈 소식이면 커피, 맞는 문구 없는 주말·공휴일은 맘껏 휴식·평일은 원래 제목, 미세먼지 나쁨이면 실내 구경(닫혔으면 짧은 산책), 혼잡하면 안전 문구, 주차 만차 예상 알림, 체감온도는 한 곳에서', () => { const [ctx, W] = walkEnv();
   ctx.NOWM = 60; ok(W.moodLine() === null, '평일 새벽'); ctx.TODAY = '2026-12-05'; ok(/맘껏/.test(W.moodLine().t), '주말 새벽은 맘껏 휴식'); ctx.TODAY = '2026-12-01'; ctx.NOWM = 600; ok(W.moodLine().t === '오늘은 여유롭게|산책하기 좋은 날이에요');
   ctx.PARK = { sum: 2100 }; ok(/주차장은 만차가 예상돼요/.test(W.moodLine().t)); ctx.PARK = { sum: 1000 };
   ctx.N = { ...ctx.N, lvl: '혼잡' }; const b = W.moodLine(); ok(/안전/.test(b.t) && b.k === null); ctx.N = { ...ctx.N, lvl: '여유', ptype: '비' }; ok(W.moodLine().k === 'indoor', '비 오는 날 실내'); ctx.N = { ...ctx.N, ptype: '눈' }; ok(/커피 한 잔/.test(W.moodLine().t), '눈 소식');
-  ctx.N = { ...ctx.N, ptype: '없음', air: '나쁨' }; ok(W.moodLine() === null, '평일 미세먼지 나쁨이면 원래 제목'); ctx.TODAY = '2026-12-06'; ok(/맘껏/.test(W.moodLine().t), '주말이면 맘껏 휴식'); ctx.TODAY = '2026-12-01'; ctx.N = { ...ctx.N, air: '보통' };
+  ctx.N = { ...ctx.N, ptype: '없음', air: '나쁨' }; const a1 = W.moodLine(); ok(a1.t === '오늘은 미세먼지가 나빠요|실내 구경 어때요?' && a1.k === 'indoor', '미세먼지 나쁨, 실내 구경할 곳이 열려 있음'); ctx.NOWM = 1200; const a2 = W.moodLine(); ok(a2.t === '오늘은 미세먼지가 나빠요|산책은 짧게 다녀오세요' && a2.k === 'short', '미세먼지 나쁨, 실내 구경할 곳이 닫힘'); ctx.NOWM = 600; ctx.N = { ...ctx.N, air: '매우나쁨' }; ok(/미세먼지가 나빠요/.test(W.moodLine().t), '매우 나쁨도 같은 문구'); ctx.TODAY = '2026-12-06'; ok(/미세먼지가 나빠요/.test(W.moodLine().t), '주말에도 미세먼지 문구'); ctx.TODAY = '2026-12-01'; ctx.N = { ...ctx.N, air: '보통' };
   ctx.N = { ...ctx.N, ptype: '없음', feel: 5 }; ok(W.feelNow() === 5, '서울시 값'); ctx.N = { ...ctx.N, feel: null, temp: 2, wind: 4 }; ok(W.feelNow() < 2, '기상청 식');
   ok((app.match(/feelKMA|Math\.atan\(\.151977/g) || []).length === 0, 'app.js에 체감 계산이 따로 있음'); });
 await test('공휴일 API(/api/shows?view=hol): 특일 정보 JSON·XML·한 건·빈 달을 모두 읽고, 키가 없으면 503', async () => { const m = await import(path.join(ROOT, 'api/shows.js'));
