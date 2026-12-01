@@ -215,18 +215,16 @@ const renderView=reset=>{
   PKB=IV.filter(([a,b])=>b-a>=10).map(([a,b])=>[a,b,0,`만차 ${hm(a)}–${hm(b)}`]).concat(PI?[[PI[0],PI[1],1,`만차 예상 ${PI[0]<=nw+5?'~':hm(PI[0])+'–'}${hmX(PI[1])}`]]:[]);paintMood();
   $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(used.has(-1)?'<span><i class="na"></i>자료 없음</span>':'')+'<span><i class="pd"></i>예상</span><span>'+(STATE==='live'?'사람 수: 지금까지 서울시 실측 · 이후는 서울시 예보':'사람 수: 서울시 자료를 받지 못해 비어 있어요')+'</span>';
   $('#mapleg').innerHTML=MAPLEG}
- else{/* 미리 보기도 오늘처럼 1시간 = 1칸, 두 줄.
-     위 줄 = 공연 시간대(그 1시간에 20분 넘게 걸친 때: 입차 몰림·공연·출차 몰림), 아래 줄 = 주차 예상(2025 같은 종류 공연 날 기록, 1시간 안 가장 높은 단계, 점선) */
-  const ps=viewShows.map(pred),ph=m=>ps.some(p=>m>=p.st&&m<p.end)?2:ps.some(p=>m>=p.outA&&m<p.outB)?3:ps.some(p=>m>=p.inA&&m<p.inB)?1:0,PHC=['',C_IN,C_SHOW,C_OUT],PHN=['공연 시간대 아님','입차 몰림','공연','출차 몰림'];
-  const cells=[];for(let h=X0;h<X1;h+=60){const c=[0,0,0,0];for(let t=h+5;t<h+60;t+=10)c[ph(t)]++;let v=0;[2,3,1].forEach(i=>{if(!v&&c[i]>=2)v=i});cells.push(v)}
-  st.className='strip cells';st.innerHTML=cells.map((v,k)=>`<span${v?` style="background:${PHC[v]}"`:' class="na"'} title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} ${PHN[v]}"></span>`).join('');
+ else{/* 미리 보기도 오늘과 같은 모양: 1시간 = 1칸, 인원·주차 두 줄, 모두 예상이라 점선 칸.
+     인원: 서울시는 오늘 것만 예보해서 다른 날은 자료 없음. 주차: 2025 같은 종류 공연 날 기록(1시간 안 가장 높은 단계) */
+  st.className='strip cells';st.innerHTML=Array.from({length:(X1-X0)/60},(_,k)=>`<span class="na" title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} 자료 없음"></span>`).join('');
   const occ=t=>refAt(TREF,t)[1],PS=v=>{const r=v/2200;return r>=.9?3:r>=.7?2:r>=.5?1:0},PNM=['여유','보통','약간 혼잡','만차'];
   const PC=[];for(let h=X0;h<X1;h+=60){let mx=0;for(let t=h+5;t<h+60;t+=10)mx=Math.max(mx,occ(t));PC.push(PS(mx))}
   $('#strip2').innerHTML=PC.map((v,k)=>`<span class="pd p${v}" title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} 주차 ${PNM[v]} (예상)"></span>`).join('');
-  /* 만차 예상 괄호(2,200대의 90% 이상, 10분 간격) */
+  /* 만차 예상 괄호(2,200대의 90% 이상) */
   const IV=[];let cur=null;for(let t=X0;t<X1;t+=10){if(occ(t)>=2200*.9){if(cur&&t-cur[1]<=10)cur[1]=t+10;else{cur=[t,t+10];IV.push(cur)}}}
   PKB=IV.filter(([a,b])=>b-a>=20).map(([a,b])=>[a,b,1,`만차 예상 ${hm(a)}–${hmX(b)}`]);
-  $('#sleg').innerHTML=`<span class="lh">공연</span>`+SW(C_IN,'입차 몰림')+SW(C_SHOW,'공연')+SW(C_OUT,'출차 몰림')+`<span class="lh">주차 (예상)</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'만차')+'<span>2025 같은 종류 공연 날 기록</span>';
+  $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+'<span><i class="na"></i>자료 없음</span><span><i class="pd"></i>예상</span><span>사람 수: 서울시 예보는 오늘 것만 있어요 · 주차: 2025 같은 종류 공연 날 기록</span>';
   $('#mapleg').innerHTML=MAPLEG}
  /* 공연 괄호: 이름 + 시작–끝. 끝 미정이면 오른쪽을 열어 둬요 */
  $('#shows').innerHTML=viewShows.map(s=>{const p=pred(s),b=Math.min(X1,p.end);return`<div class="sb${s.run?'':' open'}" style="left:${pct(p.st)}%;width:${pct(b)-pct(p.st)}%"><b>${esc(s.short||s.name)} ${s.t}${s.run?'–'+hmX(p.end):'~'}</b></div>`}).join('');
@@ -246,7 +244,7 @@ new ResizeObserver(()=>placeShows()).observe($('#shows'));
 const placePk=()=>{const box=$('#pk'),W=box.clientWidth,rows=[];let n=0;
  for(const sb of box.querySelectorAll('.pb')){const b=sb.querySelector('b');b.style.transform='';const x0=sb.offsetLeft,bw=b.offsetWidth,dx=Math.max(0,x0+bw-W);if(dx)b.style.transform=`translateX(${-dx}px)`;
   const a=x0-dx,z=Math.max(x0+bw-dx,x0+sb.offsetWidth);let r=0;while(rows[r]&&rows[r].some(([p,q])=>a<q+12&&z>p-12))r++;(rows[r]=rows[r]||[]).push([a,z]);sb.style.top=r*24+'px';n=Math.max(n,r+1)}
- const two=true,base=two?38:14,h=n?base+6+n*24:base,trk=$('.track');trk.style.height=h+'px';box.style.top=(base+6)+'px';$('#nowmk').style.height=(base+6)+'px';tr.style.setProperty('--th',(h+6)+'px');tr.style.setProperty('--tl',(base+6)+'px');/* 줄 이름: 오늘은 인원·주차, 미리 보기는 공연·주차(서울시는 다른 날 인원 예보를 내지 않아요) */{const rl=$('.rl');rl.style.visibility='';rl.firstElementChild.textContent=VIEW===TODAY?'인원':'공연'}};
+ const two=true,base=two?38:14,h=n?base+6+n*24:base,trk=$('.track');trk.style.height=h+'px';box.style.top=(base+6)+'px';$('#nowmk').style.height=(base+6)+'px';tr.style.setProperty('--th',(h+6)+'px');tr.style.setProperty('--tl',(base+6)+'px');/* 줄 이름(인원·주차)은 오늘과 미리 보기 모두 같아요 */$('.rl').style.visibility=''};
 new ResizeObserver(()=>placePk()).observe($('#pk'));
 const drawNow=()=>{const nm=$('#nowmk'),n=nowC();nm.hidden=VIEW!==TODAY||n<X0||n>X1;nm.style.left=pct(Math.min(X1,Math.max(X0,n)))+'%'};
 /* 막대 아래 시각: 지금이면 '지금 15:40', 옮겼으면 그 시각 */
@@ -595,7 +593,7 @@ if(ONLY)return;
 const icon=n=>/지갑/.test(n)?'wallet':/키/.test(n)?'key-round':/여행용/.test(n)?'luggage':/가방|쇼핑백|파우치/.test(n)?'shopping-bag':/이어폰/.test(n)?'headphones':/워치/.test(n)?'watch':/휴대폰/.test(n)?'smartphone':/카메라/.test(n)?'camera':/선글라스/.test(n)?'glasses':/모자|외투/.test(n)?'shirt':/수첩/.test(n)?'notebook-pen':/킥보드/.test(n)?'bike':'toy-brick';
 let lf='전체';
 const stc=s=>s==='보관 중'?'s-keep':s==='경찰서 이관'?'s-pol':'s-back';
-$('#lf').innerHTML=['전체','보관 중','경찰서 이관','반환 완료'].map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===lf}"><span>${f}</span><span class="n">${f==='전체'?LOST.length:LOST.filter(r=>r.st===f).length}</span></button>`).join('');
+const drawLf=()=>{$('#lf').innerHTML=['전체','보관 중','경찰서 이관','반환 완료'].map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===lf}"><span>${f}</span><span class="n">${f==='전체'?LOST.length:LOST.filter(r=>r.st===f).length}</span></button>`).join('')};drawLf();
 const STOP=/^(근처|부근|주변|잃어버렸어요|잃어버렸어|잃어버림|찾아요|찾고|있어요)$/;
 const renderLost=()=>{const q=$('#lq').value.trim(),syn=[];
  const words=q.toLowerCase().split(/\s+/).map(w=>{const b=w.replace(/(을|를|에서|에|은|는|이|가|도)$/,''),m=SYN[w]||SYN[b];if(m&&m!==b)syn.push([b,m]);return m||b}).filter(w=>w.length>0&&!STOP.test(w));
@@ -610,6 +608,8 @@ const renderLost=()=>{const q=$('#lq').value.trim(),syn=[];
  $('#lm').textContent=!words.length&&!dkey&&lf!=='전체'?`${lf} ${total}건`:words.length||dkey?`${total}건`+syn.map(([a,b])=>` · ${a} = ${b}`).join(''):(()=>{const ds=LOST.map(r=>r.d).sort(),f=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;return`공고 ${LOST.length}건 · ${f(ds[0])}–${f(ds[ds.length-1])} · 보관 중 ${LOST.filter(r=>r.st==='보관 중').length}`})()};
 $('#lf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lf=b.dataset.f;$$('#lf button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderLost()});
 $('#lq').addEventListener('input',renderLost);
+/* 누리집 유실물센터 게시판에서 새 목록을 받아요(/api/shows?view=lost, 1시간마다 새로). 못 받으면 넣어 둔 목록을 그대로 써요 */
+getJSON('/api/shows?view=lost',9000).then(j=>{if(!(j&&j.ok&&Array.isArray(j.list)&&j.list.length))return;LOST.length=0;j.list.forEach((r,i)=>LOST.push({i,d:r[0],item:r[1],place:r[2],center:r[3]==='평화'?'평화의광장':'만남의광장',st:r[4]}));drawLf();renderLost()}).catch(()=>{});
 $('#lsc').addEventListener('scroll',e=>{const b=e.currentTarget;b.classList.toggle('end',b.scrollHeight-b.scrollTop-b.clientHeight<4)},{passive:true});
 
 /* 지도 영역 탭: 주차·출입문 / 걷는 길 혼잡 / 오늘 추이. 끼워 넣은 화면은 처음 열 때 불러오고 높이를 내용에 맞춰요 */
