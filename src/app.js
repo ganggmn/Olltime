@@ -126,7 +126,7 @@ const drawMap=()=>{const u=1/K,f=13*u,fs=f.toFixed(2),hs=`paint-order:stroke;str
  const occ=[],box=(x0,y0,x1,y1)=>occ.push([x0,y0,x1,y1]),isx=(r,q)=>Math.max(0,Math.min(r[2],q[2])-Math.max(r[0],q[0]))*Math.max(0,Math.min(r[3],q[3])-Math.max(r[1],q[1]));
  /* 화면 밖으로 나가는 부분은 겹침보다 무겁게 셈 */
  const VW=[vb.x+4*u,vb.y+4*u,vb.x+vb.w-4*u,vb.y+vb.h-4*u],ov=r=>occ.reduce((a,q)=>a+isx(r,q),0)+10*((r[2]-r[0])*(r[3]-r[1])-isx(r,VW));
- {const c=$('.mapctl'),sr=svg.getBoundingClientRect();if(c&&sr.width){const q=c.getBoundingClientRect(),X=px=>vb.x+(px-sr.left)*u,Y=py=>vb.y+(py-sr.top)*u;box(X(q.left)-4*u,Y(q.top)-4*u,X(q.right)+4*u,Y(q.bottom)+4*u)}}
+ {const sr=svg.getBoundingClientRect();if(sr.width)for(const c of [$('.mapctl'),$('.ptabs')]){if(!c||!c.offsetWidth)continue;const q=c.getBoundingClientRect(),X=px=>vb.x+(px-sr.left)*u,Y=py=>vb.y+(py-sr.top)*u;box(X(q.left)-4*u,Y(q.top)-4*u,X(q.right)+4*u,Y(q.bottom)+4*u)}}
  const tx=(x,y,str,o={})=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.f?o.f.toFixed(2):fs}" text-anchor="${o.a||'middle'}"${o.w?' font-weight="600"':''} fill="${o.c||'#0A0A0A'}" style="${hs}">${str}</text>`;
  const rectOf=(x,y,w,a,ff=f)=>{const x0=a==='start'?x:a==='end'?x-w:x-w/2;return[x0-2*u,y-ff*.82,x0+w+2*u,y+ff*.28]};
  /* lines: [[문자열,{w,c}],...] 두 줄까지. cands: [x,y,anchor] */
@@ -162,7 +162,7 @@ const drawMap=()=>{const u=1/K,f=13*u,fs=f.toFixed(2),hs=`paint-order:stroke;str
  dyn.innerHTML=g+lab};
 const BB={x:30,y:8,w:950,h:830};let vb={x:0,y:0,w:1000,h:860};
 const setVB=()=>{svg.setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);{const zi=$('#zin'),zo=$('#zout');if(zi)zi.disabled=vb.w<=260.5;if(zo)zo.disabled=vb.w>=2599.5}const r=svg.getBoundingClientRect(),k=r.width?Math.min(r.width/vb.w,r.height/vb.h):0;if(k&&Math.abs(k-K)>.002){K=k;drawMap()}};
-const fit=()=>{const m=$('#map'),W=m.clientWidth,H=m.clientHeight;if(!W||!H)return;const pad=12,top=W<560?52:0,fw=W-pad*2-(W<560?0:52),fh=H-pad*2-top;const s=Math.min(fw/BB.w,fh/BB.h);vb.w=W/s;vb.h=H/s;vb.x=BB.x-pad/s-(fw/s-BB.w)/2;vb.y=BB.y-(pad+top)/s-(fh/s-BB.h)/2;setVB()};
+const fit=()=>{const m=$('#map'),W=m.clientWidth,H=m.clientHeight;if(!W||!H)return;const pad=12,pt=$('.ptabs'),mr=m.getBoundingClientRect(),top=pt&&pt.offsetWidth?Math.max(0,Math.round(pt.getBoundingClientRect().bottom-mr.top)-pad+4):0,cq=$('.mapctl')?.getBoundingClientRect(),low=!!cq&&cq.top-mr.top>H/2,fw=W-pad*2-(low?0:52),fh=H-pad*2-top-(low?52:0);const s=Math.min(fw/BB.w,fh/BB.h);vb.w=W/s;vb.h=H/s;vb.x=BB.x-pad/s-(fw/s-BB.w)/2;vb.y=BB.y-(pad+top)/s-(fh/s-BB.h)/2;setVB()};
 const zoom=f=>{const m=$('#map'),ar=(m.clientHeight/m.clientWidth)||.72,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w=Math.max(260,Math.min(2600,vb.w*f));vb.h=vb.w*ar;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;setVB()};
 $('#zin').onclick=()=>zoom(.8);$('#zout').onclick=()=>zoom(1.25);$('#zre').onclick=fit;
 new ResizeObserver(fit).observe($('#map'));

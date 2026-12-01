@@ -17,13 +17,13 @@
     <dl class="facts" id="facts"></dl>
   </div>
   <div class="h-m"><div class="mod">
-    <div class="ptabs" role="tablist" aria-label="지도 영역에 보여줄 내용"><button type="button" role="tab" id="pt-map" aria-selected="true" aria-controls="pv-map"><i data-ic="square-parking"></i><span>주차·출입문</span></button><button type="button" role="tab" id="pt-walk" aria-selected="false" aria-controls="pv-walk"><i data-ic="footprints"></i><span>걷는 길 혼잡</span></button><button type="button" role="tab" id="pt-trend" aria-selected="false" aria-controls="pv-trend"><i data-ic="chart-line"></i><span>오늘 추이</span></button></div>
+    <div class="ptabs" role="tablist" aria-label="지도 영역에 보여줄 내용"><button type="button" role="tab" id="pt-map" aria-selected="true" aria-controls="pv-map"><span>주차·출입문</span></button><button type="button" role="tab" id="pt-walk" aria-selected="false" aria-controls="pv-walk"><span>걷는 길 혼잡</span></button><button type="button" role="tab" id="pt-trend" aria-selected="false" aria-controls="pv-trend"><span>오늘 추이</span></button></div>
     <div id="pv-map" role="tabpanel" aria-labelledby="pt-map">
-    <div class="vsw" id="vsw" role="group" aria-label="지도에 보여줄 날" hidden></div>
     <div class="mapbox">
       <div class="map" id="map">__MAPSVG__</div>
       <div class="mapctl"><button type="button" id="zin" aria-label="지도 확대"><i data-ic="plus"></i></button><button type="button" id="zout" aria-label="지도 축소"><i data-ic="minus"></i></button><button type="button" id="zre" aria-label="지도 처음 크기로"><i data-ic="rotate-ccw"></i></button></div>
     </div>
+    <div class="vsw" id="vsw" role="group" aria-label="지도에 보여줄 날" hidden></div>
     <div class="modb">
     <p class="cap mapleg" id="mapleg"></p>
     <div class="tnowrow"><button class="tnow pl" type="button" id="play"><i data-ic="play"></i>하루 재생</button><button class="tnow" type="button" id="tnow" hidden>현재</button></div>
