@@ -1049,6 +1049,7 @@ const moodLine=()=>{const busyL=l=>LVN[l]>=2,soon=CITY.fcst.filter(f=>f[0]>NOWM&
  if(wet)return WPLACE.some(p=>p.k==='indoor'&&placeAt(p,TODAY,NOWM).go)?{t:'오늘은 실내 구경하기|좋은 날이에요',k:'indoor'}:rest();
  if(showOn)return{t:'오늘은 잠깐|걷는 거 어때요?',k:'short'};
  const J=wjudge(),air=!N.air||N.air==='좋음'||N.air==='보통',mo=+TODAY.slice(5,7),f=feelNow()??N.temp,ts=[f,...w2.map(x=>x[1])].filter(t=>t!=null),mild=ts.length>0&&ts.every(t=>t>=15&&t<=24);
+ if(!air)return WPLACE.some(p=>p.k==='indoor'&&placeAt(p,TODAY,NOWM).go)?{t:'오늘은 미세먼지가 나빠요|실내 구경 어때요?',k:'indoor'}:{t:'오늘은 미세먼지가 나빠요|산책은 짧게 다녀오세요',k:'short'};
  if(HOLS.has(TODAY)&&mo>=3&&mo<=8&&air&&mild)return{t:'오늘은 공휴일이에요|피크닉 어때요?',k:'picnic'};
  if(N.lvl==='여유'&&air&&J.k!=='stop'){const pf=PKB.some(b=>b[2]===1&&b[0]<=NOWM+120&&b[1]>NOWM)||(PARK&&PARK.sum>=PCAP0*.9);
   return{t:pf?'산책하기 좋은 날이에요|주차장은 만차가 예상돼요':'오늘은 여유롭게|산책하기 좋은 날이에요',k:J.k==='short'?'short':'all'}}
