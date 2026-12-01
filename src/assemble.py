@@ -80,6 +80,10 @@ def build():
         assert k not in out, k
     OUT.write_text(out, encoding='utf-8')
     print('built', OUT, len(out.encode()), 'bytes')
+    # 화면 언어(한국어·English·中文·日本語): 규칙과 사전을 먼저, 옮기는 코드를 마지막에 붙여 index.html 옆에 i18n.js로 둬요
+    I = SRC / 'i18n'
+    parts = [I / 'rules.js'] + sorted(I.glob('dict_*.js')) + [I / 'core.js']
+    (OUT.parent / 'i18n.js').write_text('\n'.join(p.read_text(encoding='utf-8').rstrip('\n') for p in parts) + '\n', encoding='utf-8')
 
 if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == 'extract':

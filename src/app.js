@@ -41,7 +41,9 @@ const mergeShows=list0=>{const list=(list0||[]).map(s=>s&&s.venue==='핸드볼�
   const same=SHOWS.filter(s=>s.d===g.d&&s.venue===g.venue),ng=list.filter(x=>x.d===g.d&&x.venue===g.venue).length;
   if(same.length===1&&ng===1){same[0].t=g.t;if(g.run)same[0].run=g.run}
   else SHOWS.push({d:g.d,day:lab(g.d),t:g.t,name:g.name,short:g.short||g.name,venue:g.venue,run:g.run||null});n++}
- SHOWS.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t<b.t?-1:a.t>b.t?1:0);return n};
+ SHOWS.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t<b.t?-1:a.t>b.t?1:0);keepNames();return n};
+/* 다른 언어로 볼 때: 공연·출연자 이름은 옮기지 않고, 역 이름은 서울교통공사 다국어 역명으로 */
+function keepNames(){try{window.OLLI18N&&OLLI18N.keep(SHOWS.flatMap(s=>[s.name,s.short,s.by,s.cast]).filter(Boolean))}catch(e){}}
 const VENOK=new Set(['KSPO DOME','올림픽홀','티켓링크 라이브 아레나']);
 if(!ONLY)try{const j=await getJSON('/api/shows',1500);if(j&&j.ok&&Array.isArray(j.list)){mergeShows(j.list);SHOWSRC=j.read_at||''}}catch(e){}
 const EXITP50=45; /* 2025년 큰 공연 28일: 공연 뒤 나가는 차의 절반이 빠진 때는 시작 195분 뒤(러닝타임 150분이면 끝나고 45분 뒤), 90%는 끝나고 110분 뒤 */
@@ -263,6 +265,9 @@ const A0=13*60,A1=25*60,pc=m=>Math.max(0,Math.min(100,(m-A0)/(A1-A0)*100));
 const axis=`<div class="tlax" aria-hidden="true">${[15,18,21,24].map(h=>`<span style="left:${pc(h*60)}%">${h}시</span>`).join('')}</div>`;
 
 __TRAVEL__
+window.OLLI18N_STNS=new Set(ROUTE.st.map(x=>x[0]));keepNames();
+{const f0=TR.find;TR.find=q=>{const r=f0(q);if(r.length||!window.OLLI18N||!/[A-Za-z\u3040-\u30ff\u4e00-\u9fff]/.test(q))return r;return[...new Set(OLLI18N.stnKo(q).flatMap(k=>f0(k)))]}}
+const stnTxt=i=>{const s=TR.name(i)+'역';return window.OLLI18N?OLLI18N.t(s):s};
 const DEST={'KSPO DOME':[37.5192,127.1272],'올림픽홀':[37.5147,127.1276],'티켓링크 라이브 아레나':[37.5173,127.1264],'park':[37.5185,127.1220]};
 /* 노선 표시: 노선색 타원 안에 번호는 크게, '호선'은 작게 (서울시 공식 노선색) */
 const lnPill=n=>`<i class="lp" data-l="${n}"><b>${n}</b><small>호선</small></i>`;
@@ -334,14 +339,15 @@ const toPlan=el=>{if(!el||!matchMedia('(max-width:760px)').matches)return;el.scr
  const nq=q=>q.replace(/\(.*?(\)|$)/g,'').replace(/\s/g,'').replace(/역$/,'');
  const close=()=>{box.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');cur=-1};
  const draw=()=>{box.innerHTML=hits.map((i,k)=>`<button type="button" tabindex="-1" role="option" id="og${k}" data-i="${i}" aria-selected="${k===cur}"><span>${esc(TR.name(i))}</span><span class="lps">${TR.linesOf(i).map(lineP).join('')}</span></button>`).join('');box.hidden=!hits.length;inp.setAttribute('aria-expanded',String(!!hits.length));if(cur>=0)inp.setAttribute('aria-activedescendant','og'+cur);else inp.removeAttribute('aria-activedescendant')};
- const pick=pickOrg=i=>{P.org=i;P.mode=null;inp.value=TR.name(i)+'역';msg.classList.remove('err');msg.textContent=`출발: ${TR.name(i)}역`;close();renderPass(true);toPlan($('#pass'))};
+ const pick=pickOrg=i=>{P.org=i;P.mode=null;inp.value=stnTxt(i);msg.classList.remove('err');msg.textContent=`출발: ${TR.name(i)}역`;close();renderPass(true);toPlan($('#pass'))};
  const miss=()=>{msg.classList.add('err');msg.textContent=`'${inp.value.trim()}' 없음`;if(P.org!==null){P.org=null;try{renderPass(false)}catch(e){}}};
  inp.addEventListener('input',()=>{hits=TR.find(inp.value).slice(0,6);cur=-1;draw();msg.classList.remove('err');msg.textContent=DEF;if(!inp.value.trim()&&P.org!==null){P.org=null;renderPass(true)}});
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(cur>=0)return pick(hits[cur]);const h=TR.find(inp.value);if(h.length)pick(h[0]);else if(inp.value.trim())miss();return}
   if(box.hidden)return;if(e.key==='ArrowDown'){cur=Math.min(hits.length-1,cur+1);draw();e.preventDefault()}else if(e.key==='ArrowUp'){cur=Math.max(0,cur-1);draw();e.preventDefault()}else if(e.key==='Escape')close()});
  box.addEventListener('mousedown',e=>e.preventDefault());
+ addEventListener('olltime:lang',()=>{if(P.org!==null)inp.value=stnTxt(P.org)});
  box.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i)});
- inp.addEventListener('blur',()=>{close();const q=inp.value.trim();if(!q||(P.org!==null&&inp.value===TR.name(P.org)+'역'))return;const h=TR.find(q),ex=h.find(i=>TR.name(i).replace(/\s/g,'')===nq(q));if(ex!==undefined)pick(ex);else if(!h.length)miss()})}
+ inp.addEventListener('blur',()=>{close();const q=inp.value.trim();if(!q||(P.org!==null&&(inp.value===TR.name(P.org)+'역'||inp.value===stnTxt(P.org))))return;const h=TR.find(q),ex=h.find(i=>TR.name(i).replace(/\s/g,'')===nq(q));if(ex!==undefined)pick(ex);else if(!h.length)miss()})}
 
 /* 교통수단 비교 */
 const compare=(dest,hour,hol,show,only)=>{const o=P.org;let t=(only&&TR.transit(o,dest,only))||TR.transit(o,dest),alt=null;
@@ -515,7 +521,7 @@ const renderPass=say=>{let kmode='pt',wxH='',wArr=null,wC=null,wM=null,wDep=null
  if(P.auto){$('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><div class="psl"><div class="psi">${schedList()}</div></div>`;{const el=$('#pshow .psi'),f=()=>el.parentNode.classList.toggle('end',el.scrollHeight-el.scrollTop-el.clientHeight<4);el.addEventListener('scroll',f,{passive:true});f()}fillThumbs();fitPmap()}else{const p=sh&&pred(sh),[ti,by]=sh?showHead(sh):[title,sub],key=sh?`${sh.d}|${sh.venue}|${sh.t}`:'';
   const dl=sh?[['공연 날짜',sh.day.replace(/\s?(.)요일$/,' ($1)')],['공연 시각',p.assumed?`${sh.t} ~`:`${sh.t} ~ ${hm(p.end)}`],['장소',sh.venue]]:[['날짜',P.day==='none'?'공연 없는 날':dayShort(P.day).replace(/\s(.)$/,' ($1)')],['장소','올림픽공원']];
   if(!sh){$('#pshow').innerHTML=walkLeft();wcatFit()}else
-  $('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><h3 id="passH" tabindex="-1">${esc(ti)}</h3>${by?`<p class="pby">${esc(by)}</p>`:''}<div class="ppos" id="ppos" data-k="${esc(key)}"><span>${esc(destName)}</span></div>${sh?`<p class="pbk" id="pbk" data-k="${esc(key)}" hidden></p>`:''}<dl class="pdl">${dl.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;fitPmap();
+  $('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><h3 id="passH" tabindex="-1">${esc(ti)}</h3>${by?`<p class="pby" translate="no">${esc(by)}</p>`:''}<div class="ppos" id="ppos" data-k="${esc(key)}"><span>${esc(destName)}</span></div>${sh?`<p class="pbk" id="pbk" data-k="${esc(key)}" hidden></p>`:''}<dl class="pdl">${dl.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;fitPmap();
   if(sh)posterOf(sh).then(u=>{const b=$('#ppos');if(!u||!b||b.dataset.k!==key)return;const im=new Image();im.alt=`${sh.name} 포스터`;im.referrerPolicy='no-referrer';im.onload=()=>{if(b.isConnected&&b.dataset.k===key){b.textContent='';b.appendChild(im);b.classList.add('has')}};im.src=u});
   if(sh)bookOf(sh).then(u=>{const b=$('#pbk');if(!u||!b||b.dataset.k!==key)return;b.innerHTML=`<a href="${esc(u)}" target="_blank" rel="noopener">예매하기${ic('chevron-right')}</a>`;b.hidden=false})}
  /* 오른쪽: 공연장 지도와 길찾기 */

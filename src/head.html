@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>올타임 올림픽공원</title>
 <meta name="description" content="올림픽공원 지금 혼잡도와 공연 날 언제 가고 언제 나오면 덜 붐비는지 알려줘요. 서울시 실시간 도시데이터와 한국체육산업개발 공공데이터 기반.">
@@ -306,6 +307,10 @@ h1{font-size:28px;line-height:1.35}h2{font-size:20px;line-height:1.5}.ins .bign{
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .hubgo{font-size:14px;line-height:1;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--surface);white-space:nowrap;flex:none}
 .hubgo:hover{background:var(--surface-2)}
+/* 언어 고르기: 운영·검증 단추와 같은 모양의 아이콘 단추, 누르면 아래로 목록 */
+.lang{position:relative;flex:none;margin-right:-26px}.langb{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}.langb:hover{background:var(--surface-2)}.langb .ic{width:18px;height:18px}
+.langm{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:144px;margin:0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px rgba(17,17,17,.08)}.langm[hidden]{display:none}.langm button{display:block;width:100%;padding:10px 12px;border:0;border-radius:6px;background:none;font-size:14px;line-height:1.4;text-align:left;color:var(--ink-2);cursor:pointer}.langm button:hover{background:var(--surface-2);color:var(--ink)}.langm button[aria-checked=true]{color:var(--ink);font-weight:600}
+@media(max-width:760px){html:not([lang=ko]) .hd .hubgo{display:none}.tabs a{flex:none}.lang{margin:0 -3px}.langb{width:28px;height:44px;border:0;background:none;color:var(--ink-2)}.langb:hover{background:none;color:var(--ink)}}
 .ptabs{position:absolute;top:12px;left:12px;z-index:500;display:inline-flex;gap:2px;padding:4px;border:1px solid rgba(17,17,17,.08);border-radius:999px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 2px 10px rgba(17,17,17,.08)}
 .ptabs button{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--ink-2);font-size:15px;white-space:nowrap;cursor:pointer}
 .ptabs button:hover{color:var(--ink)}

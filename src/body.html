@@ -2,8 +2,9 @@
 <a class="skip" href="#main">본문 바로가기</a>
 <header class="hd"><div class="wrap">
   <a class="brand" href="#now">올타임</a>
-  <nav class="tabs" aria-label="주요 메뉴"><a href="#now">지금</a><a href="#plan">방문 계획</a><a href="#lost">분실물</a></nav>
+  <nav class="tabs" aria-label="주요 메뉴" data-i18n="tab"><a href="#now">지금</a><a href="#plan">방문 계획</a><a href="#lost">분실물</a></nav>
   <span class="cap" id="stamp">동기화 중</span>
+  <div class="lang" translate="no"><button type="button" class="langb" id="langBtn" aria-haspopup="true" aria-expanded="false" aria-controls="langM" aria-label="언어 · Language · 语言 · 言語" title="언어 · Language · 语言 · 言語"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></button><ul class="langm" id="langM" role="menu" aria-label="언어 · Language · 语言 · 言語" hidden><li role="none"><button type="button" role="menuitemradio" aria-checked="true" data-lang="ko" lang="ko">한국어</button></li><li role="none"><button type="button" role="menuitemradio" aria-checked="false" data-lang="en" lang="en">English</button></li><li role="none"><button type="button" role="menuitemradio" aria-checked="false" data-lang="zh" lang="zh-CN">中文</button></li><li role="none"><button type="button" role="menuitemradio" aria-checked="false" data-lang="ja" lang="ja">日本語</button></li></ul></div>
   <a class="hubgo" href="/hub">운영·검증</a>
 </div></header>
 
@@ -74,7 +75,7 @@
   <p class="sr" id="srPass" aria-live="polite"></p>
 </div></section>
 
-<section class="band" id="story"><div class="wrap">
+<section class="band" id="story" translate="no"><div class="wrap">
   <div class="split" style="margin-bottom:48px"><h2 id="acc" tabindex="-1">정확도</h2><p style="align-self:end;max-width:680px" id="accLead"></p></div>
   <div class="ins"><div><p class="lbl">주차장 예측</p><p class="bign">87.7% → 92.3%</p><dl class="kv"><div><dt>정확도</dt><dd>07~24시 1시간마다 예측과 실제의 차이를 모두 더해 실제 합계로 나누고, 1에서 뺀 값이에요.</dd></div><div><dt>자료</dt><dd>한국체육산업개발 2025년 입출차 기록 2,411,225건</dd></div><div><dt>검증</dt><dd>한 달씩 빼고 나머지 달로 배운 뒤 뺀 달을 맞혀 봤어요(1~7월, 10월). 8·9월은 원본이 4분의 1만 남아 배우는 데만 썼어요.</dd></div><div><dt>내일 예측</dt><dd>87.7%예요. 1시간에 평균 188대 차이 나요(실제 평균 1,524대).</dd></div><div><dt>2시간 전 예측</dt><dd>92.3%예요. 실시간 주차 대수로 고치면 1시간에 평균 117대 차이 나요.</dd></div><div><dt>낮은 날</dt><dd>설·추석은 69%, 평일에 낀 공휴일은 66%예요.</dd></div></dl></div><figure class="fg" style="margin:0"><p class="fgt">정보를 하나씩 더할 때 정확도</p><ol class="lad" id="lad"></ol><p class="cap" style="margin-top:14px;text-align:left">우연일 가능성 1% 미만: 날짜를 다시 뽑아 1만 번 시험해도 앞 단계보다 나았어요 · <a href="/hub#verify" target="_top">검증 기록 21건</a></p></figure></div>
   <div class="ins"><div><p class="lbl">공연 날 혼잡 시간</p><p class="bign" id="a1"></p><div id="a1t"></div><div class="attr" id="a1b" role="img"></div><div class="fgl al" id="a1l" aria-hidden="true"></div></div><figure class="fg" style="margin:0"><p class="fgt" id="a1c"></p><div class="fgl" aria-hidden="true"><span><i></i>서울시 실측</span><span><i class="d"></i>서울시 예보</span><span><i class="k"></i>공연 30분 전 ~ 끝나고 30분</span></div><div class="fig"><svg id="a1f" role="img"></svg></div></figure></div>

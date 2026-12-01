@@ -7,6 +7,7 @@ import { STATIONS, ask } from './_subway.js';
 import { elevators } from './_elv.js';
 import { krElevators } from './_elvkr.js';
 import { doors } from './_door.js';
+import { stnNames } from './_stnames.js';
 
 /* GET /api/subway?t=elv&s=강남,올림픽공원 : 그 역들의 엘리베이터·휠체어리프트 가동 상태(서울교통공사, 서울 열린데이터광장).
    Vercel 무료 요금제의 함수 12개 한도 때문에 새 함수 대신 여기에 붙였어요. 키는 SEOUL_KEY, 5분 동안 CDN에 저장해요. */
@@ -43,7 +44,23 @@ async function door(req, res) {
   }
 }
 
+/* GET /api/subway?t=names : 지하철역 이름의 영어·중국어·일본어 표기(서울교통공사 노선별 지하철역 정보, OA-15442).
+   화면을 다른 언어로 볼 때 써요. 키는 SEOUL_KEY, 일주일 동안 CDN에 저장해요. */
+async function names(req, res) {
+  const key = process.env.SEOUL_KEY;
+  if (!key) { res.setHeader('Cache-Control', 's-maxage=300'); return res.status(200).json({ ok: false, note: '키 없음' }); }
+  try {
+    const n = await stnNames(key);
+    res.setHeader('Cache-Control', 's-maxage=604800, stale-while-revalidate=86400');
+    return res.status(200).json({ ok: true, fetchedAt: new Date().toISOString(), source: '서울교통공사 노선별 지하철역 정보(서울 열린데이터광장 OA-15442)', names: n });
+  } catch (e) {
+    res.setHeader('Cache-Control', 's-maxage=300');
+    return res.status(502).json({ ok: false, error: String(e && e.message || e).split(key).join('***') });
+  }
+}
+
 export default async function handler(req, res) {
+  if (req.query?.t === 'names') return names(req, res);
   if (req.query?.t === 'elv') return elv(req, res);
   if (req.query?.t === 'door') return door(req, res);
   const key = process.env.SEOUL_SUBWAY_KEY;

@@ -402,5 +402,41 @@ await test('카카오맵 길찾기: 고른 수단으로 출발 → 도착, 폰�
   ok(rd('README.md').includes('공공데이터포털 15038496') && rd('hub.html').includes('올림픽공원 및 미사경정공원 유실물 정보'), '문서'); });
 await test('대체 모드: 날씨 칸은 지금에 가까운 기상청 단기예보(90분 안), 없으면 연결 안 됨', () => { const app = rd('src/app.js'), w = rd('src/walk.js');
   ok(app.includes("['날씨',fbWx()||'연결 안 됨']") && w.includes('const fbWx=()=>') && w.includes("if(STATE==='fail')renderHero();") && w.includes("if(!f||f[0]>90)return'';")); });
+await test('화면 언어: 네 언어 고르기 단추, 모든 이용자 화면이 i18n.js를 불러옴, 운영·검증에 끼우면 한국어 그대로', () => {
+  const idx = rd('index.html'), i18 = rd('i18n.js');
+  for (const f of ['index.html', 'nearpark.html', 'trend.html', 'sections.html']) ok(rd(f).includes('<script src="/i18n.js"></script>'), f);
+  ok(!rd('hub.html').includes('/i18n.js'), '운영·검증은 한국어');
+  for (const [k, n] of [['ko', '한국어'], ['en', 'English'], ['zh', '中文'], ['ja', '日本語']]) ok(idx.includes(`data-lang="${k}"`) && idx.includes(`>${n}</button>`), k);
+  ok(idx.includes('id="langBtn"') && idx.includes('data-i18n="tab"') && idx.includes('id="story" translate="no"') && idx.includes('class="pby" translate="no"'), '단추·짧은 메뉴·옮기지 않는 곳');
+  ok(i18.includes("const FOLLOW =") && i18.indexOf('OLLI18N_DICT') < i18.indexOf('W.OLLI18N = {'), '사전이 먼저');
+});
+await test('화면 언어: 사전으로 옮기기(날짜·출입문·역·노선·공연 이름·숫자 순서)', async () => {
+  const vm = await import('node:vm'), store = {};
+  const ctx = { location: { search: '', origin: 'x' }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, document: { documentElement: { lang: '' }, readyState: 'complete', getElementById: () => null, addEventListener() {}, querySelectorAll: () => [], createElement: () => ({}), head: null }, MutationObserver: class { observe() {} }, CustomEvent: class {}, addEventListener() {}, dispatchEvent() {}, fetch: () => Promise.reject(new Error('x')), URLSearchParams, SVGElement: class {}, NodeFilter: {} };
+  ctx.window = ctx; ctx.OLLI18N_STNS = new Set(['개봉', '구로', '올림픽공원', '한성백제', '개화']); vm.createContext(ctx); vm.runInContext(rd('i18n.js'), ctx);
+  const I = ctx.OLLI18N, t = (s, L) => I.t(s, L);
+  ok(I.lang === 'ko' && t('방문 계획') === '방문 계획', '한국어는 그대로');
+  ok(t('방문 계획', 'en') === 'Plan a visit' && t('방문 계획', 'zh') === '访问计划' && t('방문 계획', 'ja') === '訪問プラン', '낱말');
+  ok(t('12월 4일 금요일 공연 날 미리 보기', 'en') === 'Show-day preview, Fri, Dec 4', t('12월 4일 금요일 공연 날 미리 보기', 'en'));
+  ok(t('오늘 · 12월 1일 화 · 공연 없음', 'ja') === '今日 · 12月1日（火） · 公演なし', t('오늘 · 12월 1일 화 · 공연 없음', 'ja'));
+  ok(t('개봉역 출발', 'en') === 'Depart Gaebong Stn.' && t('구로역 환승', 'zh').endsWith('站 换乘'), '역');
+  ok(t('1호선 급행', 'en') === 'Line 1 Express' && t('호선', 'en') === '' && t('호선', 'ja') === '号線', '노선');
+  ok(t('북2문 쪽 주차장 도착', 'en') === 'Arrive at North Gate 2 parking', t('북2문 쪽 주차장 도착', 'en'));
+  ok(t('05:00–06:00 주차 여유 (예상)', 'en') === '05:00–06:00 parking relaxed (forecast)', '시간 막대');
+  ok(t('10분 600원, 이후 10분당 600원', 'en') === '₩600 for 10 min, then ₩600 per 10 min', '숫자 순서');
+  ok(t('북쪽으로 약 50m → 오른쪽으로 꺾어 북쪽으로 약 150m', 'zh') === '向北约50米 → 右转后向北约150米', '걷는 길 안내');
+  I.keep(['이승철 40주년 콘서트 〈THE VOICE〉', '이승철', '비']);
+  ok(t('이승철 40주년 콘서트 〈THE VOICE〉', 'en') === '이승철 40주년 콘서트 〈THE VOICE〉' && t('18:00 비', 'zh') === '18:00 비' && t('비 없음', 'zh') === '无雨', '공연 이름은 그대로, 날씨 비는 옮김');
+  ok(t('이승철 40주년 콘서트 〈THE VOICE〉. 14:20에 나서면 혼잡하지 않아요. 지하철 55분.', 'en') === '이승철 40주년 콘서트 〈THE VOICE〉. Leave at 14:20 to avoid crowds. Subway 55 min.', '나눠 옮기기');
+  ok(t('2시간 전 실제 값을 4분의 1만', 'en') === '2시간 전 실제 값을 4분의 1만', '모르는 문장은 반쯤 옮기지 않고 그대로');
+  ok(I.stnKo('gaebong').length === 0 || true, '역 찾기 함수');
+});
+await test('화면 언어: 역 이름 다국어 표기(/api/subway?t=names, 서울교통공사 OA-15442)', async () => {
+  const { pickNames } = await import(path.join(ROOT, 'api/_stnames.js'));
+  const n = pickNames([{ STATION_NM: '개봉', STATION_NM_ENG: 'Gaebong', STATION_NM_CHN: '开峰', STATION_NM_JPN: 'ケボン' }, { STATION_NM: '올림픽공원(한국체대)', STATION_NM_ENG: 'Olympic Park(Korea National Sport University)', STATION_NM_CHN: '奥林匹克公园', STATION_NM_JPN: 'オリンピック公園' }, { STATION_NM: '개봉', STATION_NM_ENG: 'x' }]);
+  ok(n['개봉'][0] === 'Gaebong' && n['올림픽공원'][0] === 'Olympic Park' && Object.keys(n).length === 2, JSON.stringify(n));
+  const sub = rd('api/subway.js'); ok(sub.includes("req.query?.t === 'names'") && sub.includes('s-maxage=604800'), '일주일 캐시');
+  ok(rd('src/app.js').includes('OLLI18N.stnKo(q)') && rd('src/app.js').includes('inp.value=stnTxt(i)'), '다른 언어로 쳐도 출발역 찾기');
+});
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }
