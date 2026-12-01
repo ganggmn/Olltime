@@ -589,7 +589,7 @@ html:not(.only-story) #story{display:none}
 .pmd .pmn{display:inline-flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}
 .pmd .ic{width:20px;height:20px}
 .pmd .pmt{font-size:15px;white-space:nowrap}
-.pmd.x .pmt{color:var(--ink-2);text-decoration:line-through}
+.pmd.x .pmt{color:var(--ink-2);text-decoration:line-through}.pmd.x .pmt.far{text-decoration:none}
 .pmd:hover{color:var(--ink)}
 .pmd[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .pmd[aria-pressed=true] .pmn,.pmd[aria-pressed=true] .pmt{font-weight:600}
@@ -1471,7 +1471,7 @@ const compare=(dest,hour,hol,show,only)=>{const o=P.org;let t=(only&&TR.transit(
  /* 장애인콜택시는 가입한 중증보행장애인만 탈 수 있어 먼저 고르지 않아요(유아차·어르신도 이 모드를 써요) */
  const rec=M.filter(m=>m.ok&&m.k!=='taxi').sort((a,b)=>score(a)-score(b))[0]||M[0];
  return{M,rec,t,c,b,w,back,late,alt}};
-const modeRows=(M,sel)=>`<div class="pmodes" role="group" aria-label="교통수단">${M.map(m=>{const mm=m.min>=999?'없음':dur(m.min);return`<button type="button" class="pmd${m.ok?'':' x'}" data-m="${m.k}" aria-pressed="${m.k===sel}"><span class="pmn">${ic(MODE[m.k][1])}<span>${MODE[m.k][0].replace('장애인','장애인<wbr>')}</span></span><span class="sr">, </span><span class="pmt">${mm}</span><span class="sr">, ${esc(m.txt)}</span></button>`}).join('')}</div>`;
+const modeRows=(M,sel)=>`<div class="pmodes" role="group" aria-label="교통수단">${M.map(m=>{const mm=m.min>=999?(m.k==='walk'?'너무 멀어요':'없음'):dur(m.min);return`<button type="button" class="pmd${m.ok?'':' x'}" data-m="${m.k}" aria-pressed="${m.k===sel}"><span class="pmn">${ic(MODE[m.k][1])}<span>${MODE[m.k][0].replace('장애인','장애인<wbr>')}</span></span><span class="sr">, </span><span class="pmt${m.min>=999?' far':''}">${mm}</span><span class="sr">, ${esc(m.txt)}</span></button>`}).join('')}</div>`;
 $('#pass').addEventListener('click',e=>{const b=e.target.closest('.pmd');if(!b)return;P.mode=b.dataset.m;renderPass(true)});
 
 /* 시간표: [시각, 할 일, 덧붙일 말, 종류]. 종류 'wk'는 걷는 구간(발자국 아이콘 + 점선), 덧붙일 말은 산책·운동에서만 보여요 */
