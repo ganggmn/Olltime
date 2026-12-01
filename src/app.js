@@ -496,11 +496,12 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
   $('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><h3 id="passH" tabindex="-1">${esc(ti)}</h3>${by?`<p class="pby">${esc(by)}</p>`:''}<div class="ppos" id="ppos" data-k="${esc(key)}"><span>${esc(destName)}</span></div><dl class="pdl">${dl.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;fitPmap();
   if(sh)posterOf(sh).then(u=>{const b=$('#ppos');if(!u||!b||b.dataset.k!==key)return;const im=new Image();im.alt=`${sh.name} 포스터`;im.referrerPolicy='no-referrer';im.onload=()=>{if(b.isConnected&&b.dataset.k===key){b.textContent='';b.appendChild(im);b.classList.add('has')}};im.src=u})}
  /* 오른쪽: 공연장 지도와 길찾기 */
- if(!sh&&!P.auto&&P.course==null&&P.place==null)$('#pass').innerHTML=`<p class="psec" role="heading" aria-level="3">도착 정보</p><p class="pmsg pask">이 조건에 맞는 곳이 없어요</p>`;
+ WSAY=null;
+ if(!sh&&!P.auto&&P.course==null&&P.place==null){$('#pass').innerHTML=`<p class="psec" role="heading" aria-level="3">도착 정보</p><p class="pmsg pask">이 조건에 맞는 곳이 없어요</p>`;WSAY='이 조건에 맞는 곳이 없어요.'}
  else if(!sh&&!P.auto&&org&&wM&&(wDep!=null||P.place!=null))$('#pass').innerHTML=walkPass({org,C:wC,m:wM,dep:wDep});
  PMS=P.auto?{}:{venue:sh?sh.venue:'',sub:sh?`${sh.t} ${sh.short}`:'',st:pst,walk:pwk,path:ppath,wtxt:pwt,kw:pst&&sh?kwKey(pst.name,sh.venue,P.acc):null};if(!sh&&!P.auto)walkMap(PMS);drawPmap();fitPmap();ptlFade();
  $('#pkakao').href=kakao;
- if(say)$('#srPass').textContent=P.auto?(org?'일정을 정해 주세요.':'출발지를 정해 주세요.'):`${title}. ${bigT}${/^(에|까지|부터|전후|이면)/.test(msg||bigS)?'':' '}${msg||bigS}.${modeTxt?' '+modeTxt+'.':''}`};
+ if(say)$('#srPass').textContent=P.auto?(org?'일정을 정해 주세요.':'출발지를 정해 주세요.'):WSAY?`${title}. ${WSAY}`:`${title}. ${bigT}${/^(에|까지|부터|전후|이면)/.test(msg||bigS)?'':' '}${msg||bigS}.${modeTxt?' '+modeTxt+'.':''}`};
 
 /* 그래프 */
 const mk=(id,label,fn)=>{const s=$(id);s.setAttribute('aria-label',label);const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(W)s.innerHTML=fn(W,H)};new ResizeObserver(draw).observe(s)};

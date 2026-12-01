@@ -355,5 +355,9 @@ await test('노선 색: 길찾기 자료의 모든 노선에 색이 있고, 위�
   for (const l0 of lns) { const l = l0.replace(/·/g, ''), m = /^(\d)호선$/.exec(l), k = m ? m[1] : keys.get(l)?.[0]; ok(k && head.includes(`.lp[data-l="${k}"]{--lc:#`), l + ' 색 없음'); }
   ok(!/\.pcf (small|b)\b/.test(head), '조건 칸 글자 스타일이 노선 알약에 번짐');
   ok(app.includes('<span class="lps">${TR.linesOf(i).map(lineP).join(\'\')}</span></button>`).join(\'\');box.hidden') || app.includes("<span>${esc(TR.name(i))}</span><span class=\"lps\">${TR.linesOf(i).map(lineP)"), '위 후보 알약'); });
+await test('실제 사이트 점검 고침: 출처 링크, 지난 출발 시각, 화면 읽기 요약이 화면과 같음', () => { const wp = rd('src/data/walkplaces.json'), ws = rd('src/walk.js'), app = rd('src/app.js');
+  ok(!wp.includes('somamuseum.org') && wp.includes('https://soma.kspo.or.kr/'), '소마미술관 출처'); ok(!wp.includes('detailView.do?pIdx=93') && wp.includes('https://www.ksponco.or.kr/'), '피크닉장 출처');
+  ok(ws.includes('if(today&&dep!=null&&dep<nowD)dep=nowD;'), '오늘 지난 출발 시각은 지금으로'); ok(/WSAY=off\|\|dep==null\?/.test(ws) && app.includes('WSAY?`${title}. ${WSAY}`'), '산책 화면 읽기 요약');
+  ok(app.includes("P.auto?(org?'일정을 정해 주세요.':'출발지를 정해 주세요.')"), '일정 고르기 전 요약'); ok(ws.includes('else P.course=+b.dataset.c;renderPass(true)'), '코스·장소 고르면 알림'); });
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }

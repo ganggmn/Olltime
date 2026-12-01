@@ -5,7 +5,7 @@
    - 공휴일: /api/shows?view=hol(공공데이터포털 특일 정보)을 먼저 쓰고, 못 받으면 walkplaces.json의 예비 목록을 써요
    - 체감온도: feelNow() 한 곳에서만 구해요(첫 화면 문구와 방문 계획이 같은 값을 써요) */
 const WPLACE=WALKP.places;
-let HOLS=new Set(WALKP.hol.list),HOLAPI=false,MOODK=null,WSTART=null;
+let HOLS=new Set(WALKP.hol.list),HOLAPI=false,MOODK=null,WSTART=null,WSAY=null;
 const loadHols=()=>{if(loadHols.p)return;loadHols.p=getJSON('/api/shows?view=hol',6000).then(j=>{if(!(j&&j.ok&&Array.isArray(j.list)&&j.list.length))return;HOLS=new Set(j.list.map(x=>x.d));HOLAPI=true;renderHero();if(P.what!=='show'&&!P.auto)renderPass(false)}).catch(()=>{})};
 
 /* 시각 */
@@ -125,10 +125,15 @@ const walkPass=({org,C,m,dep})=>{const PLc=P.place!=null?WPLACE[P.place]:null,c=
  const today=P.day===TODAY&&STATE==='live',nowD=Math.ceil(nowC()/5)*5;let msg='혼잡하지 않아요',off=null;
  if(PLc){const base=dep!=null?dep:today?nowD:null,A=placeAt(PLc,P.day,base!=null?(base+ride+w)%1440:null);
   if(A.off)off=A.off;else if(A.at!=null){dep=r5(A.at-ride-w);if(today&&dep<nowD)dep=nowD;msg=A.txt}else if(dep==null&&today)dep=nowD}
+ /* 오늘인데 출발 시각이 이미 지났으면 지금 출발로 */
+ if(today&&dep!=null&&dep<nowD)dep=nowD;
  /* 공원 출입 시간에 맞추기 */
  if(!off&&dep!=null){const F=parkFit(dep,ride,w,PLc?(PLc.k==='picnic'?60:0):c.min,k,today?nowD:null);if(F.off)off='공원 안쪽은 22시까지 들어갈 수 있어요';else{/* 첫차·출입 시각 때문에 늦춰졌으면 문구도 실제 도착 시각으로 */if(F.dep>dep&&PLc&&msg!=='혼잡하지 않아요')msg=`${hm(F.dep+ride+w)}에 도착해요`;dep=F.dep;if(F.moved&&!PLc)msg='22시 전에 코스를 마쳐요'}}
  const wx=today&&N.temp!=null?(()=>{const J=wjudge(),rain=J.rain;return`<div class="wx1">${ic(rain?'umbrella':'thermometer')}<span><b>${num1(N.temp)}°</b><i>${rain?esc(N.ptype):'비 없음'}${J.f!=null?` · 체감 ${num1(J.f)}°`:''}</i></span></div>`})():'';
- if(off||dep==null)return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b class="pof">${off?(/휴관/.test(off)?'휴관':'마감'):'언제든'}</b><p class="pmsg">${esc(off==='월요일 휴관'?'월요일은 문을 닫아요':off==='휴관일'?'이날은 문을 닫아요':off||'시간 제한 없이 이용할 수 있어요')}</p></div>${wx}</div>${modeRows(C.M,k)}${off?`<p class="prt">${PLc?'다른 날짜나 다른 곳을 골라 주세요':/22시/.test(off)?'더 짧은 코스나 다른 이동수단, 다른 날짜를 골라 주세요':'더 짧은 코스나 다른 날짜를 골라 주세요'}</p>`:''}`;
+ const offT=off==='월요일 휴관'?'월요일은 문을 닫아요':off==='휴관일'?'이날은 문을 닫아요':off||'시간 제한 없이 이용할 수 있어요';
+ /* 화면 읽기 프로그램용 요약: 화면에 보이는 출발 시각·문구와 같게 */
+ WSAY=off||dep==null?`${c.n}. ${offT}.`:`${c.n}. ${hm(dep)} ${org} 출발${msg==='혼잡하지 않아요'?'':', '+msg}. ${MODE[k][0]} ${dur(m.min)}.`;
+ if(off||dep==null)return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b class="pof">${off?(/휴관/.test(off)?'휴관':'마감'):'언제든'}</b><p class="pmsg">${esc(offT)}</p></div>${wx}</div>${modeRows(C.M,k)}${off?`<p class="prt">${PLc?'다른 날짜나 다른 곳을 골라 주세요':/22시/.test(off)?'더 짧은 코스나 다른 이동수단, 다른 날짜를 골라 주세요':'더 짧은 코스나 다른 날짜를 골라 주세요'}</p>`:''}`;
  const t0=dep+ride+w;let R_;
  if(k==='pt'&&C.t){const t=C.t,L=t.legs;R_=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',L[0]?xp(L[0]):''],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[dep+ride,arrTxt,'','soft'],[null,`도보 약 ${w}분`,'','wk']]}
  else R_=[[dep,`${org} 출발`,`${MODE[k][0]} ${dur(m.min)}`,''],[dep+ride,arrTxt,'','soft'],[null,`도보 약 ${w}분`,'','wk']];
@@ -159,5 +164,5 @@ const wcatFit=()=>{const w=$('#pshow .wcat');if(!w)return;const b=w.querySelecto
 $('.h-t .acts a.btn').addEventListener('click',()=>{if(!(STATE==='live'&&MOODK))return;P.auto=false;P.day=TODAY;P.what='walk';P.mode=null;P.course=null;P.place=null;
  P.wcat=MOODK;renderQ();renderPass(false)});
 $('#pshow').addEventListener('click',e=>{const k=e.target.closest('[data-wc]');if(k){P.wcat=k.dataset.wc;P.course=null;P.place=null;renderPass(false);return}
- const b=e.target.closest('.wc');if(!b)return;if(b.dataset.p!=null)P.place=+b.dataset.p;else P.course=+b.dataset.c;renderPass(false)});
+ const b=e.target.closest('.wc');if(!b)return;if(b.dataset.p!=null)P.place=+b.dataset.p;else P.course=+b.dataset.c;renderPass(true)});
 $('#pshow').addEventListener('change',e=>{if(e.target.id==='wsort'){P.wsort=e.target.value;P.course=null;renderPass(false)}});
