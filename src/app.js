@@ -188,7 +188,11 @@ let PKB=[];
 const SW=(bg,t)=>`<span><i style="background:${bg}"></i>${t}</span>`;
 const MAPLEG='<span>지도 © OpenStreetMap 기여자</span>';
 const renderView=reset=>{
- const sw=$('#vsw'),d2=VIEW!==TODAY?VIEW:NEXTD;if((!todayShows.length&&NEXTD)||VIEW!==TODAY){sw.hidden=false;sw.innerHTML=[[TODAY,'오늘'],[d2,`${mdLabel(d2)} ${SHOWS.some(s=>s.d===d2)?'공연 날 ':''}미리 보기`]].map(([d,t])=>`<button type="button" data-v="${d}" aria-pressed="${VIEW===d}">${t}</button>`).join('')}else sw.hidden=true;
+ /* 미리 보기 고르기: 오늘 + 이번 주(일요일까지) 공연 날 모두. 이번 주에 없으면 다음 공연 날 하나 */
+ const sw=$('#vsw'),wkE=(()=>{const x=new Date(TODAY+'T12:00:00+09:00'),w=x.getUTCDay();x.setUTCDate(x.getUTCDate()+(w?7-w:0));return x.toISOString().slice(0,10)})(),
+  PD=[...new Set(SHOWS.filter(s=>s.d>TODAY&&s.d<=wkE).map(s=>s.d))];if(!PD.length&&NEXTD)PD.push(NEXTD);if(VIEW!==TODAY&&!PD.includes(VIEW))PD.push(VIEW);PD.sort();
+ const wdS=d=>'일월화수목금토'[new Date(d+'T12:00:00+09:00').getUTCDay()];
+ if(PD.length){sw.hidden=false;sw.innerHTML=[[TODAY,'오늘'],...PD.map(d=>[d,PD.length>1?`${mdLabel(d)} (${wdS(d)})`:`${mdLabel(d)} ${SHOWS.some(s=>s.d===d)?'공연 날 ':''}미리 보기`])].map(([d,t])=>`<button type="button" data-v="${d}" aria-pressed="${VIEW===d}"${d!==TODAY&&PD.length>1?` aria-label="${mdLabel(d)} ${wdS(d)}요일 공연 날 미리 보기"`:''}>${t}</button>`).join('')}else sw.hidden=true;
  const st=$('#strip');
  if(VIEW===TODAY){
   /* 1시간 = 1칸. 칸 색 = 그 1시간 안 서울시 값 중 가장 높은 단계 */
@@ -211,9 +215,18 @@ const renderView=reset=>{
   PKB=IV.filter(([a,b])=>b-a>=10).map(([a,b])=>[a,b,0,`만차 ${hm(a)}–${hm(b)}`]).concat(PI?[[PI[0],PI[1],1,`만차 예상 ${PI[0]<=nw+5?'~':hm(PI[0])+'–'}${hmX(PI[1])}`]]:[]);paintMood();
   $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(used.has(-1)?'<span><i class="na"></i>자료 없음</span>':'')+'<span><i class="pd"></i>예상</span><span>'+(STATE==='live'?'사람 수: 지금까지 서울시 실측 · 이후는 서울시 예보':'사람 수: 서울시 자료를 받지 못해 비어 있어요')+'</span>';
   $('#mapleg').innerHTML=MAPLEG}
- else{const L=[],ps=viewShows.map(pred);for(let t=X0;t<X1;t+=10){const m=t+5;let bg='#FFFFFF';if(ps.some(p=>m>=p.st&&m<p.end))bg=C_SHOW;else if(ps.some(p=>m>=p.inA&&m<p.inB))bg=C_IN;else if(ps.some(p=>m>=p.outA&&m<p.outB))bg=C_OUT;L.push([t,t+10,bg])}
-  st.className='strip';st.innerHTML=segs(L);PKB=[];$('#strip2').innerHTML='';
-  $('#sleg').innerHTML=SW(C_IN,'입차 몰림')+SW(C_SHOW,'공연')+SW(C_OUT,'출차 몰림')+'<span>예상 · 2025 공연 날 기록</span>';
+ else{/* 미리 보기도 오늘처럼 1시간 = 1칸, 두 줄.
+     위 줄 = 공연 시간대(그 1시간에 20분 넘게 걸친 때: 입차 몰림·공연·출차 몰림), 아래 줄 = 주차 예상(2025 같은 종류 공연 날 기록, 1시간 안 가장 높은 단계, 점선) */
+  const ps=viewShows.map(pred),ph=m=>ps.some(p=>m>=p.st&&m<p.end)?2:ps.some(p=>m>=p.outA&&m<p.outB)?3:ps.some(p=>m>=p.inA&&m<p.inB)?1:0,PHC=['',C_IN,C_SHOW,C_OUT],PHN=['공연 시간대 아님','입차 몰림','공연','출차 몰림'];
+  const cells=[];for(let h=X0;h<X1;h+=60){const c=[0,0,0,0];for(let t=h+5;t<h+60;t+=10)c[ph(t)]++;let v=0;[2,3,1].forEach(i=>{if(!v&&c[i]>=2)v=i});cells.push(v)}
+  st.className='strip cells';st.innerHTML=cells.map((v,k)=>`<span${v?` style="background:${PHC[v]}"`:' class="na"'} title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} ${PHN[v]}"></span>`).join('');
+  const occ=t=>refAt(TREF,t)[1],PS=v=>{const r=v/2200;return r>=.9?3:r>=.7?2:r>=.5?1:0},PNM=['여유','보통','약간 혼잡','만차'];
+  const PC=[];for(let h=X0;h<X1;h+=60){let mx=0;for(let t=h+5;t<h+60;t+=10)mx=Math.max(mx,occ(t));PC.push(PS(mx))}
+  $('#strip2').innerHTML=PC.map((v,k)=>`<span class="pd p${v}" title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} 주차 ${PNM[v]} (예상)"></span>`).join('');
+  /* 만차 예상 괄호(2,200대의 90% 이상, 10분 간격) */
+  const IV=[];let cur=null;for(let t=X0;t<X1;t+=10){if(occ(t)>=2200*.9){if(cur&&t-cur[1]<=10)cur[1]=t+10;else{cur=[t,t+10];IV.push(cur)}}}
+  PKB=IV.filter(([a,b])=>b-a>=20).map(([a,b])=>[a,b,1,`만차 예상 ${hm(a)}–${hmX(b)}`]);
+  $('#sleg').innerHTML=`<span class="lh">공연</span>`+SW(C_IN,'입차 몰림')+SW(C_SHOW,'공연')+SW(C_OUT,'출차 몰림')+`<span class="lh">주차 (예상)</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'만차')+'<span>2025 같은 종류 공연 날 기록</span>';
   $('#mapleg').innerHTML=MAPLEG}
  /* 공연 괄호: 이름 + 시작–끝. 끝 미정이면 오른쪽을 열어 둬요 */
  $('#shows').innerHTML=viewShows.map(s=>{const p=pred(s),b=Math.min(X1,p.end);return`<div class="sb${s.run?'':' open'}" style="left:${pct(p.st)}%;width:${pct(b)-pct(p.st)}%"><b>${esc(s.short||s.name)} ${s.t}${s.run?'–'+hmX(p.end):'~'}</b></div>`}).join('');
@@ -233,7 +246,7 @@ new ResizeObserver(()=>placeShows()).observe($('#shows'));
 const placePk=()=>{const box=$('#pk'),W=box.clientWidth,rows=[];let n=0;
  for(const sb of box.querySelectorAll('.pb')){const b=sb.querySelector('b');b.style.transform='';const x0=sb.offsetLeft,bw=b.offsetWidth,dx=Math.max(0,x0+bw-W);if(dx)b.style.transform=`translateX(${-dx}px)`;
   const a=x0-dx,z=Math.max(x0+bw-dx,x0+sb.offsetWidth);let r=0;while(rows[r]&&rows[r].some(([p,q])=>a<q+12&&z>p-12))r++;(rows[r]=rows[r]||[]).push([a,z]);sb.style.top=r*24+'px';n=Math.max(n,r+1)}
- const two=VIEW===TODAY,base=two?38:14,h=n?base+6+n*24:base,trk=$('.track');trk.style.height=h+'px';box.style.top=(base+6)+'px';$('#nowmk').style.height=(base+6)+'px';tr.style.setProperty('--th',(h+6)+'px');tr.style.setProperty('--tl',(base+6)+'px');/* 줄 이름(인원·주차)은 미리 보기에서 안 보이게만 해요. hidden으로 없애면 격자 칸이 밀려 시간 막대가 34px로 납작해져요 */$('.rl').style.visibility=two?'':'hidden'};
+ const two=true,base=two?38:14,h=n?base+6+n*24:base,trk=$('.track');trk.style.height=h+'px';box.style.top=(base+6)+'px';$('#nowmk').style.height=(base+6)+'px';tr.style.setProperty('--th',(h+6)+'px');tr.style.setProperty('--tl',(base+6)+'px');/* 줄 이름: 오늘은 인원·주차, 미리 보기는 공연·주차(서울시는 다른 날 인원 예보를 내지 않아요) */{const rl=$('.rl');rl.style.visibility='';rl.firstElementChild.textContent=VIEW===TODAY?'인원':'공연'}};
 new ResizeObserver(()=>placePk()).observe($('#pk'));
 const drawNow=()=>{const nm=$('#nowmk'),n=nowC();nm.hidden=VIEW!==TODAY||n<X0||n>X1;nm.style.left=pct(Math.min(X1,Math.max(X0,n)))+'%'};
 /* 막대 아래 시각: 지금이면 '지금 15:40', 옮겼으면 그 시각 */
