@@ -16,7 +16,7 @@ h2{font-size:17px;font-weight:600;margin:30px 0 4px}
 .show{border-top:1px solid var(--line);padding:12px 0 10px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.show:last-of-type{border-bottom:1px solid var(--line)}
 .show label{display:flex;flex-direction:column;font-size:13px;color:var(--ink-2);gap:3px;min-width:0}.show select,.show input{font:inherit;font-size:16px;color:var(--ink);padding:8px 10px;border:1px solid var(--line);background:var(--surface);border-radius:0;min-height:44px;width:100%;min-width:0}
 .st{display:flex;gap:6px;align-items:flex-end;grid-column:1/-1}.st label{flex:1}.st button{margin:0;min-height:44px;min-width:52px;padding:0 8px}
-.show .rm{grid-column:1/-1;justify-self:start;font:inherit;font-size:13px;color:var(--ink-2);background:none;border:0;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:32px}
+.show .rm{grid-column:1/-1;justify-self:start;font:inherit;font-size:13px;color:var(--ink-2);background:none;border:0;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:32px}.show .rm.arm{color:#B91C1C;font-weight:600}
 .sum{margin:14px 0 0;font-size:15px}.sum b{font-weight:600}
 ol.tl{list-style:none;margin:8px 0 0;padding:0}ol.tl li{display:grid;grid-template-columns:56px 20px 1fr;gap:0 12px;font-size:15px}ol.tl time{font-weight:600;font-variant-numeric:tabular-nums;padding-top:8px}ol.tl li>div{padding:8px 0 18px}ol.tl span{color:var(--ink-2);font-size:14px;display:block}ol.tl li.pk time{color:var(--bad)}
 svg{display:block;width:100%;height:auto}.ax{font-size:12px;fill:var(--ink-2)}@media(max-width:560px){.ax{font-size:20px}}
@@ -68,6 +68,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <p><label for="p_pc">퇴장하는 사람이 위 기준을 넘을 때 동2문에서 나가는 차가 10분에</label><input type="number" inputmode="numeric" min="1" max="500" step="1" id="p_pc">대 이상이면 사람과 차가 겹친다고 봐요.</p>
 <p><label for="p_ph">한 문에서 나가는 차가 평소보다 10분에</label><input type="number" inputmode="numeric" min="1" max="500" step="1" id="p_ph">대 이상 늘면 출차가 몰린다고 봐요.</p>
 <p><button type="button" id="p_def">처음 값으로 되돌리기</button></p>
+<p class="sub" id="pwarn" role="status" style="color:#B91C1C;margin-top:8px"></p>
 </div>
 <ol class="post" id="post"></ol>
 <h2>시간표</h2>
@@ -142,7 +143,7 @@ function render(){
   if(DR!=null)runs(B,b=>dk(b)>=DR).forEach(r=>{let m=0;for(let b=r.a;b<=r.b;b++)m=Math.max(m,dk(b));ev.push([r.a*10,`${hm(r.b*10+10)}까지 올림픽공원역 앞 보도가 1m²에 ${DR.toFixed(1)}명 넘음`,`가장 붐빌 때 1m²에 ${m.toFixed(2)}명 · 보도 폭 ${WID}m · 10분 평균`,1])});
   ev.sort((a,b)=>a[0]-b[0]);
   const grp=[];ev.forEach(e=>{const l=grp[grp.length-1];if(l&&l.t===e[0])l.it.push(e);else grp.push({t:e[0],it:[e]})});
-  $('#tl').innerHTML=grp.map(g=>{const hot=g.it.some(e=>e[3]),pk=hot&&pa.pk>=T.pp&&g.t===pa.pt;return `<li class="${hot?'hot':''}${pk?' pk':''}"><time>${hm(g.t)}</time><i class="dot" aria-hidden="true"></i><div>${g.it.map(e=>`<p class="it${e[3]?' h':''}">${e[1]}<span>${e[2]}</span></p>`).join('')}</div></li>`}).join('')||'<li><time></time><i></i><div>공연을 추가하면 시간표가 나와요</div></li>';
+  $('#tl').innerHTML=grp.map(g=>{const hot=g.it.some(e=>e[3]),pk=hot&&pa.pk>=T.pp&&g.t===pa.pt;return `<li class="${hot?'hot':''}${pk?' pk':''}"><time>${hm(g.t)}</time><i class="dot" aria-hidden="true"></i><div>${g.it.map(e=>`<p class="it${e[3]?' h':''}">${e[1]}<span>${e[2]}</span></p>`).join('')}</div></li>`}).join('')||'<li><time></time><i></i><div>공연을 추가하면 시간표가 나와요.</div></li>';
   posts(ST);
   const same=base&&Math.round(base.pk)===Math.round(pa.pk)&&base.pt===pa.pt;
   $('#sum').innerHTML=shows.length?`역 쪽으로 가장 많이 걷는 때 <b>${hm(pa.pt)} · 10분에 약 ${num(pa.pk)}명</b> · 역 앞 보도가 가장 붐빌 때 <b>1m²에 ${dmx.k.toFixed(2)}명</b> (${hm(dmx.b*10)})`+(base&&!same?` · 처음 넣은 값으로는 ${hm(base.pt)}에 약 ${num(base.pk)}명 <button type="button" id="rs" style="font:inherit;font-size:13px;background:none;border:0;text-decoration:underline;color:var(--ink-2);cursor:pointer;padding:6px 0">처음 값으로</button>`:''):'';
@@ -171,8 +172,8 @@ function posts(ST){const T=ST.T,tt=x=>x.to!=null&&x.to!==x.t?`${hm(x.t)}–${hm(
   if(typeof L==='undefined')return;
   if(!PM){PM=L.map('pmap',{scrollWheelZoom:false,zoomSnap:.25});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap 기여자'}).addTo(PM);PM.attributionControl.setPrefix(false);PM.fitBounds(Object.values(PT).map(p=>[p[0],p[1]]),{padding:[20,20]});PL=L.layerGroup().addTo(PM)}
   PL.clearLayers();grp.filter(g=>g.n).forEach(g=>{const p=PT[g.k],off=p[2]||[12,12];L.marker([p[0],p[1]],{icon:L.divIcon({className:'',html:`<div class="pin">${g.n}</div>`,iconSize:[28,28],iconAnchor:off}),title:ptName(g.k),keyboard:false}).addTo(PL)})}
-['pp','pc','ph'].forEach(k=>$('#p_'+k).addEventListener('change',()=>{const o={};for(const j in PD){const v=$('#p_'+j).value;if(v!=='')o[j]=v}pset(o);render()}));
-$('#p_def').addEventListener('click',()=>{pset({});render()});
+['pp','pc','ph'].forEach(k=>$('#p_'+k).addEventListener('change',()=>{const o={},R=OPSM.postRules;let fix=false;for(const j in PD){const v=$('#p_'+j).value;if(v==='')continue;const c=R({[j]:v})[j];if(String(c)!==String(v))fix=true;o[j]=String(c)}pset(o);$('#pwarn').textContent=fix?'배치 기준은 사람 10~5,000명, 차 1~500대 사이 숫자만 넣을 수 있어 가까운 값으로 바꿨어요.':'';render()}));
+$('#p_def').addEventListener('click',()=>{pset({});$('#pwarn').textContent='';render()});
 /* 실시간 알림: 오늘만 */
 const {BETA,FLOOR}=OLL;
 const bAt=OLL.bAt;
@@ -188,16 +189,16 @@ function setDay(d){day=d;warn='';renderOvl();const ini=(EVT[d]||[]).map(([v,s,ru
 let OVL={};const renderOvl=()=>{const o=OVL[day],el=$('#ovl');if(!el)return;if(!o||o.venues<2){el.hidden=true;return}el.hidden=false;el.innerHTML=`<div><dt>같은 날 행사</dt><dd>${o.venues}곳 · ${o.list.map(x=>`${x.venue} ${x.times.join(', ')}`).join(' · ')}</dd></div>`};
 /* 공연정보(문화공공데이터광장 API_CCA_144) 대조: 누리집에 공연 시간이 없으면 채우고, 대조 결과를 적어요 */
 async function syncPerf(){const el=$('#pfsrc');try{const j=await (await fetch('/api/shows?view=perf')).json();if(!j.ok)throw 0;const ch=OLL.fillRun(j.fill);for(const c of ch)if(SAVED[c.d]&&INI[c.d]===JSON.stringify(SAVED[c.d]))delete SAVED[c.d];if(ch.length)setDay(day);
-  el.textContent=`문화공공데이터광장 공연정보와 맞춰 봤어요. 같은 공연 ${j.matched}개`+(ch.length?`, 공연 시간을 ${ch.length}번 채웠어요`:'')+(j.onlyPerf.length?` · 누리집 목록에 없는 공연: ${j.onlyPerf.map(x=>`${x.title.slice(0,24)}(${x.venue}, ${+x.from.slice(5,7)}/${+x.from.slice(8)}~)`).join(', ')}`:'');el.hidden=false}catch(e){el.hidden=true}}
+  el.textContent=`문화공공데이터광장 공연정보와 맞춰 봤어요. 같은 공연 ${j.matched}개`+(ch.length?`, 공연 시간을 ${ch.length}번 채웠어요`:'')+(j.onlyPerf.length?` · 누리집 목록에 없는 공연: ${j.onlyPerf.map(x=>`${x.title.slice(0,24)}(${x.venue}, ${+x.from.slice(5,7)}/${+x.from.slice(8)}~)`).join(', ')}`:'');el.hidden=false}catch(e){el.textContent='문화공공데이터광장 공연정보를 지금 받아 오지 못해 누리집 일정만으로 계산했어요.';el.hidden=false}}
 const sk=x=>(x.days||x.text)&&VENS.includes(x.venue);
 async function syncShows(){const el=$('#evsrc');try{const j=await (await fetch('/api/shows?all=1')).json();if(!j.ok)throw 0;OVL=Object.fromEntries((j.overlap||[]).map(o=>[o.d,o]));renderOvl();const ch=OLL.addShows(j.list.filter(x=>!x.small));for(const c of ch)if(SAVED[c.d]&&INI[c.d]===JSON.stringify(SAVED[c.d]))delete SAVED[c.d];if(ch.length){DAYS=mkDays();setDay(day)}const t=new Date(new Date(j.read_at).getTime()+9*3600e3);el.textContent=`공연 일정은 올림픽공원 홈페이지 일정 안내에서 불러왔어요(${t.getUTCMonth()+1}월 ${t.getUTCDate()}일 ${hm(t.getUTCHours()*60+t.getUTCMinutes())} 기준, 1시간마다 다시 불러옴).`+(j.skipped.some(sk)?' 시각을 읽지 못한 공연이 있어요: '+j.skipped.filter(sk).map(x=>x.name).join(', ')+'.':'')}catch(e){el.textContent='누리집 일정을 불러오지 못해 저장해 둔 일정을 보여 줘요.'}}
-document.addEventListener('change',e=>{const t=e.target,i=t.dataset.i;if(i==null)return;const x=shows[i],f=t.dataset.f;if(f==='v'){x.v=t.value;x.a=CAP[x.v]}else if(f==='a'){const v=+t.value||x.a;x.a=Math.min(60000,Math.max(500,v));warn=v!==x.a?'관객 수는 500~60,000명 사이만 넣을 수 있어 가까운 값으로 바꿨어요.':''}else if(t.value){const m=toM(t.value);if(f==='s'){x.e+=m-x.s;x.s=m;warn=''}else{const e=m<=x.s&&m<360?m+1440:m;if(e<x.s+30||e>x.s+480){warn=`끝나는 시각은 시작(${hm(x.s)})보다 30분~8시간 뒤여야 해서 바꾸지 않았어요.`}else{x.e=e;x.det=false;warn=''}}}render()});
+document.addEventListener('change',e=>{const t=e.target,i=t.dataset.i;if(i==null)return;const x=shows[i],f=t.dataset.f;if(f==='v'){x.v=t.value;x.a=CAP[x.v]}else if(f==='a'){const v=t.value.trim()===''?NaN:Math.round(+t.value);if(!Number.isFinite(v)){warn='관객 수는 500~60,000명 사이 숫자로 넣어 주세요. 원래 값으로 되돌렸어요.'}else{x.a=Math.min(60000,Math.max(500,v));warn=v!==x.a?'관객 수는 500~60,000명 사이만 넣을 수 있어 가까운 값으로 바꿨어요.':''}}else if(t.value){const m=toM(t.value);if(f==='s'){const d=m-x.s;x.e+=d;x.s=m;warn=d?`끝나는 시각도 같은 길이만큼 옮겨 ${hm(x.e)}${x.e>=1440?'(다음 날)':''}로 바꿨어요.`:''}else{const e=m<=x.s&&m<360?m+1440:m;if(e<x.s+30||e>x.s+480){warn=`끝나는 시각은 시작(${hm(x.s)})보다 30분~8시간 뒤여야 해서 바꾸지 않았어요.`}else{x.e=e;x.det=false;warn=''}}}render()});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.d)return setDay(t.dataset.d);
   if(t.dataset.sh){const x=shows[t.dataset.i];x.e=Math.max(x.s+30,x.e+ +t.dataset.sh);x.det=false;return render()}
-  if(t.dataset.rm){shows.splice(+t.dataset.rm,1);return render()}
+  if(t.dataset.rm){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='한 번 더 누르면 삭제돼요';t.classList.add('arm');setTimeout(()=>{if(t.isConnected){t.dataset.arm='';t.textContent='이 공연 삭제';t.classList.remove('arm')}},4000);return}shows.splice(+t.dataset.rm,1);warn='';return render()}
   if(t.dataset.fit){const x=shows[t.dataset.fit];x.e=+t.dataset.t-LAG;x.det=true;return render()}
-  if(t.id==='add'){const s=shows.length?shows[shows.length-1].s:1080;shows.push(mk(shows.some(x=>x.v==='올림픽홀')?'핸드볼경기장':shows.length?'올림픽홀':'KSPO DOME',s));if(!base)base=null;return render()}
+  if(t.id==='add'){const s=shows.length?shows[shows.length-1].s:1080,nAdd=shows.filter(x=>/^추가한 공연/.test(x.nm||'')).length+1;shows.push(mk(shows.some(x=>x.v==='올림픽홀')?'핸드볼경기장':shows.length?'올림픽홀':'KSPO DOME',s,null,`추가한 공연 ${nAdd}`));if(!base)base=null;return render()}
   if(t.id==='rs'){delete SAVED[day];return setDay(day)}});
 /* 자동 평가 */
 const RK=['win','dn','dp','k','stale','gap','dens'],DEC=k=>k==='dp'||k==='k'||k==='dens',rget=()=>{try{return JSON.parse(localStorage.getItem('olltime_rules')||'{}')}catch(e){return{}}},rset=o=>{try{localStorage.setItem('olltime_rules',JSON.stringify(o))}catch(e){}};

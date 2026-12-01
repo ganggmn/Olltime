@@ -525,7 +525,7 @@ const f3rows=[['남2문',124],['북2문',99],['동2문',93],['서2문',Math.max(
 mk('#f3',`공연 뒤 10분 동안 출구별로 나간 가장 많은 차량 수. ${f3rows.map(([n,v])=>`${n} ${v}대`).join(', ')}.`,(W,H)=>{const L=64,R=56,gap=36,T=6;
  return f3rows.map(([n,v],i)=>{const y=T+i*gap,w=(W-L-R)*v/130;return`<text x="${L-12}" y="${y+10}" text-anchor="end" style="font-size:14px">${n}</text><rect x="${L}" y="${y}" width="${W-L-R}" height="12" rx="2" fill="#F4F4F5"/><rect x="${L}" y="${y}" width="${w}" height="12" rx="2" fill="${i===0?'#0A0A0A':'#A1A1AA'}"/><text class="v" x="${L+w+8}" y="${y+10}" style="font-size:14px">${v}대</text>`}).join('')});
 const hb=HOURLY['평일 평균'],hs=HOURLY['12/4 목 저녁 눈'];
-mk('#f4',`한 시간 동안 들어온 차량 수. 눈이 온 12월 4일 저녁 7시에는 ${hs[19]}대로, 공연 없는 평일 평균 ${hb[19]}대보다 62% 적었어요.`,(W,H)=>{const L=48,R=8,T=8,B=30,x0=6,x1=23,ym=1600,X=h=>L+(h-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-v/ym)*(H-T-B);
+mk('#f4',`한 시간 동안 들어온 차량 수. 눈이 온 2025년 12월 4일 저녁 7시에는 ${hs[19]}대로, 공연 없는 평일 평균 ${hb[19]}대보다 62% 적었어요.`,(W,H)=>{const L=48,R=8,T=8,B=30,x0=6,x1=23,ym=1600,X=h=>L+(h-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-v/ym)*(H-T-B);
  const Pp=a=>a.map((v,h)=>[h,v]).filter(p=>p[0]>=x0&&p[0]<=x1).map(p=>[X(p[0]),Y(p[1])]);
  return unit(W,R,'단위: 대')+`<rect x="${X(18.5)}" y="${T}" width="${X(23)-X(18.5)}" height="${Y(0)-T}" fill="#F4F4F5"/>`+yax([0,500,1000,1500],L,R,W,Y,v=>v.toLocaleString('ko-KR'))+`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#D4D4D8"/>`+ln(Pp(hb),{c:'#6B6B74',dash:1})+ln(Pp(hs))+`<line x1="${X(19)}" x2="${X(19)}" y1="${T+44}" y2="${Y(hs[19])-6}" stroke="#A1A1AA"/><circle cx="${X(19)}" cy="${Y(hs[19])}" r="4" fill="#0A0A0A"/><text x="${W-R}" y="${T+16}" text-anchor="end">눈 온 저녁</text><text class="v" x="${W-R}" y="${T+36}" text-anchor="end" style="${halo}">19시 ${hs[19]}대, 평소 ${hb[19]}대</text>`+xax(W<520?[6,12,18]:[6,9,12,15,18,21],X,H,B,h=>h+'시')});
 
@@ -548,7 +548,7 @@ if(ACC){const H=ACC.horizon,h3=H.find(x=>x.h===3)||H[0],nF=H.reduce((a,x)=>a+x.n
  const S=ACC.show;
  if(S&&S.days){const R=S.detail.flatMap(d=>d.rows),n=R.length,both=R.filter(r=>r.ok_seoul&&r.ok_ours).length,fix=R.filter(r=>!r.ok_seoul&&r.ok_ours),worse=R.filter(r=>r.ok_seoul&&!r.ok_ours).length,miss=n-both-fix.length-worse,pc=v=>Math.round(100*v/n);
   $('#a1').textContent=`${S.seoul}% → ${S.ours}%`;
-  $('#a1t').innerHTML=`<dl class="kv"><div><dt>대상</dt><dd>${S.detail.map(d=>mdLabel(d.date)).join(', ')} 14~23시 정시 ${n}번</dd></div><div><dt>서울시 예보 (3시간 전)</dt><dd>${S.seoul}%</dd></div><div><dt>+ 공연 30분 전 ~ 끝나고 30분을 혼잡으로 고침</dt><dd>${S.ours}%${fix.length?` (${fix.map(r=>+r.t.slice(0,2)+'시').join(', ')}을 고침)`:''}</dd></div><div><dt>공연일 수</dt><dd>${S.days}</dd></div></dl>`;
+  $('#a1t').innerHTML=`<dl class="kv"><div><dt>대상</dt><dd>${S.detail.map(d=>mdLabel(d.date)).join(', ')} 14~23시 정시 ${n}번</dd></div><div><dt>서울시 예보 (3시간 전)</dt><dd>${S.seoul}%</dd></div><div><dt>+ 공연 30분 전 ~ 끝나고 30분을 혼잡으로 고침</dt><dd>${S.ours}%${fix.length?` (${fix.map(r=>+r.t.slice(0,2)+'시').join(', ')}를 고침)`:''}</dd></div><div><dt>공연일 수</dt><dd>${S.days}</dd></div></dl>`;
   const seg=[[both,'#0A0A0A',`예보 적중 ${pc(both)}%`],[fix.length,'#6B6B74',`공연 시간으로 고쳐 맞힘 ${pc(fix.length)}%`],[worse,'#FCA5A5',`고쳐서 틀림 ${pc(worse)}%`],[miss,'#E5E5E5',`못 맞힘 ${pc(miss)}%`]].filter(x=>x[0]);
   $('#a1b').innerHTML=seg.map(([v,c])=>`<span style="flex:${v};background:${c}"></span>`).join('');$('#a1b').setAttribute('aria-label',seg.map(x=>x[2]).join(', '));
   $('#a1l').innerHTML=seg.map(([v,c,t])=>`<span><i style="width:12px;height:12px;border:0;background:${c}"></i>${t}</span>`).join('')}
@@ -567,7 +567,7 @@ if(ACC){const H=ACC.horizon,h3=H.find(x=>x.h===3)||H[0],nF=H.reduce((a,x)=>a+x.n
   $('#a2t').innerHTML=`<dl class="kv"><div><dt>비교</dt><dd>1~12시간 전에 발표한 예보 ${num(nF)}건 (${per})</dd></div><div><dt>3시간 전 예보</dt><dd>${h3.level}%</dd></div><div><dt>인원 범위가 맞은 비율 (${per0})</dt><dd>${Math.min(...H.map(x=>x.band))}–${Math.max(...H.map(x=>x.band))}%</dd></div><div><dt>인원 평균 차이 (${per0})</dt><dd>${num(Math.min(...H.map(x=>x.err)))}–${num(Math.max(...H.map(x=>x.err)))}명</dd></div></dl>`;
   const sv=$('#a2f');sv.setAttribute('aria-label',Hx.map(x=>`${x.h}시간 후 ${x.level}%`).join(', '));if(sv.clientWidth)sv.innerHTML=a2draw(sv.clientWidth,sv.clientHeight)};
  mk('#a2f','',a2draw);A2(H,per0);
- ACCP.then(j=>{if(j&&j.ok&&Array.isArray(j.horizon)&&j.horizon.length>=6)A2(j.horizon,`최근 ${j.days}일`)});
+ ACCP.then(j=>{if(j&&j.ok&&Array.isArray(j.horizon)&&j.horizon.length>=6)A2(j.horizon,Array.isArray(j.period)&&j.period.length===2?`${+j.period[0].slice(5,7)}/${+j.period[0].slice(8,10)}–${+j.period[1].slice(5,7)}/${+j.period[1].slice(8,10)}`:`최근 ${j.days}일`)});
  const M=ACC.share;
  if(M&&M.subway_pct!==null){const tot=M.subway+M.bus;
   $('#a3').textContent=`대중교통 중 지하철 ${M.subway_pct}%`;

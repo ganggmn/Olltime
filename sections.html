@@ -69,6 +69,8 @@ const CAR=[
  {n:'남2문',lv:[0,1,1,0,1,0],why:'나가는 차의 16%가 이 문으로 나가요(같은 주차장과 이어져 있어요).'}];
 const BOX=[[37.5120,127.1118],[37.5245,127.1345]];
 const map=L.map('map',{zoomControl:true,scrollWheelZoom:false});map.attributionControl.setPrefix('Leaflet');map.fitBounds(BOX);
+/* 숨겨진 탭에서 그려지면 지도 크기가 0이라 세계 지도가 돼요. 보이게 되면 크기를 다시 재고 공원에 맞춰요 */
+{const el=document.getElementById('map');let z=!el.clientWidth;try{new ResizeObserver(()=>{if(!el.clientWidth){z=true;return}map.invalidateSize();if(z||map.getZoom()<12){map.fitBounds(BOX);z=false}}).observe(el)}catch(e){}}
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
 [[37.51615,127.13093,'올림픽공원역',innerWidth<560?'top':'right'],[37.51667,127.11621,'한성백제역','bottom'],[37.51753,127.11267,'몽촌토성역','top']].forEach(([a,b,n,d])=>L.circleMarker([a,b],{radius:3,color:'#0A0A0A',fillColor:'#fff',fillOpacity:1,weight:2,interactive:false}).addTo(map).bindTooltip(n,{permanent:true,direction:d,offset:d==='right'?[6,0]:n==='올림픽공원역'?[-28,-4]:[0,d==='top'?-4:4],className:'lb nm'}));
 const GATE={'북2문, 동2문':[[37.52369,127.12779,'북2문'],[37.51607,127.13004,'동2문']],'남2문':[[37.51434,127.12274,'남2문']]};const gm={};Object.entries(GATE).forEach(([k,v])=>{gm[k]=v.map(([la,lo,n])=>L.marker([la,lo],{interactive:true,keyboard:false,icon:L.divIcon({className:'',html:`<div class="gt">${n}</div>`,iconSize:[44,22],iconAnchor:[22,11]})}).addTo(map).on('click',()=>{sel=sel===k?null:k;if(!sel)map.fitBounds(BOX);draw()}))});
@@ -91,7 +93,7 @@ const row=(x,i,walk)=>{const on=sel===x.n,has=ven==='dome';let lvHtml,seg='',cap
  else lvHtml=`<i style="background:${LV[x.lv[i]][1]}"></i>${LV[x.lv[i]][0]}`;
  if(VIS)cap='';
  return `<li${on?' class="on"':''}><button type="button" data-n="${x.n}" aria-pressed="${on}"><b>${ttl}</b><span class="lv">${lvHtml}</span>${seg}${cap?`<span class="cap">${cap}</span>`:''}</button></li>`};
-function draw(){const i=+$('#rg').value,has=ven==='dome';$('#now').textContent=PH[i];
+function draw(){const i=+$('#rg').value,has=ven==='dome';$('#now').textContent=PH[i];$('#rg').setAttribute('aria-valuetext',PH[i]);
  const selK=(WALK.find(w=>w.n===sel)||{}).k;
  CH.forEach((c,k)=>{const col=has?LV[lvOf(flow(c,i))][1]:NA,on=selK&&c.m.includes(selK),dim=sel&&!on;lines[k].setStyle({color:col,weight:on?7:6,opacity:dim?.15:on?.95:.7});cas[k].setStyle(on?{weight:11,opacity:.9}:{weight:0,opacity:0});if(on){cas[k].bringToFront()}});
  CH.forEach((c,k)=>{if(selK&&c.m.includes(selK))lines[k].bringToFront()});

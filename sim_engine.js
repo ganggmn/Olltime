@@ -66,7 +66,7 @@ function view(S,o,now){const c=scr(S,o,now),out=[];
   if(!c.agency)out.push(['추이 · 추정 인원',c.pe!=null?`${num(c.pe)}명 (서울시 범위 안)`:'없음',c.peSrc,'']);
   if(!c.agency)out.push(['추이 · 2시간 후 인원 예측',c.ppl2!=null?`${num(c.ppl2)}명`+(c.carry?' · 같은 공연 전날 기록으로 고침':''):'없음',c.ppl2Src,'']);
   out.push(['추이 · 2시간 후 주차 예측',c.car2!=null?`${num(c.car2)}대`:'없음',c.car2Src,'']);
-  c.plans.forEach(x=>out.push([`방문 계획 · ${x.name?x.name+' ':''}${x.venue}`,`${hm(x.s)}~${hm(x.e)} · 퇴장 ${hm(x.out)} 예상`,c.planSrc,'']));
+  c.plans.forEach(x=>out.push([`방문 계획 · ${x.name?x.name+' ':''}${x.venue}`,`${hm(x.s)}~${hm(x.e)} · 퇴장 시작 ${hm(x.out)} 예상`,c.planSrc,'']));
   return out}
 /* ④ 하루 알림(그 시각까지 5분마다 운영판이 냈을 알림 + 알림판 경고·오류·미확인 + 출차 혼잡 시작) */
 function dayAlerts(list,log,o,now){const agency=o.mode==='agency',slots=[];

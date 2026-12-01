@@ -40,6 +40,9 @@
   "functions": {
     "api/collect.js": {
       "maxDuration": 60
+    },
+    "api/shows.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [

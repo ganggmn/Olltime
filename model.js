@@ -167,7 +167,7 @@ function densOf(pm){if(!(pm>0))return{k:0,over:false};if(pm>=82)return{k:2,over:
 const FB={cap:2200,th:[.5,.7,.9],lv:['여유','보통','약간 혼잡','만차'],big:['KSPO DOME','올림픽홀','핸드볼경기장'],run:150};
 function fbStage(o){const sum=o&&Number.isFinite(o.sum)?o.sum:null,m=o.m,car=sum==null?null:{sum,cap:FB.cap,pct:Math.round(sum/FB.cap*100),lvl:FB.lv[FB.th.filter(t=>sum/FB.cap>=t).length]};
   const toM=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b};
-  const on=(o.shows||[]).filter(s=>FB.big.includes(s.venue)&&/^\d{1,2}:\d{2}$/.test(s.t)).map(s=>{const st=toM(s.t),end=st+(s.run>0?s.run:FB.run),w=[['입장',st-160,st],['공연 중',st,end+20],['퇴장',end+20,end+110]].find(x=>m>=x[1]&&m<x[2]);return w?{venue:s.venue,name:s.name||'',phase:w[0],from:hm(w[1]),to:hm(w[2])}:null}).filter(Boolean);
+  const on=(o.shows||[]).filter(s=>FB.big.includes(s.venue)&&/^\d{1,2}:\d{2}$/.test(s.t)).map(s=>{const st=toM(s.t),end=st+(s.run>0?s.run:FB.run),w=[['입장',st-160,st],['공연 중',st,end+25],['퇴장',end+25,end+110]].find(x=>m>=x[1]&&m<x[2]);return w?{venue:s.venue,name:s.name||'',phase:w[0],from:hm(w[1]),to:hm(w[2])}:null}).filter(Boolean);
   on.sort((a,b)=>FB.big.indexOf(a.venue)-FB.big.indexOf(b.venue));
   return{car,show:on[0]||null}}
 /* ⑩ 운영판 '지금 알림': 운영판 화면과 서버의 5분 기록(/api/collect → forecast_log)이 같은 식을 써요.
@@ -183,7 +183,7 @@ function opsAlerts(list,o){const shows=o.shows||[],day=o.day,out=[];
     const prof=GP.slots_min.map((m,i)=>({m,v:['북2문','동2문','남2문'].reduce((a,g)=>a+GP.gates[g][k][i],0)+FLOOR})),pAt=m=>{const i=Math.max(0,Math.min(71,Math.floor(m/20))),a=prof[i],b=prof[Math.min(71,i+1)];return a.v+(b.v-a.v)*(m-a.m)/20};
     const fc=m=>pAt(m)+bAt(bt,m-last.m)*(last.v-pAt(last.m));let t90=null,t70=null,mx={v:0,m:0};for(let m=last.m+10;m<1440;m+=10){const v=fc(m);if(v>mx.v)mx={v,m};if(t90==null&&v>=OPS.full)t90=m;if(t70==null&&v>=OPS.busy)t70=m}
     if(last.v>=OPS.full)out.push({lv:'hot',k:'full',b:'주차장 만차',t:`${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}%`+(mx.v>last.v?` · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`:'')});
-    else if(t90!=null)out.push({lv:'hot',k:'full_eta',b:`만차(90%) ${hm(t90)} (예상, +${t90-last.m}분)`,t:`${hm(last.m)} ${num(last.v)}대`});
+    else if(t90!=null)out.push({lv:'hot',k:'full_eta',b:`만차(90%) ${hm(t90)} (예상, ${((m)=>m<60?`${m}분`:`${Math.floor(m/60)}시간${m%60?` ${m%60}분`:''}`)(t90-last.m)} 뒤)`,t:`${hm(last.m)} ${num(last.v)}대`});
     else if(last.v<OPS.busy&&t70!=null)out.push({lv:'warn',k:'busy_eta',b:`약간 혼잡(70%) ${hm(t70)} (예상)`,t:`${hm(last.m)} ${num(last.v)}대 · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`});
     else out.push({lv:'',k:'park',b:'',t:`주차장 ${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}% · 만차 없음 (예상)`})}
   shows.forEach((x,i)=>{if(x.det)return out.push({lv:'',k:'exit_set',v:x.v,b:'',t:`${x.v}: 시간표 → 퇴장 시작 ${hm(x.e+OPS.lag)}`});

@@ -16,7 +16,8 @@ async function perfView(req, res, today) {
   const key = process.env.KCISA_KEY_PERF;
   if (!key) { res.setHeader('Cache-Control', 's-maxage=300'); return res.status(503).json({ ok: false, note: '공연정보 키가 아직 연결되지 않았어요' }); }
   const hide = t => String(t).split(key).join('***').split(encodeURIComponent(key)).join('***');
-  const [p, s] = await Promise.allSettled([fetchPerf(key), fetchShows(monthsFrom(today, 3), 7000)]);
+  /* 문화공공데이터광장이 서버(서울 리전)에서 8초를 넘기는 때가 있어 25초까지 기다려요(이 함수 최대 30초, vercel.json) */
+  const [p, s] = await Promise.allSettled([fetchPerf(key, 25000), fetchShows(monthsFrom(today, 3), 7000)]);
   if (p.status !== 'fulfilled') { res.setHeader('Cache-Control', 's-maxage=120'); const e = p.reason; return res.status(502).json({ ok: false, note: '공연정보를 받아 오지 못했어요', why: e && e.name === 'TimeoutError' ? '응답 시간 초과' : hide(e && e.message || '연결 실패').slice(0, 60) }); }
   if (s.status !== 'fulfilled' || !s.value.months.length) { res.setHeader('Cache-Control', 's-maxage=120'); return res.status(502).json({ ok: false, note: '누리집 일정을 받아 오지 못했어요' }); }
   const until = lastDay(s.value.months[s.value.months.length - 1]);
