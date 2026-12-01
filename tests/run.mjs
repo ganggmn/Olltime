@@ -398,5 +398,7 @@ await test('카카오맵 길찾기: 고른 수단으로 출발 → 도착, 폰�
   ok(f('iPhone')('https://map.kakao.com/link/by/traffic/%EA%B0%9C%EB%B4%89%EC%97%AD,37.49448,126.85932/KSPO%20DOME,37.5192,127.1272') === 'https://m.map.kakao.com/scheme/route?sp=37.49448,126.85932&ep=37.5192,127.1272&by=PUBLICTRANSIT');
   ok(f('Macintosh')('https://map.kakao.com/link/by/walk/a,1,2/b,3,4') === 'https://map.kakao.com/link/by/walk/a,1,2/b,3,4');
   ok(rd('README.md').includes('공공데이터포털 15038496') && rd('hub.html').includes('올림픽공원 및 미사경정공원 유실물 정보'), '문서'); });
+await test('대체 모드: 날씨 칸은 지금에 가까운 기상청 단기예보(90분 안), 없으면 연결 안 됨', () => { const app = rd('src/app.js'), w = rd('src/walk.js');
+  ok(app.includes("['날씨',fbWx()||'연결 안 됨']") && w.includes('const fbWx=()=>') && w.includes("if(STATE==='fail')renderHero();") && w.includes("if(!f||f[0]>90)return'';")); });
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }

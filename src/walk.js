@@ -152,11 +152,14 @@ const walkPass=({org,C,m,dep})=>{const PLc=P.place!=null?WPLACE[P.place]:null,c=
 const num1=v=>(Math.round(v*10)/10).toLocaleString('ko-KR');
 /* 공연 날 날씨: 공연장 쪽 도착 시각의 예보. 서울시 예보(앞으로 24시간)에 없으면 기상청 단기예보(오늘부터 닷새, /api/shows?view=wx).
    둘 다 없고 오늘 1시간 안이면 지금 날씨 */
-const loadKwx=()=>{if(loadKwx.p)return;loadKwx.p=getJSON('/api/shows?view=wx',8000).then(j=>{if(!(j&&j.ok&&Array.isArray(j.list)&&j.list.length))return;KWX=j.list;if(P.what==='show'&&!P.auto)renderPass(false)}).catch(()=>{})};
+const loadKwx=()=>{if(loadKwx.p)return;loadKwx.p=getJSON('/api/shows?view=wx',8000).then(j=>{if(!(j&&j.ok&&Array.isArray(j.list)&&j.list.length))return;KWX=j.list;if(STATE==='fail')renderHero();if(P.what==='show'&&!P.auto)renderPass(false)}).catch(()=>{})};
 const wxAt=(day,min)=>{const key=day.replace(/-/g,''),near=(L,lim)=>{const F=(L||[]).filter(f=>f[0].slice(0,8)===key&&f[1]!=null).map(f=>[Math.abs((+f[0].slice(8,10))*60+(+f[0].slice(10,12))-min),f]).sort((a,b)=>a[0]-b[0])[0];return F&&F[0]<=lim?F[1]:null};
  const f=near(N.wfc,60)||near(KWX,90);if(!f&&!KWX)loadKwx();
  let t,pt,lab='';if(f){t=f[1];pt=f[2];lab=`${+f[0].slice(8,10)}시 예보 · `}else if(day===TODAY&&STATE==='live'&&N.temp!=null&&Math.abs(min-NOWM)<=60){t=N.temp;pt=N.ptype}else return'';
  const rain=!!pt&&pt!=='없음';return`<div class="wx1">${ic(rain?'umbrella':'thermometer')}<span><b>${num1(t)}°</b><i>${lab}${rain?esc(pt):'비 없음'}</i></span></div>`};
+/* 대체 모드(서울시 자료 없음)의 날씨 칸: 지금 시각에 가장 가까운 기상청 단기예보(90분 안). 없으면 받아 오고 그동안은 '연결 안 됨' */
+const fbWx=()=>{if(!KWX){loadKwx();return''}const key=TODAY.replace(/-/g,''),f=KWX.filter(x=>x[0].slice(0,8)===key&&x[1]!=null).map(x=>[Math.abs((+x[0].slice(8,10))*60+(+x[0].slice(10,12))-NOWM),x]).sort((a,b)=>a[0]-b[0])[0];
+ if(!f||f[0]>90)return'';const[w,t,pt]=f[1];return[`${num1(t)}도`,pt&&pt!=='없음'?pt:'',`${+w.slice(8,10)}시 예보`].filter(Boolean).map(x=>`<span class="nw">${esc(x)}</span>`).join(' · ')};
 /* 오른쪽 지도: 코스(또는 장소)와, 역·주차장에서 코스 시작점까지 */
 const walkMap=S=>{if(P.place!=null){const q=WPLACE[P.place];S.course=[[q.x,q.y]];S.ctxt=q.n}else if(P.course!=null&&WCOURSE[P.course]){const c=WCOURSE[P.course];S.course=c.pts;S.ctxt=`${c.n} 출발`}S.wst=S.course&&P.org!==null?WSTART:null};
 
