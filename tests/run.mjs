@@ -316,10 +316,10 @@ await test('빠른하차정보: 1,000건씩 끝까지 받고, 그 역의 엘리�
 
 console.log('10. 방문 계획 산책·운동 시안(?wv=a)');
 const walkSrc = rd('src/walk.js'), WP = JSON.parse(rd('src/data/walkplaces.json'));
-const walkEnv = () => { const ctx = { location: { search: '?wv=a' }, WALKP: WP, WALKC: null, $: () => ({ addEventListener() {}, before() {}, classList: { add() {} } }), document: { body: { classList: { add() {} } } }, esc: x => String(x), getJSON: async () => null, TODAY: '2026-12-01', STATE: 'live', NOWM: 600, N: { lvl: '여유', temp: 13, hum: 70, wind: 2, ptype: '없음', air: '보통', feel: null, wfc: [] },
+const walkEnv = () => { const ctx = { location: { search: '?wv=a' }, WALKP: WP, WALKC: null, $: () => ({ addEventListener() {}, before() {}, classList: { add() {} } }), addEventListener() {}, removeEventListener() {}, document: { body: { classList: { add() {} } } }, esc: x => String(x), getJSON: async () => null, TODAY: '2026-12-01', STATE: 'live', NOWM: 600, N: { lvl: '여유', temp: 13, hum: 70, wind: 2, ptype: '없음', air: '보통', feel: null, wfc: [] },
   CITY: { fcst: [] }, LVN: { '여유': 0, '보통': 1, '약간 혼잡': 2, '혼잡': 3 }, todayShows: [], pred: () => ({ end: 0 }), PKB: [], PARK: { sum: 1000 }, PCAP0: 2200, nowC: () => ctx.NOWM, P: {}, renderHero() {}, renderPass() {}, renderQ() {} };
   const f = new Function('ctx', 'with(ctx){' + walkSrc + '\nreturn {placeAt,placeDay,placeNow,moodLine,feelNow,parkFit,WPLACE,setHols:a=>{HOLS=new Set(a)}}}'); return [ctx, f(ctx)]; };
-await test('시안 스위치(?wv) 없이 산책·운동 화면과 첫 화면 큰 문구 제목이 모두에게, 화면을 두 번 그리는 처리가 없음', () => { ok(!/get\('wv'\)/.test(app + walkSrc), '스위치가 남음'); ok(app.includes("if(!sh)$('#pshow').innerHTML=walkLeft();"), '산책 화면이 스위치에 묶여 있음'); ok(!app.includes('renderPass._re') && !app.includes('renderPass._k')); ok(rd('index.html').includes('const walkLeft='), 'index.html 다시 만들기'); });
+await test('시안 스위치(?wv) 없이 산책·운동 화면과 첫 화면 큰 문구 제목이 모두에게, 화면을 두 번 그리는 처리가 없음', () => { ok(!/get\('wv'\)/.test(app + walkSrc), '스위치가 남음'); ok(app.includes("if(!sh){$('#pshow').innerHTML=walkLeft();"), '산책 화면이 스위치에 묶여 있음'); ok(!app.includes('renderPass._re') && !app.includes('renderPass._k')); ok(rd('index.html').includes('const walkLeft='), 'index.html 다시 만들기'); });
 await test('장소 운영 시간·공휴일은 데이터 파일에: 코드에 날짜 목록이 없고, 장소마다 출처 주소와 확인한 날이 있음', () => { ok(!/20\d\d-\d\d-\d\d/.test(walkSrc), 'walk.js에 날짜'); ok(!app.includes('const HOLS=')); ok(/^\d{4}-\d{2}-\d{2}$/.test(WP.checked)); for (const p of WP.places) ok(/^https?:\/\//.test(p.src || ''), p.n + ' 출처'); ok(WP.hol.list.length > 0 && /특일/.test(WP.hol.about)); });
 await test('장소 운영 시간: 월요일 휴관, 겨울 주말·공휴일 단축, 문 닫기 1시간 전부터 마감, 키즈카페는 다음 회차 10분 전', () => { const [ctx, W] = walkEnv(), by = n => W.WPLACE.find(p => p.n === n), mus = by('한성백제박물관'), kid = by('서울형 키즈카페');
   ok(W.placeAt(mus, '2026-11-30', null).off === '월요일 휴관'); ok(JSON.stringify(W.placeDay(mus, '2026-12-01').h) === '[540,1140]'); ok(JSON.stringify(W.placeDay(mus, '2026-12-05').h) === '[540,1080]', '겨울 토요일');
@@ -341,8 +341,19 @@ await test('공휴일 API(/api/shows?view=hol): 특일 정보 JSON·XML·한 건
 
 await test('지하철: 밤(01:00~05:30)에는 서울시 자료에 열차가 남아 있어도 미운행', () => { const i = app.indexOf('const renderTrain='), body = app.slice(i, app.indexOf('\n', app.indexOf("box.innerHTML=`<h2 class=\"h-sub\">올림픽공원역 다음 열차</h2><ul class=\"shl trl\">${rows}", i))); ok(/night=km>=60&&km<330/.test(body)); ok(body.indexOf('if(night)return trainOff(') < body.indexOf('const now=Date.now()'), '자료를 보기 전에 밤인지 먼저 봄'); });
 await test('공원 출입 시간: 걸어서 5시·차 6시부터, 22시 전에 코스를 마치게 앞당기고, 못 마치면 마감. 첫 화면 나들이 문구는 5시부터', () => { const [ctx, W] = walkEnv();
-  let r = W.parkFit(250, 30, 6, 45, 'pt', null); ok(r.dep === 270 && !r.off, '지하철: 05:00에 공원 도착 ' + JSON.stringify(r)); r = W.parkFit(250, 30, 6, 45, 'car', null); ok(r.dep === 330, '차: 06:00에 주차장 도착 ' + JSON.stringify(r)); ok(W.parkFit(280, 30, 6, 45, 'pt', null).dep === 280, '05:10 도착이면 그대로');
-  r = W.parkFit(1260, 30, 6, 45, 'pt', 1200); ok(r.moved && r.dep + 30 + 6 + 45 <= 1320, '앞당김 ' + JSON.stringify(r)); r = W.parkFit(1270, 30, 6, 45, 'pt', 1270); ok(r.off, '지금보다 앞이라 마감');
+  let r = W.parkFit(250, 30, 6, 45, 'bike', null); ok(r.dep === 270 && !r.off, '따릉이: 05:00에 공원 도착 ' + JSON.stringify(r)); r = W.parkFit(250, 30, 6, 45, 'car', null); ok(r.dep === 330, '차: 06:00에 주차장 도착 ' + JSON.stringify(r)); ok(W.parkFit(280, 30, 6, 45, 'bike', null).dep === 280, '05:10 도착이면 그대로');
+  r = W.parkFit(275, 30, 6, 45, 'pt', null); ok(r.dep === 330, '지하철·버스는 첫차(05:30) 전에 출발하지 않음 ' + JSON.stringify(r));
+  r = W.parkFit(1260, 30, 6, 45, 'bike', 1200); ok(r.moved && r.dep + 30 + 6 + 45 <= 1320, '앞당김 ' + JSON.stringify(r)); r = W.parkFit(1270, 30, 6, 45, 'pt', 1270); ok(r.off, '지금보다 앞이라 마감');
   ctx.NOWM = 310; ok(/산책/.test(W.moodLine().t), '5시 10분'); ok(app.includes("day_=m=>(m%1440)>=PARK_IN('pt')&&(m%1440)<PARK_OUT")); });
+await test('방문 계획 점검 고침: 수단이 사라지면 추천 수단, 출발역 칸은 선택 상태를 풀지 않음, 코스 없음 안내, 마감에도 수단 탭, 다른 날은 그날 운영 시간', () => { const [ctx, W] = walkEnv();
+  ok(app.includes('m=C.M.find(x=>x.k===(P.mode||C.rec.k))||C.rec;cmpHtml='), '산책 쪽 추천 수단 대신 쓰기');
+  ok(app.includes("if(t.name!=='day'&&t.name!=='what')return;P.auto=false;"), '출발역 칸 change');
+  ok(app.includes('이 조건에 맞는 곳이 없어요'), '코스 없음 안내'); ok(/\$\{modeRows\(C\.M,k\)\}\$\{off\?/.test(walkSrc), '마감에도 수단 탭');
+  const kid = W.WPLACE.find(p => p.n === '서울형 키즈카페'); ctx.NOWM = 600; ok(W.placeNow(kid, 'none').st === '9:30 첫 회차', '다른 날: ' + JSON.stringify(W.placeNow(kid, 'none'))); ok(/다음 회차/.test(W.placeNow(kid, '2026-12-01').st), '오늘은 지금 기준'); });
+await test('노선 색: 길찾기 자료의 모든 노선에 색이 있고, 위·가운데 역 후보 모두 노선 알약으로', () => { const head = rd('src/head.html'), lns = JSON.parse(rd('src/data/data.js').match(/const ROUTE=(\{"ln":\[[^\]]*\])/)[1] + '}').ln;
+  const keys = new Map(Object.entries(eval('(' + app.match(/const LNK=(\{[^;]*\});/)[1] + ')')));
+  for (const l0 of lns) { const l = l0.replace(/·/g, ''), m = /^(\d)호선$/.exec(l), k = m ? m[1] : keys.get(l)?.[0]; ok(k && head.includes(`.lp[data-l="${k}"]{--lc:#`), l + ' 색 없음'); }
+  ok(!/\.pcf (small|b)\b/.test(head), '조건 칸 글자 스타일이 노선 알약에 번짐');
+  ok(app.includes('<span class="lps">${TR.linesOf(i).map(lineP).join(\'\')}</span></button>`).join(\'\');box.hidden') || app.includes("<span>${esc(TR.name(i))}</span><span class=\"lps\">${TR.linesOf(i).map(lineP)"), '위 후보 알약'); });
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }

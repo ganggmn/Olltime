@@ -16,13 +16,14 @@ const wdayOf=d=>d==='none'||!d?TODAY:d;
 const dowOf=d=>new Date(d+'T12:00:00+09:00').getDay();
 const restDay=d=>HOLS.has(d)||[0,6].includes(dowOf(d));
 /* 공원 출입 시간: 걸어서·자전거(지하철·버스로 와서 걷는 경우 포함) 5시, 차 6시부터. 22시 이후엔 공원 안쪽 출입 금지(광장은 24시) */
-const PARK_IN=k=>k==='car'||k==='taxi'?360:300,PARK_OUT=1320;
+const PARK_IN=k=>k==='car'||k==='taxi'?360:300,PARK_OUT=1320,PT_FIRST=330; /* 지하철·버스는 첫차(05:30쯤) 전에는 출발하지 않아요 */
 /* 출발 시각을 공원 시간에 맞춰요. ride = 공원(역·주차장)까지, w = 공원 안 걷기, stay = 코스 시간(피크닉 60분, 실내 장소 0).
    너무 이르면 들어갈 수 있는 시각으로 늦추고, 22시를 넘기면 그만큼 앞당겨요(지금보다 앞이면 못 감). nowD = 오늘이면 지금, 아니면 null */
 const parkFit=(dep,ride,w,stay,k,nowD)=>{const day0=dep-((dep%1440)+1440)%1440,pin=PARK_IN(k);let moved=false;
+ if(k==='pt'&&dep-day0<PT_FIRST)dep=day0+PT_FIRST;
  if(dep+ride-day0<pin)dep=Math.ceil((day0+pin-ride)/5)*5;
  const late=dep+ride+w+stay-(day0+PARK_OUT);
- if(late>0){const nd=Math.floor((dep-late)/5)*5;if((nowD==null||nd>=nowD)&&nd+ride-day0>=pin){dep=nd;moved=true}else return{off:true,dep}}
+ if(late>0){const nd=Math.floor((dep-late)/5)*5;if((nowD==null||nd>=nowD)&&nd+ride-day0>=pin&&!(k==='pt'&&nd-day0<PT_FIRST)){dep=nd;moved=true}else return{off:true,dep}}
  return{dep,moved}};
 const SUMMER=d=>{const m=+wdayOf(d).slice(5,7);return m>=5&&m<=9};
 
@@ -39,7 +40,7 @@ const placeAt=(p,d,arr)=>{const D=placeDay(p,d);if(D.off)return{off:D.off};if(!D
  if(D.s){const n=D.s.find(t=>arr==null||t>=arr+10);return n!=null?{at:n-10,txt:`${tTxt(n)} 회차에 맞춰 도착해요`}:{off:'오늘 회차가 끝났어요'}}
  const[o,c]=D.h;if(arr==null||arr<o)return{at:o,txt:`문 여는 ${tTxt(o)}에 도착해요`};if(arr<=c-60)return{go:true};return{off:'오늘은 문을 닫았어요'}};
 /* 왼쪽 목록 한 줄: st = 오른쪽 짧은 상태, sub = 아래 줄(시간·안내), ord = 늘어놓는 순서(여는 곳 먼저) */
-const placeNow=(p,d)=>{d=wdayOf(d);const D=placeDay(p,d),today=d===TODAY&&STATE==='live',tm=today?nowC()%1440:null;
+const placeNow=(p,d0)=>{const d=wdayOf(d0),D=placeDay(p,d),today=d0===TODAY&&STATE==='live',tm=today?nowC()%1440:null;
  if(D.off)return{st:'휴관',sub:p.note||'',ord:2};
  if(!D.h)return{st:'',sub:p.note||'',ord:0};
  const hrs=D.s?`${tTxt(D.s[0])}부터 하루 ${D.s.length}회`:spanTxt(D.h),sub=[hrs,p.note].filter(Boolean).join(' · ');
@@ -127,7 +128,7 @@ const walkPass=({org,C,m,dep})=>{const PLc=P.place!=null?WPLACE[P.place]:null,c=
  /* 공원 출입 시간에 맞추기 */
  if(!off&&dep!=null){const F=parkFit(dep,ride,w,PLc?(PLc.k==='picnic'?60:0):c.min,k,today?nowD:null);if(F.off)off='공원 안쪽은 22시까지 들어갈 수 있어요';else{dep=F.dep;if(F.moved&&!PLc)msg='22시 전에 코스를 마쳐요'}}
  const wx=today&&N.temp!=null?(()=>{const J=wjudge(),rain=J.rain;return`<div class="wx1">${ic(rain?'umbrella':'thermometer')}<span><b>${num1(N.temp)}°</b><i>${rain?esc(N.ptype):'비 없음'}${J.f!=null?` · 체감 ${num1(J.f)}°`:''}</i></span></div>`})():'';
- if(off||dep==null)return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b class="pof">${off?(/휴관/.test(off)?'휴관':'마감'):'언제든'}</b><p class="pmsg">${esc(off==='월요일 휴관'?'월요일은 문을 닫아요':off==='휴관일'?'이날은 문을 닫아요':off||'시간 제한 없이 이용할 수 있어요')}</p></div>${wx}</div>${off?`<p class="prt">${PLc?'다른 날짜나 다른 곳을 골라 주세요':'더 짧은 코스나 다른 날짜를 골라 주세요'}</p>`:''}`;
+ if(off||dep==null)return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl"><b class="pof">${off?(/휴관/.test(off)?'휴관':'마감'):'언제든'}</b><p class="pmsg">${esc(off==='월요일 휴관'?'월요일은 문을 닫아요':off==='휴관일'?'이날은 문을 닫아요':off||'시간 제한 없이 이용할 수 있어요')}</p></div>${wx}</div>${modeRows(C.M,k)}${off?`<p class="prt">${PLc?'다른 날짜나 다른 곳을 골라 주세요':/22시/.test(off)?'더 짧은 코스나 다른 이동수단, 다른 날짜를 골라 주세요':'더 짧은 코스나 다른 날짜를 골라 주세요'}</p>`:''}`;
  const t0=dep+ride+w;let R_;
  if(k==='pt'&&C.t){const t=C.t,L=t.legs;R_=[[dep,`${org} 출발`,'','',L[0]?pl(L[0]):'',L[0]?xp(L[0]):''],...L.slice(1).map((l,n)=>[dep+L[n].t1,`${l.from}역 환승`,'','soft',pl(l),xp(l)]),[dep+ride,arrTxt,'','soft'],[null,`도보 약 ${w}분`,'','wk']]}
  else R_=[[dep,`${org} 출발`,`${MODE[k][0]} ${dur(m.min)}`,''],[dep+ride,arrTxt,'','soft'],[null,`도보 약 ${w}분`,'','wk']];
@@ -142,7 +143,17 @@ const walkPass=({org,C,m,dep})=>{const PLc=P.place!=null?WPLACE[P.place]:null,c=
  return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl${/^1/.test(hm(dep))?' d1':''}"><b>${hm(dep)}</b><p class="pmsg"><span>${m1}</span> <span>${esc(m2)}</span></p></div>${wx}</div>${modeRows(C.M,k)}${m.txt&&k!=='pt'?`<p class="prt">${esc(m.txt)}</p>`:''}${ptl(R_,true)}${PLc&&PLc.links?`<p class="plk">${PLc.links.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}${ic('external-link')}</a>`).join('')}</p>`:''}`};
 const num1=v=>(Math.round(v*10)/10).toLocaleString('ko-KR');
 /* 오른쪽 지도: 코스(또는 장소)와, 역·주차장에서 코스 시작점까지 */
-const walkMap=S=>{if(P.place!=null){const q=WPLACE[P.place];S.course=[[q.x,q.y]];S.ctxt=q.n}else if(P.course!=null&&WCOURSE[P.course]){const c=WCOURSE[P.course];S.course=c.pts;S.ctxt=`${c.n} 출발`}S.wst=P.org!==null?WSTART:null};
+const walkMap=S=>{if(P.place!=null){const q=WPLACE[P.place];S.course=[[q.x,q.y]];S.ctxt=q.n}else if(P.course!=null&&WCOURSE[P.course]){const c=WCOURSE[P.course];S.course=c.pts;S.ctxt=`${c.n} 출발`}S.wst=S.course&&P.org!==null?WSTART:null};
+
+/* 종류 탭: 한 줄로 두고 옆으로 밀어 봐요(터치·트랙패드는 그대로, 마우스는 끌기). 양끝에 더 있으면 흐리게 */
+const wcatFade=w=>{const more=w.scrollWidth>w.clientWidth+2;w.classList.toggle('mv',more);w.classList.toggle('fl',more&&w.scrollLeft>2);w.classList.toggle('fr',more&&w.scrollLeft+w.clientWidth<w.scrollWidth-2)};
+const wcatFit=()=>{const w=$('#pshow .wcat');if(!w)return;const b=w.querySelector('[aria-pressed=true]');if(b)w.scrollLeft=Math.max(0,b.offsetLeft-(w.clientWidth-b.offsetWidth)/2);wcatFade(w)};
+{let dg=null;
+ $('#pshow').addEventListener('pointerdown',e=>{const w=e.target.closest('.wcat');if(!w||e.pointerType!=='mouse'||e.button!==0||w.scrollWidth<=w.clientWidth)return;dg={w,x:e.clientX,s:w.scrollLeft,moved:false}});
+ addEventListener('pointermove',e=>{if(!dg)return;const dx=e.clientX-dg.x;if(!dg.moved&&Math.abs(dx)>4){dg.moved=true;dg.w.classList.add('dr')}if(dg.moved){dg.w.scrollLeft=dg.s-dx;wcatFade(dg.w)}});
+ addEventListener('pointerup',()=>{if(!dg)return;const moved=dg.moved;dg.w.classList.remove('dr');dg=null;if(moved){const stop=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>removeEventListener('click',stop,true),0)}});
+ $('#pshow').addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('wcat'))wcatFade(e.target)},true);
+ addEventListener('resize',()=>{const w=$('#pshow .wcat');if(w)wcatFade(w)})}
 
 /* 누르기 */
 $('.h-t .acts a.btn').addEventListener('click',()=>{if(!(STATE==='live'&&MOODK))return;P.auto=false;P.day=TODAY;P.what='walk';P.mode=null;P.course=null;P.place=null;

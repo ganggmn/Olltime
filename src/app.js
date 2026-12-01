@@ -112,7 +112,7 @@ const GATES=[['북1문',256,95],['북2문',780,129,3],['동1문',947,522],['동2
 const LOTS=[[771,331],[829,590],[602,666],[198,264],[668,648],[739,542]];
 /* 역: [이름, 노선 번호들, 덧붙일 말, x, y] */
 const STN=[['올림픽공원역',[5,9],'',925,590],['한성백제역',[9],'남4문 앞',213,560],['몽촌토성역',[8],'',41,506]];
-const LC={5:'#8F62A3',8:'#E6186C',9:'#BDB092'};
+const LC={5:'#996CAC',8:'#E6186C',9:'#BDB092'},LT={5:'#0A0A0A',9:'#0A0A0A'}; /* 지도 노선 타원: 노선 색과 글자색(대비 큰 쪽) */
 const PL=[['KSPO DOME',760,402,37,0],['몽촌토성',420,340,0,0,'c'],['올림픽홀',766,677,22,1],['티켓링크 라이브 아레나',708,517,29,1],['우리금융아트홀',645,552,24,1],['한성백제박물관',432,633,22,1],['88호수',660,245,0,1,'c'],['몽촌해자',292,364,0,1,'c'],['88잔디마당',640,418,0,1,'c'],['세계평화의문',173,458,12,1],['올림픽수영장',712,300,30,2],['벨로드롬',559,544,28,2],['테니스경기장',805,634,22,2],['소마미술관',303,546,14,2],['올림픽기념관',181,335,16,2],['파크텔',229,222,14,2],['몽촌역사관',603,121,12,2],['나홀로나무',415,188,4,2],['장미광장',766,788,0,2,'c'],['성내천',300,112,0,2,'c']];
 const ROADS=[['올림픽로',150,228],['위례성대로',356,676],['양재대로',908,700],['강동대로',880,160]];
 let K=.57;
@@ -132,7 +132,7 @@ const drawMap=()=>{const u=1/K,f=13*u,fs=f.toFixed(2),hs=`paint-order:stroke;str
  /* 노선 타원: 열차 목록과 같은 모양(번호 크게, '호선' 작게) */
  const p1=n=>12*u+twd(n,12*u)+twd('호선',9.5*u)+u,pw=ps=>ps.reduce((a,n)=>a+p1(n),0)+(ps.length-1)*4*u;
  const lw=([s,o])=>o.p?pw(o.p)+(s?6*u+twd(s,f):0):twd(s,f);
- const pillRow=(x0,y,ps,s)=>{let cx=x0,o='';const cy=y-f*.35;for(const n of ps){const w=p1(n);o+=`<rect x="${cx.toFixed(1)}" y="${(cy-9*u).toFixed(1)}" width="${w.toFixed(1)}" height="${(18*u).toFixed(1)}" rx="${(9*u).toFixed(1)}" fill="${LC[n]||'#0A0A0A'}" stroke="#FFFFFF" stroke-width="${(1.5*u).toFixed(2)}"/><text x="${(cx+6*u).toFixed(1)}" y="${(cy+4.3*u).toFixed(1)}" font-size="${(12*u).toFixed(2)}" font-weight="600" fill="${n===9?'#0A0A0A':'#FFFFFF'}">${n}<tspan font-size="${(9.5*u).toFixed(2)}" dx="${u.toFixed(2)}">호선</tspan></text>`;cx+=w+4*u}
+ const pillRow=(x0,y,ps,s)=>{let cx=x0,o='';const cy=y-f*.35;for(const n of ps){const w=p1(n);o+=`<rect x="${cx.toFixed(1)}" y="${(cy-9*u).toFixed(1)}" width="${w.toFixed(1)}" height="${(18*u).toFixed(1)}" rx="${(9*u).toFixed(1)}" fill="${LC[n]||'#0A0A0A'}" stroke="#FFFFFF" stroke-width="${(1.5*u).toFixed(2)}"/><text x="${(cx+6*u).toFixed(1)}" y="${(cy+4.3*u).toFixed(1)}" font-size="${(12*u).toFixed(2)}" font-weight="600" fill="${LT[n]||'#FFFFFF'}">${n}<tspan font-size="${(9.5*u).toFixed(2)}" dx="${u.toFixed(2)}">호선</tspan></text>`;cx+=w+4*u}
   if(s)o+=tx(cx+2*u,y,s,{a:'start',c:'#6B6B74'});return o};
  const place=(lines,cands,must)=>{const ww=Math.max(...lines.map(lw)),pp=lines.some(([,o])=>o.p)?2*u:0,hh=(lines.length-1)*f*1.2+pp;let best=null,bo=Infinity;
   for(const[x,y0,a,up]of cands){const y=up?y0-hh:y0,r=rectOf(x,y,ww,a);r[3]+=hh;const o=ov(r);if(o===0){best=[x,y,a,r];bo=0;break}if(o<bo){bo=o;best=[x,y,a,r]}}
@@ -187,7 +187,7 @@ let PKB=[];
 const SW=(bg,t)=>`<span><i style="background:${bg}"></i>${t}</span>`;
 const MAPLEG='<span>지도 © OpenStreetMap 기여자</span>';
 const renderView=reset=>{
- const sw=$('#vsw');if(!todayShows.length&&NEXTD){sw.hidden=false;sw.innerHTML=[[TODAY,'오늘'],[NEXTD,`${mdLabel(NEXTD)} 공연 날 미리 보기`]].map(([d,t])=>`<button type="button" data-v="${d}" aria-pressed="${VIEW===d}">${t}</button>`).join('')}else sw.hidden=true;
+ const sw=$('#vsw'),d2=VIEW!==TODAY?VIEW:NEXTD;if((!todayShows.length&&NEXTD)||VIEW!==TODAY){sw.hidden=false;sw.innerHTML=[[TODAY,'오늘'],[d2,`${mdLabel(d2)} ${SHOWS.some(s=>s.d===d2)?'공연 날 ':''}미리 보기`]].map(([d,t])=>`<button type="button" data-v="${d}" aria-pressed="${VIEW===d}">${t}</button>`).join('')}else sw.hidden=true;
  const st=$('#strip');
  if(VIEW===TODAY){
   /* 1시간 = 1칸. 칸 색 = 그 1시간 안 서울시 값 중 가장 높은 단계 */
@@ -254,7 +254,9 @@ __TRAVEL__
 const DEST={'KSPO DOME':[37.5192,127.1272],'올림픽홀':[37.5147,127.1276],'핸드볼경기장':[37.5173,127.1264],'park':[37.5185,127.1220]};
 /* 노선 표시: 노선색 타원 안에 번호는 크게, '호선'은 작게 (서울시 공식 노선색) */
 const lnPill=n=>`<i class="lp" data-l="${n}"><b>${n}</b><small>호선</small></i>`;
-const lineP=l=>{const m=/^(\d)호선$/.exec(l);return m?lnPill(+m[1]):`<i class="lp"${l==='신분당선'?' data-l="sb"':''}>${esc(l.replace(/선$/,''))}</i>`};
+/* 노선 이름(가운뎃점 뺀 이름) → 색 키와 짧은 이름(알약 글자). 색은 head.html의 .lp[data-l] */
+const LNK={'공항철도':['ar','공항철도'],'경의중앙선':['gj','경의중앙'],'경춘선':['gc','경춘'],'수인분당선':['su','수인분당'],'신분당선':['sb','신분당'],'경강선':['gg','경강'],'서해선':['sh','서해'],'GTX-A':['gtxa','GTX-A'],'인천 1호선':['i1','인천1'],'인천 2호선':['i2','인천2'],'우이신설선':['ui','우이신설'],'신림선':['sl','신림'],'김포골드라인':['gim','김포골드'],'용인경전철':['yi','용인'],'의정부경전철':['uj','의정부'],'인천공항 자기부상철도':['mg','자기부상']};
+const lineP=l=>{const m=/^(\d)호선$/.exec(l);if(m)return lnPill(+m[1]);const k=LNK[l];return`<i class="lp"${k?` data-l="${k[0]}"`:''}>${esc(k?k[1]:l.replace(/선$/,''))}</i>`};
 const MODE={pt:['지하철','train-front'],car:['자동차','car'],bike:['따릉이','bike'],walk:['도보','footprints'],taxi:['장애인콜택시','acc']};
 const OPS=ROUTE.st.findIndex(s=>s[0]==='올림픽공원');
 const jong=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<=11171?c%28:0};const iga=w=>w+(jong(w)?'이':'가');const ro=w=>{const j=jong(w);return w+(j&&j!==8?'으로':'로')};
@@ -312,14 +314,14 @@ const renderQ=()=>{const a=document.activeElement,keep=a&&a.tagName==='SELECT'&&
  $('#qWhat').innerHTML=`${P.auto?'<option value="" selected disabled hidden>선택</option>':''}`+list.map(o=>`<option value="s${o.i}"${!P.auto&&P.what==='show'&&P.show===o.i?' selected':''}>${esc(o.s.name)} · ${o.s.t}</option>`).join('')+`<option value="walk"${!P.auto&&P.what==='walk'?' selected':''}>산책·운동</option>`;
  $('#whatTxt').textContent=P.auto?'선택':P.what==='show'?SHOWS[P.show].name:'산책·운동';
  if(keep){const el=$('#'+keep);el&&el.focus()}};
-$('#pf').addEventListener('change',e=>{const t=e.target;P.auto=false;if(t.name==='day')P.day=t.value;else if(t.name==='what'){if(t.value==='walk')P.what='walk';else{P.what='show';P.show=+t.value.slice(1)}}else return;P.mode=null;renderQ();renderPass(true)});
+$('#pf').addEventListener('change',e=>{const t=e.target;if(t.name!=='day'&&t.name!=='what')return;P.auto=false;if(t.name==='day')P.day=t.value;else if(t.value==='walk')P.what='walk';else{P.what='show';P.show=+t.value.slice(1)}P.mode=null;renderQ();renderPass(true)});
 $('#pf').addEventListener('submit',e=>e.preventDefault());
 /* 출발역 찾기 */
 const toPlan=el=>{if(!el||!matchMedia('(max-width:760px)').matches)return;el.scrollIntoView({block:'start',behavior:smooth()})};
 {const inp=$('#org'),box=$('#orgList'),msg=$('#omsg'),DEF='';let hits=[],cur=-1;
  const nq=q=>q.replace(/\(.*?(\)|$)/g,'').replace(/\s/g,'').replace(/역$/,'');
  const close=()=>{box.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');cur=-1};
- const draw=()=>{box.innerHTML=hits.map((i,k)=>`<button type="button" tabindex="-1" role="option" id="og${k}" data-i="${i}" aria-selected="${k===cur}"><span>${esc(TR.name(i))}</span><span class="cap">${esc(TR.linesOf(i).join(', '))}</span></button>`).join('');box.hidden=!hits.length;inp.setAttribute('aria-expanded',String(!!hits.length));if(cur>=0)inp.setAttribute('aria-activedescendant','og'+cur);else inp.removeAttribute('aria-activedescendant')};
+ const draw=()=>{box.innerHTML=hits.map((i,k)=>`<button type="button" tabindex="-1" role="option" id="og${k}" data-i="${i}" aria-selected="${k===cur}"><span>${esc(TR.name(i))}</span><span class="lps">${TR.linesOf(i).map(lineP).join('')}</span></button>`).join('');box.hidden=!hits.length;inp.setAttribute('aria-expanded',String(!!hits.length));if(cur>=0)inp.setAttribute('aria-activedescendant','og'+cur);else inp.removeAttribute('aria-activedescendant')};
  const pick=pickOrg=i=>{P.org=i;P.mode=null;inp.value=TR.name(i)+'역';msg.classList.remove('err');msg.textContent=`출발: ${TR.name(i)}역`;close();renderPass(true);toPlan($('#pass'))};
  const miss=()=>{msg.classList.add('err');msg.textContent=`'${inp.value.trim()}' 없음`;if(P.org!==null){P.org=null;try{renderPass(false)}catch(e){}}};
  inp.addEventListener('input',()=>{hits=TR.find(inp.value).slice(0,6);cur=-1;draw();msg.classList.remove('err');msg.textContent=DEF;if(!inp.value.trim()&&P.org!==null){P.org=null;renderPass(true)}});
@@ -402,7 +404,7 @@ const drawPmap=()=>{const host=$('#pmap');if(!PMAP||!host)return;const S0=PMS,KC
  const flip=!!(v&&st&&st.y<v[1]),near=!!(v&&st&&Math.hypot(v[0]-st.x,v[1]-st.y)/vw*W<130);
  host.innerHTML=`<div class="pmw" role="img" aria-label="${v?esc(S.venue)+' 위치':'올림픽공원 지도'}${st&&v?`, ${esc(st.name)}에서 걸어서 약 ${S.walk}분`:''} (지도 자료: OpenStreetMap)"><svg viewBox="${vb.map(n=>n.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="pmb">${PMAP.base}</g>${hit?`<path class="pmh" d="${hit}"/><path class="pmf" d="${hit}"/>`:''}${walk}</svg>`
   +(st&&v?`${near?'':`<span class="pwk" style="${pc(S.mid[0],S.mid[1])}">${ic('footprints')}${esc(S.wtxt||`도보 약 ${S.walk}분`)}</span>`}<span class="pst" style="${pc(st.x,st.y)}"></span><div class="pstl${flip?' up':''}" style="${pc(st.x,st.y)}"><b>${esc(st.name)}</b><span>${st.lines.map(lnPill).join('')}${st.exit&&!st.acc?`<em>${esc(st.exit)}</em>`:''}</span>${st.exit&&st.acc?`<em class="acc${/보수/.test(st.exit)?' bad':''}">${esc(st.exit)}</em>`:''}${near?`<i class="wkt">공연장까지 ${esc(S.wtxt||`도보 약 ${S.walk}분`)}</i>`:''}</div>`:'')
-  +(v?`<div class="pml${flip?' dn':''}" style="${pc(v[0],flip?v[1]+v[2]:v[1]-v[2])}"><b>${esc(S.venue)}</b><span>${esc(S.sub||'')}</span></div>`:'')+(S.course?`<span class="pwk" style="${pc(S.course[0][0],S.course[0][1]-22)}">${ic('footprints')}${esc(S.ctxt)}</span>`+(S.wst?`<span class="pst" style="${pc(S.wst.x,S.wst.y)}"></span><div class="pstl" style="${pc(S.wst.x,S.wst.y)}"><b>${esc(S.wst.name)}</b></div>`:''):'')+`<span class="pmo">© OpenStreetMap</span></div>`};
+  +(v?`<div class="pml${flip?' dn':''}" style="${pc(v[0],flip?v[1]+v[2]:v[1]-v[2])}"><b>${esc(S.venue)}</b><span>${esc(S.sub||'')}</span></div>`:'')+(S.course?(()=>{/* 역·주차장이 출발점보다 위면 그 이름표는 위로, 출발 이름표는 아래로 */const up=!!S.wst&&S.wst.y<S.course[0][1];return`<span class="pwk" style="${pc(S.course[0][0],S.course[0][1]+(up?24:-22))}">${ic('footprints')}${esc(S.ctxt)}</span>`+(S.wst?`<span class="pst" style="${pc(S.wst.x,S.wst.y)}"></span><div class="pstl${up?' up':''}" style="${pc(S.wst.x,S.wst.y)}"><b>${esc(S.wst.name)}</b></div>`:'')})():'')+`<span class="pmo">© OpenStreetMap</span></div>`};
 const stnOf=(name,venue)=>{const o=STN.find(x=>x[0]===name+'역');return o?{name:o[0],lines:o[1],x:o[3],y:o[4],exit:o[0]==='올림픽공원역'&&venue==='KSPO DOME'?'3번 출구':''}:null};
 {let raf=0;const ro=window.ResizeObserver&&new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(drawPmap)});const h=$('#pmap');if(ro&&h)ro.observe(h)}
 /* 공연 포스터: KOPIS 공연 목록에서 같은 날·같은 공연장 공연을 찾아 받아 와요. 못 찾으면 공연장 이름만 보여요.
@@ -472,7 +474,7 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
   else{cap='2025 평일 주차 기록';sub=P.day===TODAY?'오늘 · 공연 없음':'공연 없음';rows=[[480,'입차 최대','평일 08시','soft'],[1080,'출차 증가','평일 18시','']]}
   const later=useF?'부터 한산':'전후 한산';
   let wNear=null;{walkPick();const w=walkDest();if(w){dest=w.dest;destName=w.name;wNear=w.near}}
-  if(org){const C=compare(dest,hour,hol,false,wNear),m=C.M.find(x=>x.k===(P.mode||C.rec.k));cmpHtml=modeRows(C.M,m.k);route=esc(m.txt);modeTxt=`${MODE[m.k][0]} ${dur(m.min)}`;why=`최단 ${MODE[C.rec.k][0]}`+(C.rec.k==='car'&&P.day===TODAY&&PARK&&PARK.sum/PCAP0>=.9?` · 주차장 ${Math.round(PARK.sum/PCAP0*100)}%`:'');
+  if(org){const C=compare(dest,hour,hol,false,wNear),m=C.M.find(x=>x.k===(P.mode||C.rec.k))||C.rec;cmpHtml=modeRows(C.M,m.k);route=esc(m.txt);modeTxt=`${MODE[m.k][0]} ${dur(m.min)}`;why=`최단 ${MODE[C.rec.k][0]}`+(C.rec.k==='car'&&P.day===TODAY&&PARK&&PARK.sum/PCAP0>=.9?` · 주차장 ${Math.round(PARK.sum/PCAP0*100)}%`:'');
    /* 공원에 닿는 시각이 출입 시각(걸어서 5시, 차 6시)보다 이르면 그 시각으로 */
    {const op=PARK_IN(m.k),N5=Math.ceil(nowC()/5)*5;if(target==='now'&&(N5+m.min)%1440<op)target=N5-N5%1440+op;else if(typeof target==='number'&&target%1440<op)target+=op-target%1440}
    if(target==='now'){const d=Math.ceil(nowC()/5)*5;bigT=hm(d);bigS=`${org} 출발 · 한산`;rows.unshift([d,`${org} 출발`,`${MODE[m.k][0]} ${dur(m.min)}`,''])}
@@ -490,11 +492,12 @@ const renderPass=say=>{let wArr=null,wC=null,wM=null,wDep=null,cap,title,sub,big
  $('#pshow').dataset.k=P.auto?'pick':sh?'show':'walk';
  if(P.auto){$('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><div class="psl"><div class="psi">${schedList()}</div></div>`;{const el=$('#pshow .psi'),f=()=>el.parentNode.classList.toggle('end',el.scrollHeight-el.scrollTop-el.clientHeight<4);el.addEventListener('scroll',f,{passive:true});f()}fillThumbs();fitPmap()}else{const p=sh&&pred(sh),[ti,by]=sh?showHead(sh):[title,sub],key=sh?`${sh.d}|${sh.venue}|${sh.t}`:'';
   const dl=sh?[['공연 날짜',sh.day.replace(/\s?(.)요일$/,' ($1)')],['공연 시각',p.assumed?`${sh.t} ~`:`${sh.t} ~ ${hm(p.end)}`],['장소',sh.venue]]:[['날짜',P.day==='none'?'공연 없는 날':dayShort(P.day).replace(/\s(.)$/,' ($1)')],['장소','올림픽공원']];
-  if(!sh)$('#pshow').innerHTML=walkLeft();else
+  if(!sh){$('#pshow').innerHTML=walkLeft();wcatFit()}else
   $('#pshow').innerHTML=`<p class="psec" role="heading" aria-level="3">공연 정보</p><h3 id="passH" tabindex="-1">${esc(ti)}</h3>${by?`<p class="pby">${esc(by)}</p>`:''}<div class="ppos" id="ppos" data-k="${esc(key)}"><span>${esc(destName)}</span></div><dl class="pdl">${dl.map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;fitPmap();
   if(sh)posterOf(sh).then(u=>{const b=$('#ppos');if(!u||!b||b.dataset.k!==key)return;const im=new Image();im.alt=`${sh.name} 포스터`;im.referrerPolicy='no-referrer';im.onload=()=>{if(b.isConnected&&b.dataset.k===key){b.textContent='';b.appendChild(im);b.classList.add('has')}};im.src=u})}
  /* 오른쪽: 공연장 지도와 길찾기 */
- if(!sh&&!P.auto&&org&&wM&&(wDep!=null||P.place!=null))$('#pass').innerHTML=walkPass({org,C:wC,m:wM,dep:wDep});
+ if(!sh&&!P.auto&&P.course==null&&P.place==null)$('#pass').innerHTML=`<p class="psec" role="heading" aria-level="3">도착 정보</p><p class="pmsg pask">이 조건에 맞는 곳이 없어요</p>`;
+ else if(!sh&&!P.auto&&org&&wM&&(wDep!=null||P.place!=null))$('#pass').innerHTML=walkPass({org,C:wC,m:wM,dep:wDep});
  PMS=P.auto?{}:{venue:sh?sh.venue:'',sub:sh?`${sh.t} ${sh.short}`:'',st:pst,walk:pwk,path:ppath,wtxt:pwt,kw:pst&&sh?kwKey(pst.name,sh.venue,P.acc):null};if(!sh&&!P.auto)walkMap(PMS);drawPmap();fitPmap();ptlFade();
  $('#pkakao').href=kakao;
  if(say)$('#srPass').textContent=`${title}. ${bigT}${/^(에|까지|부터|전후|이면)/.test(msg||bigS)?'':' '}${msg||bigS}.${modeTxt?' '+modeTxt+'.':''}`};

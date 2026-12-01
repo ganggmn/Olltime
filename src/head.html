@@ -19,7 +19,7 @@
    LAYOUT 머리글 5:7(왼쪽 상태, 오른쪽 지도), 아래 구역은 4:8(왼쪽 제목 고정), 폰은 한 열 */
 @font-face{font-family:"Pretendard";src:url("/fonts/Pretendard-Regular.subset.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Pretendard";src:url("/fonts/Pretendard-SemiBold.subset.woff2") format("woff2");font-weight:600;font-display:swap}
-:root{color-scheme:light;--bg:#FAFAFA;--surface:#FFFFFF;--surface-2:#F4F4F5;--ink:#0A0A0A;--ink-2:#6B6B74;--ink-3:#A1A1AA;--line:#D4D4D8;--line-weak:#E5E5E5;--ok:#15803D;--bad:#B91C1C;--warn:#8F6300;--warn-fill:#FFD64D;--bad-fill:#E76767;--pad:36px;--hd:65px;--l5:#8F62A3;--l8:#E6186C;--l9:#BDB092}
+:root{color-scheme:light;--bg:#FAFAFA;--surface:#FFFFFF;--surface-2:#F4F4F5;--ink:#0A0A0A;--ink-2:#6B6B74;--ink-3:#A1A1AA;--line:#D4D4D8;--line-weak:#E5E5E5;--ok:#15803D;--bad:#B91C1C;--warn:#8F6300;--warn-fill:#FFD64D;--bad-fill:#E76767;--pad:36px;--hd:65px;--l5:#996CAC;--l8:#E6186C;--l9:#BDB092}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:calc(var(--hd) + 24px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.75;font-weight:400;word-break:keep-all;overflow-x:clip;-webkit-font-smoothing:antialiased;caret-color:var(--ink)}
@@ -118,9 +118,10 @@ button,input{font-family:inherit;color:inherit}
 .lp{display:inline-flex;align-items:baseline;gap:1px;height:22px;margin-top:2px;padding:0 8px;border-radius:999px;background:var(--lc,var(--ink));color:var(--lt,#FFFFFF);font-style:normal;line-height:22px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .lp b{font-size:14px;font-weight:600}
 .lp small{font-size:11px;font-weight:600}
-.lp[data-l="1"]{--lc:#0052A4}.lp[data-l="2"]{--lc:#00A84D;--lt:var(--ink)}.lp[data-l="3"]{--lc:#EF7C1C;--lt:var(--ink)}.lp[data-l="4"]{--lc:#00A4E3;--lt:var(--ink)}.lp[data-l="6"]{--lc:#CD7C2F;--lt:var(--ink)}.lp[data-l="7"]{--lc:#747F00;--lt:var(--ink)}.lp[data-l="sb"]{--lc:#D4003B}
+/* 노선 색: 한국어 위키백과 「틀:한국 철도 노선색」(1~9호선·분당·수인·경의중앙·경춘·신분당·공항철도·인천1호선은 한국철도공사 철도 사인류 설치 기준 매뉴얼 색). 글자색은 대비가 큰 쪽(흰색/검정) */
+.lp[data-l="1"]{--lc:#0052A4}.lp[data-l="2"]{--lc:#00A84D;--lt:var(--ink)}.lp[data-l="3"]{--lc:#EF7C1C;--lt:var(--ink)}.lp[data-l="4"]{--lc:#00A5DE;--lt:var(--ink)}.lp[data-l="5"]{--lc:#996CAC;--lt:var(--ink)}.lp[data-l="6"]{--lc:#CD7C2F;--lt:var(--ink)}.lp[data-l="7"]{--lc:#747F00;--lt:var(--ink)}.lp[data-l="8"]{--lc:#E6186C}.lp[data-l="9"]{--lc:#BDB092;--lt:var(--ink)}.lp[data-l="ar"]{--lc:#0090D2;--lt:var(--ink)}.lp[data-l="gj"]{--lc:#77C4A3;--lt:var(--ink)}.lp[data-l="gc"]{--lc:#0C8E72;--lt:var(--ink)}.lp[data-l="su"]{--lc:#F5A200;--lt:var(--ink)}.lp[data-l="sb"]{--lc:#D4003B}.lp[data-l="gg"]{--lc:#003DA5}.lp[data-l="sh"]{--lc:#81A914;--lt:var(--ink)}.lp[data-l="gtxa"]{--lc:#9A6292}.lp[data-l="i1"]{--lc:#7CA8D5;--lt:var(--ink)}.lp[data-l="i2"]{--lc:#ED8B00;--lt:var(--ink)}.lp[data-l="ui"]{--lc:#B0CE18;--lt:var(--ink)}.lp[data-l="sl"]{--lc:#6789CA;--lt:var(--ink)}.lp[data-l="gim"]{--lc:#A17800;--lt:var(--ink)}.lp[data-l="yi"]{--lc:#509F22;--lt:var(--ink)}.lp[data-l="uj"]{--lc:#FDA600;--lt:var(--ink)}.lp[data-l="mg"]{--lc:#FFCD12;--lt:var(--ink)}
 .lp:not(:has(b)){font-size:13px;font-weight:600;padding:0 8px}
-.lp[data-l="5"]{--lc:var(--l5)}.lp[data-l="8"]{--lc:var(--l8)}.lp[data-l="9"]{--lc:var(--l9);--lt:var(--ink)}
+
 .trl .eta{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .trl .eta b{font-weight:600}
 .trl .eta span{margin-left:10px;color:var(--ink-2)}.trl li.off .eta{color:var(--ink-2)}
@@ -492,9 +493,9 @@ html:not(.only-story) #story{display:none}
 .nframe{display:block;width:100%;border:0;min-height:480px;margin-top:24px}
 .pcond{display:flex;gap:36px;align-items:center}
 .pcf{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;line-height:1.4;cursor:pointer}
-.pcf small{font-size:18px;font-weight:600;color:var(--ink);white-space:nowrap}
-.pcf small::after{content:"";display:inline-block;width:1px;height:14px;margin:0 4px 0 12px;background:var(--line);vertical-align:-2px}
-.pcf b{font-size:18px;font-weight:400;color:var(--pv);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcf>small{font-size:18px;font-weight:600;color:var(--ink);white-space:nowrap}
+.pcf>small::after{content:"";display:inline-block;width:1px;height:14px;margin:0 4px 0 12px;background:var(--line);vertical-align:-2px}
+.pcf>b{font-size:18px;font-weight:400;color:var(--pv);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcf .ic{color:var(--ink-2)}
 .pcf select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-family:inherit;font-size:16px}
 .pcf:has(select:focus-visible){outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
@@ -506,9 +507,10 @@ html:not(.only-story) #story{display:none}
 .porg .olist{position:absolute;z-index:5;top:calc(100% + 4px);right:0;width:280px;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(10,10,10,.08);overflow:hidden}
 .porg .olist button{padding:12px 14px}
 .porg .olist button:last-child{border-bottom:0}
+.olist .lps{display:inline-flex;gap:4px;margin:0;flex:none}
 .porg .omsg{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .porg .omsg.err{top:100%;right:0;width:auto;height:auto;margin:0;overflow:visible;clip:auto;font-size:13px;color:var(--bad)}
-.pcf b.pnone{color:var(--ink-2);font-weight:400}
+.pcf>b.pnone{color:var(--ink-2);font-weight:400}
 /* 교통약자 모드(휠체어·유아차·어르신): 누르면 검게 채워져요 */
 .pacc{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px 0 12px;border:1px solid var(--ink-3);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:600;white-space:nowrap;cursor:pointer}
 .pacc .ic{width:20px;height:20px}
@@ -637,12 +639,12 @@ html:not(.only-story) #story{display:none}
 .pmo{position:absolute;left:10px;bottom:6px;font-size:11px;color:var(--ink-2)}
 .pacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:0;padding-top:0}
 .pacts .btn{flex:1 1 0}
-@media(max-width:1240px){.pcond{gap:24px}.pcf b{max-width:200px}.pgrid>*{padding:0 28px}.pmd .pmn{font-size:14px;gap:4px}.pmd .pmt{font-size:14px}.pacts{flex-direction:column}.pacts .btn{flex:none;width:100%}}
+@media(max-width:1240px){.pcond{gap:24px}.pcf>b{max-width:200px}.pgrid>*{padding:0 28px}.pmd .pmn{font-size:14px;gap:4px}.pmd .pmt{font-size:14px}.pacts{flex-direction:column}.pacts .btn{flex:none;width:100%}}
 @media(max-width:1000px){#pmap{aspect-ratio:auto;height:380px;margin:0 0 16px}.pgrid{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.pgrid>.pmapc{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:32px 0 0;margin-top:32px}.pgrid>.pans{padding-right:0}.pacts{flex-direction:row}.pacts .btn{flex:1 1 0;width:auto}}
-@media(max-width:760px){.pcond{flex-direction:column;align-items:stretch;gap:0;width:100%}.pacc{align-self:flex-start;margin-top:12px}.pcf b{max-width:none;flex:1}.psearch{flex:1}.psearch input{flex:1;width:auto}.porg .olist{left:0;right:0;width:auto}
+@media(max-width:760px){.pcond{flex-direction:column;align-items:stretch;gap:0;width:100%}.pacc{align-self:flex-start;margin-top:12px}.pcf>b{max-width:none;flex:1}.psearch{flex:1}.psearch input{flex:1;width:auto}.porg .olist{left:0;right:0;width:auto}
  .pgrid{grid-template-columns:minmax(0,1fr);margin-top:24px}.pgrid>*{display:block;padding:0!important;border-left:0!important}
  .pshow{display:grid!important;grid-template-columns:136px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:0 16px;align-items:start;padding-bottom:24px!important}.pshow h3{font-size:20px}.pshow .psec,.pshow .psl{grid-column:1/-1}.pshow .ppos{grid-row:2/4;grid-column:1;margin:0}.pshow h3{grid-column:2;grid-row:2}.pshow .pby{grid-column:2;grid-row:3}.pshow .pdl{grid-column:1/-1;grid-row:4;margin-top:16px}.psec{font-size:17px;margin-bottom:12px!important}.ped{padding-bottom:0}.pdt{min-height:44px}.psl{aspect-ratio:auto;padding-bottom:0}.psi{position:static;max-height:none;overflow:visible;padding-right:0}.pmsg,.pbig .rt{font-size:20px}
- .pans{padding-top:24px!important;border-top:1px solid var(--line)}.pbl{--pt:52px}.ptl li{flex:none}#pmap{aspect-ratio:auto;height:320px}.pcf small,.pcf b,.psearch input{font-size:17px}
+ .pans{padding-top:24px!important;border-top:1px solid var(--line)}.pbl{--pt:52px}.ptl li{flex:none}#pmap{aspect-ratio:auto;height:320px}.pcf>small,.pcf>b,.psearch input{font-size:17px}
  .pgrid>.pmapc{margin-top:28px;padding-top:28px!important}
  .psl::after{content:none}.pans .pfind,.pans .pfl{display:none}.pshow[data-k=walk]{display:none!important}.pgrid:has(.pshow[data-k=walk])>.pans{padding-top:0!important;border-top:0}
  .ptl li{padding-bottom:20px}}
@@ -687,7 +689,13 @@ html:not(.only-story) #story{display:none}
 .wcn{font-size:16px;font-weight:400;display:flex;align-items:center;gap:8px}
 .wcn em{font-style:normal;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--bg)}
 .wcm{font-size:14px;color:var(--ink-2);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wcat{display:flex;flex-wrap:wrap;gap:0 16px;border-bottom:1px solid var(--line-weak);margin-top:4px}
+.wcat{position:relative;display:flex;flex-wrap:nowrap;gap:0 16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-bottom:1px solid var(--line-weak);margin-top:4px}
+.wcat::-webkit-scrollbar{display:none}
+.wcat.mv{cursor:grab}.wcat.dr{cursor:grabbing;user-select:none}.wcat.dr button{cursor:grabbing}
+.wcat.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.wcat.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
+.wcat.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+.wcat button{flex:none}
 .wcat button{all:unset;cursor:pointer;padding:8px 0;font-size:15px;color:var(--ink-2);white-space:nowrap;box-shadow:inset 0 -2px 0 transparent}
 .wcat button[aria-pressed=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
 .wcat button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
