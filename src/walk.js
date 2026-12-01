@@ -71,6 +71,8 @@ const moodLine=()=>{const busyL=l=>LVN[l]>=2,soon=CITY.fcst.filter(f=>f[0]>NOWM&
  if(snow)return{t:'오늘은 눈이 내려요|커피 한 잔 어때요?',k:'indoor'};
  if(NOWM<300||NOWM>=1260)return rest();
  if(wet)return WPLACE.some(p=>p.k==='indoor'&&placeAt(p,TODAY,NOWM).go)?{t:'오늘은 실내 구경하기|좋은 날이에요',k:'indoor'}:rest();
+ /* 체감 영하 10도 아래: 실내 구경할 곳이 열려 있으면 실내, 아니면 휴식 문구(비 올 때와 같게) */
+ {const fc=feelNow()??N.temp;if(fc!=null&&fc<=-10)return WPLACE.some(p=>p.k==='indoor'&&placeAt(p,TODAY,NOWM).go)?{t:'오늘은 많이 추워요|실내 구경 어때요?',k:'indoor'}:rest()}
  if(showOn)return{t:'오늘은 잠깐|걷는 거 어때요?',k:'short'};
  const J=wjudge(),air=!N.air||N.air==='좋음'||N.air==='보통',mo=+TODAY.slice(5,7),f=feelNow()??N.temp,ts=[f,...w2.map(x=>x[1])].filter(t=>t!=null),mild=ts.length>0&&ts.every(t=>t>=15&&t<=24);
  if(!air)return WPLACE.some(p=>p.k==='indoor'&&placeAt(p,TODAY,NOWM).go)?{t:'오늘은 미세먼지가 나빠요|실내 구경 어때요?',k:'indoor'}:{t:'오늘은 미세먼지가 나빠요|산책은 짧게 다녀오세요',k:'short'};

@@ -80,7 +80,7 @@ tr.off td{color:var(--ink-2)}
 .more .ic{width:18px;height:18px;flex:none}
 /* 더 보기: 마지막 줄이 흐려지고 그 위에 글자 + 아래 화살표(흐린 곳 어디를 눌러도 펼쳐짐) */
 .em .more{display:flex;justify-content:center;font-weight:600;box-sizing:border-box;position:relative;z-index:1;align-items:flex-end;gap:4px;width:100%;height:96px;margin:-62px 0 0;padding:0 0 10px;border:0;border-radius:0;font-size:15px;color:var(--ink);background:linear-gradient(rgba(250,250,250,0),var(--bg,#FAFAFA) 62%)}
-.em .more:hover{background:linear-gradient(rgba(250,250,250,0),var(--bg,#FAFAFA) 62%);text-decoration:underline;text-underline-offset:4px}
+.em .more:hover{background:linear-gradient(rgba(250,250,250,0),var(--bg,#FAFAFA) 62%);text-decoration:underline;text-underline-offset:4px}.em .more.less,.em .more.less:hover{height:auto;margin:0;padding:12px 0;align-items:center;background:none}
 .em .lg{display:none}
 .nort tr>:nth-child(6){display:none}
 .em.r th,.em.r td,.em.r th.n,.em.r td.n{text-align:center}
@@ -166,7 +166,7 @@ const svg=$('svg');const SZ=[];const sc=()=>{const r=svg.getBoundingClientRect()
 let LP=null;const PW=$('pwk'),FOOT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg>';
 const placeL=()=>{if(!LP){PW.hidden=true;return}const m=svg.getScreenCTM(),b=$('box').getBoundingClientRect();if(!m)return;const q=new DOMPoint(LP[0],LP[1]).matrixTransform(m);PW.style.left=f(q.x-b.left)+'px';PW.style.top=f(q.y-b.top)+'px';PW.hidden=false};
 const DOTS=new Set();
-const setV=()=>{svg.setAttribute('viewBox',V.map(f).join(' '));const k=sc();SZ.forEach(([e,a])=>{for(const n in a)e.setAttribute(n,f(typeof a[n]==='function'?a[n](k):a[n]*k))});DOTS.forEach(e=>e.setAttribute('stroke-dasharray',`0 ${f(8*k)}`));placeL()};
+const setV=()=>{svg.setAttribute('viewBox',V.map(f).join(' '));const k=sc();SZ.forEach(([e,a])=>{for(const n in a)e.setAttribute(n,f(typeof a[n]==='function'?a[n](k):a[n]*k))});DOTS.forEach(e=>e.setAttribute('stroke-dasharray',`0 ${f(8*k)}`));if(typeof flipStn==='function')flipStn();placeL()};
 const OK=D.lots.filter(r=>r.ok);const xs=OK.map(r=>r.x).concat(D.dome[0]),ys=OK.map(r=>r.y).concat(D.dome[1]);
 const V0=[Math.min(...xs)-70,Math.min(...ys)-60,Math.max(...xs)-Math.min(...xs)+140,Math.max(...ys)-Math.min(...ys)+120];let V=V0.slice();
 const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||$('dyn')).appendChild(e);return e};
@@ -189,7 +189,9 @@ const shown=()=>{let n=0;return D.lots.filter(r=>r.ok&&(MORE||++n<=LIM0))};
 const [dx,dy]=D.dome;
 {const c=el('circle',{cx:dx,cy:dy,fill:'#0A0A0A'});SZ.push([c,{r:4}]);T(dx,dy,'KSPO DOME',{fs:13,fw:600,a:'middle',dy:-10})}
 D.gate.forEach(([n,x,y])=>{const r=el('rect',{fill:'#6B6B74'});SZ.push([r,{x:k=>x-3*k,y:k=>y-3*k,width:6,height:6}]);T(x,y,n,{fs:12,fill:'#6B6B74',dx:6,dy:14})});
-D.stn.forEach(([n,x,y])=>{const r=el('rect',{fill:'#fff',stroke:'#0A0A0A'});SZ.push([r,{x:k=>x-5*k,y:k=>y-5*k,width:10,height:10,'stroke-width':1.5}]);T(x,y,n,{fs:12.5,fw:600,dx:9,dy:5})});
+const STL=[];D.stn.forEach(([n,x,y])=>{const r=el('rect',{fill:'#fff',stroke:'#0A0A0A'});SZ.push([r,{x:k=>x-5*k,y:k=>y-5*k,width:10,height:10,'stroke-width':1.5}]);const t=T(x,y,n,{fs:12.5,fw:600,dx:9,dy:5});STL.push({r,t,x,y})});
+/* 역 이름이 지도 오른쪽 끝을 넘으면 네모 왼쪽으로 옮겨요 */
+const flipStn=()=>{const vb=svg.viewBox.baseVal,k=sc();if(!vb||!vb.width)return;STL.forEach(s=>{let w=0;try{w=s.t.getComputedTextLength()}catch(e){}const over=s.x+9*k+w>vb.x+vb.width-4*k;s.t.setAttribute('text-anchor',over?'end':'start');s.t.setAttribute('x',f(over?s.x-9*k:s.x+9*k))})};
 const RG=el('g',{});const rts=D.lots.map((r,i)=>{if(!r.rp)return null;const p=el('path',{d:r.rp,fill:'none',stroke:'#71717A','stroke-linejoin':'round','stroke-linecap':'round',opacity:.35},RG);const a={'stroke-width':2};SZ.push([p,a]);return {p,a}});
 /* 고른 주차장의 걷는 길: 방문 계획 지도와 같은 점선(굵기 3px 둥근 점, 8px 간격) */
 const KL=el('path',{fill:'none',stroke:'#0A0A0A','stroke-linejoin':'round','stroke-linecap':'round',display:'none'},RG.parentNode);const KLa={'stroke-width':3};SZ.push([KL,KLa]);DOTS.add(KL);
@@ -199,17 +201,19 @@ D.lots.forEach((r,i)=>{const g=el('g',{class:'mk','data-i':i},G);const rad=r.ok?
  const c=el('circle',{cx:r.x,cy:r.y,fill:r.ok?'#0A0A0A':'#fff'},g);const m={g,c,rad,w:r.ok?1.5:1.3,col:r.ok?'#fff':'#A1A1AA'};m.cr=rad;m.cw=m.w;c.setAttribute('stroke',m.col);SZ.push([c,{r:k=>m.cr*k,'stroke-width':k=>m.cw*k}]);
  if(r.ok){const t=el('text',{x:r.x,'font-weight':600,'text-anchor':'middle',fill:'#fff','font-family':'Pretendard,system-ui,sans-serif','pointer-events':'none'},g);t.textContent=i+1;m.t=t;SZ.push([t,{'font-size':11.5,y:k=>r.y+4*k}])}
  mk.push(m)});
+/* 역 네모와 이름은 주차장 번호 원 위로(번호가 역 이름을 가리지 않게). 누르기는 아래 원이 받아요 */
+STL.forEach(s=>{[s.r,s.t].forEach(e=>{e.setAttribute('pointer-events','none');e.parentNode.appendChild(e)})});
 const DAYS=['평일','토','일·공휴일'];
 const hm=s=>s.slice(0,2)+':'+s.slice(2);
 const hrs=s=>{const [a,b]=s.split('-');if(!a||!b||a==='-')return '정보 없음';if(a==='0000'&&(b==='2400'||b==='2359'))return '24시간';if(a==='0000'&&b==='0000')return '정보 없음';return `${hm(a)}~${hm(b)}`};
 const close=s=>{const [a,b]=s.split('-');if(!a||!b||a==='-'||(a==='0000'&&b==='0000'))return '정보 없음';if(a==='0000'&&(b==='2400'||b==='2359'))return '없음(24시간)';return b==='2400'?'24:00':hm(b)};
 const fee=(r,h)=>{if(r.free)return 0;if(!r.fee||r.fee.bm==null||r.fee.bc==null)return null;const t=h*60,F=r.fee,am=F.am||F.bm,ac=F.ac==null?F.bc:F.ac;let v=F.bc+Math.max(0,Math.ceil((t-F.bm)/am))*ac;if(r.dmax)v=Math.min(v,r.dmax);return v};
 const won=v=>v==null?'정보 없음':v===0?'무료':v.toLocaleString('ko-KR')+'원';
-/* 실시간: /api/nearrt(서울시 GetParkingInfo)에서 받아 r.rt에 넣어요. 받기 전엔 빈칸, 못 받으면 '정보 없음', 서울시가 실시간을 안 주는 곳은 '무' */
+/* 실시간: /api/nearrt(서울시 GetParkingInfo)에서 받아 r.rt에 넣어요. 받기 전엔 빈칸, 못 받으면 '정보 없음', 서울시가 실시간을 안 주는 곳은 '없음'(2026-12-01 서울시 목록은 시영주차장뿐이라 근처 17곳 모두 없음, 이때는 칸을 숨겨요) */
 let RT=0; /* 0 받는 중 · 1 받음 · -1 못 받음 */
 const today=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 const rtAt=a=>a?(a.slice(0,10)===today()?a.slice(11,16):a.slice(5,16).replace('-','/')):'';
-const rtx=r=>r.rt?`빈자리 ${Math.max(r.cap-r.rt.cur,0)}면`:RT===0?'':RT<0?'정보 없음':'무';
+const rtx=r=>r.rt?`빈자리 ${Math.max(r.cap-r.rt.cur,0)}면`:RT===0?'':RT<0?'정보 없음':'없음';
 const rtsub=r=>r.rt?`${r.rt.cur}대/${r.cap}면 · ${Math.round(r.rt.cur/r.cap*100)}%${r.rt.cur/r.cap>=.7?' · 70% 넘음':''} · ${rtAt(r.rt.at)}`:'';
 function detail(i){const r=D.lots[i],dn=DAYS[DAY];
  const rows=[['위치',`${r.addr} · ${r.side}쪽<small>가까운 문 ${r.gate} · ${r.stn} ${r.stn_m.toLocaleString('ko-KR')}m</small>`],
@@ -231,15 +235,15 @@ function hl(i){const kw=i>=0?KW[D.lots[i].code]:null,kp=kw&&kw.ok&&kw.path&&kw.p
  document.querySelectorAll('#tb tr').forEach(tr=>tr.classList.toggle('on',+tr.dataset.i===i));if(i>=0)detail(i)}
 function draw(){mk.forEach((m,k)=>{m.g.style.display=(ALL||D.lots[k].ok)?'':'none'});$('thF').textContent=`${HR}시간 요금`;
  let nshow=0;const LIM=MORE?1e9:LIM0,NOK=D.lots.filter(r=>r.ok).length;
- $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r.ok)||(r.ok&&++nshow>LIM)?'':`<tr data-i="${i}" class="${r.ok?'':'off'}"><td class="k">${r.ok?i+1:''}</td><td>${r.n}<small>${r.ok?`${r.addr}${EM?'':` · 직선 ${r.m.toLocaleString('ko-KR')}m`}`:r.why.join(' · ')}</small></td><td class="n">${(k=>k&&k.ok?`${k.min}분<small>${DM(k.m)}</small>`:KB[r.code]?`${KB[r.code].min}분<small>${DM(KB[r.code].m)}</small>`:`약 ${r.w}분<small>${DM(r.wm)}</small>`)(KW[r.code])}</td><td class="nw">${hrs(r.h[DAY])}</td><td class="n">${won(fee(r,HR))}</td><td>${r.rt?`<b>${rtx(r)}</b><small>${rtsub(r)}</small>`:'무'}</td></tr>`).join('');
- $('more').hidden=MORE||NOK<=LIM0;if(EM)$('more').innerHTML=`<span>${NOK-LIM0}곳 더 보기</span>${EM?'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>':''}`;
+ $('tb').innerHTML=D.lots.map((r,i)=>(!ALL&&!r.ok)||(r.ok&&++nshow>LIM)?'':`<tr data-i="${i}" class="${r.ok?'':'off'}"><td class="k">${r.ok?i+1:''}</td><td>${r.n}<small>${r.ok?`${r.addr}${EM?'':` · 직선 ${r.m.toLocaleString('ko-KR')}m`}`:r.why.join(' · ')}</small></td><td class="n">${(k=>k&&k.ok?`${k.min}분<small>${DM(k.m)}</small>`:KB[r.code]?`${KB[r.code].min}분<small>${DM(KB[r.code].m)}</small>`:`약 ${r.w}분<small>${DM(r.wm)}</small>`)(KW[r.code])}</td><td class="nw">${hrs(r.h[DAY])}</td><td class="n">${won(fee(r,HR))}</td><td>${r.rt?`<b>${rtx(r)}</b><small>${rtsub(r)}</small>`:RT<0?'정보 없음':'없음'}</td></tr>`).join('');
+ $('more').hidden=NOK<=LIM0||(!EM&&MORE);if(EM){const ch=d=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;$('more').classList.toggle('less',MORE);$('more').setAttribute('aria-expanded',String(MORE));$('more').innerHTML=MORE?`<span>접기</span>${ch('m18 15-6-6-6 6')}`:`<span>${NOK-LIM0}곳 더 보기</span>${ch('m6 9 6 6 6-6')}`}
  $('tbl').classList.toggle('nort',!D.lots.some(r=>r.rt));if(EM)$('src').textContent='출처: 서울시 주차정보안내시스템 · 공공데이터포털'+(D.lots.some(r=>r.rt)?' · 서울특별시 공공데이터(시영주차장 실시간)':'')+' · 도보 경로: 카카오맵 · 지도 © OpenStreetMap 기여자';
  $('vA').setAttribute('aria-pressed',String(!ALL));$('vB').setAttribute('aria-pressed',String(ALL));
  document.querySelectorAll('#sD button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===DAY)));document.querySelectorAll('#sH button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===HR)));
  if(ON>=0)hl(ON)}
 DAYS.forEach((d,k)=>{const b=document.createElement('button');b.type='button';b.dataset.d=k;b.textContent=d;b.onclick=()=>{DAY=k;draw()};$('sD').appendChild(b)});
 [2,3,4,5,6].forEach(h=>{const b=document.createElement('button');b.type='button';b.dataset.h=h;b.textContent=h+'시간';b.onclick=()=>{HR=h;draw()};$('sH').appendChild(b)});
-$('more').onclick=()=>{MORE=true;draw();batch(shown())};
+$('more').onclick=()=>{MORE=!MORE;draw();if(MORE)batch(shown())};
 $('vA').onclick=()=>{ALL=false;if(ON>=0&&!D.lots[ON].ok)ON=-1;draw()};$('vB').onclick=()=>{ALL=true;draw()};
 $('tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const i=+tr.dataset.i,r=D.lots[i];V=[r.x-V[2]/2,r.y-V[3]/2,V[2],V[3]];setV();hl(i);kakao(i)});
 /* 정보는 누를 때만(마우스를 올리는 것만으로는 바뀌지 않게, 갱민 요청) */

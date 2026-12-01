@@ -10,7 +10,7 @@ const norm = s => String(s ?? '').replace(/[！-～]/g, c => String.fromCharCode
 export function venueOf(plc) {
   const p = norm(plc);
   if (/KSPO\s*DOME|체조경기장/i.test(p)) return 'KSPO DOME';
-  if (/핸드볼|티켓링크\s*라이브\s*아레나/.test(p)) return '핸드볼경기장';
+  if (/핸드볼|티켓링크\s*라이브\s*아레나/.test(p)) return '티켓링크 라이브 아레나';
   if (/올림픽홀/.test(p)) return '올림픽홀';
   return null;
 }

@@ -20,7 +20,8 @@ const C_IN='#A1A1AA',C_SHOW='#D9D9DE',C_OUT='#E76767';
 /* 출입문 원: 10분에 나가는 차가 남2문 최대 124대 대비 얼마인지 */
 const GQ={'북2문':[47,75,104],'동2문':[47,77,103],'남2문':[29,65,132],'서2문':[16,52,101]}; /* 2025년 1~7월, 10분 동안 나간 차: 상위 10%, 상위 1%, 최대 */
 const gateC=(n,v)=>{const q=GQ[n];return!q||v<q[0]?'#A1A1AA':v<q[1]?'#FFD64D':'#E76767'};
-const ic=(n,extra='')=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"${extra}>${ICONS[n]||''}</svg>`;
+/* ICONS 값 대부분은 닫는 </svg>가 없는 안쪽 svg예요. 닫아 주지 않으면 뒤에 오는 글자가 그림 안으로 들어가 안 보여요(하루 재생 → 멈춤) */
+const ic=(n,extra='')=>{const v=ICONS[n]||'';return`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"${extra}>${v}${/^\s*<svg/.test(v)&&!/<\/svg>\s*$/.test(v)?'</svg>':''}</svg>`};
 ICONS['chevron-right']='<path d="m9 18 6-6-6-6"/>';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
@@ -34,14 +35,14 @@ const kst=()=>{const d=new Date(Date.now()+9*36e5);return{date:d.toISOString().s
 const getJSON=async(u,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(String(r.status));return await r.json()}finally{clearTimeout(t)}};
 /* 공연 일정: 올림픽공원 홈페이지에서 읽어 온 것을 적어 둔 목록에 더함(같은 공연장·같은 시각이면 적어 둔 것을 둠, 시각이 바뀌었으면 홈페이지 것으로). 못 받으면 적어 둔 목록 그대로 */
 let SHOWSRC='';
-const mergeShows=list=>{const yr=kst().date.slice(0,4),lab=d=>(d.slice(0,4)!==yr?d.slice(0,4)+'년 ':'')+dayLabel(d);let n=0;
+const mergeShows=list0=>{const list=(list0||[]).map(s=>s&&s.venue==='핸드볼경기장'?{...s,venue:'티켓링크 라이브 아레나'}:s);const yr=kst().date.slice(0,4),lab=d=>(d.slice(0,4)!==yr?d.slice(0,4)+'년 ':'')+dayLabel(d);let n=0;
  for(const g of list||[]){if(!g||!/^\d{4}-\d{2}-\d{2}$/.test(g.d)||!/^\d{2}:\d{2}$/.test(g.t)||!VENOK.has(g.venue))continue;
   if(SHOWS.some(s=>s.d===g.d&&s.venue===g.venue&&s.t===g.t))continue;
   const same=SHOWS.filter(s=>s.d===g.d&&s.venue===g.venue),ng=list.filter(x=>x.d===g.d&&x.venue===g.venue).length;
   if(same.length===1&&ng===1){same[0].t=g.t;if(g.run)same[0].run=g.run}
   else SHOWS.push({d:g.d,day:lab(g.d),t:g.t,name:g.name,short:g.short||g.name,venue:g.venue,run:g.run||null});n++}
  SHOWS.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t<b.t?-1:a.t>b.t?1:0);return n};
-const VENOK=new Set(['KSPO DOME','올림픽홀','핸드볼경기장']);
+const VENOK=new Set(['KSPO DOME','올림픽홀','티켓링크 라이브 아레나']);
 if(!ONLY)try{const j=await getJSON('/api/shows',1500);if(j&&j.ok&&Array.isArray(j.list)){mergeShows(j.list);SHOWSRC=j.read_at||''}}catch(e){}
 const EXITP50=45; /* 2025년 큰 공연 28일: 공연 뒤 나가는 차의 절반이 빠진 때는 시작 195분 뒤(러닝타임 150분이면 끝나고 45분 뒤), 90%는 끝나고 110분 뒤 */
 
@@ -69,7 +70,7 @@ const people=t=>{if(VIEW!==TODAY)return{none:'preview'};if(STATE!=='live')return
  const pts=[[NOWM,N.lo,N.hi,N.lvl,'실측'],...CITY.fcst.map(f=>[f[0],f[1],f[2],f[3],'예보'])],last=pts[pts.length-1];
  if(t>last[0]+30)return{none:'after',at:last[0]};
  let b=pts[0];for(const p of pts)if(Math.abs(p[0]-t)<Math.abs(b[0]-t))b=p;return{lo:b[1],hi:b[2],lvl:b[3],src:b[4],at:b[0]}};
-const syncTxt=m=>`최신 동기화 : ${Math.floor((m%1440)/60)}시 ${m%60}분`;
+const syncTxt=m=>`최신 동기화 ${hm(m%1440)}`;
 
 /* 아이콘 채우기 */
 $$('i[data-ic]').forEach(n=>{n.outerHTML=ic(n.dataset.ic,n.id?` id="${n.id}"`:'')});
@@ -107,7 +108,7 @@ $('#today').addEventListener('click',e=>{const a=e.target.closest('a[data-i]');i
 const svg=$('#svg'),dyn=$('#dyn');
 const halo='paint-order:stroke;stroke:#FAFAFA;stroke-width:4px;stroke-linejoin:round';
 /* 좌표 = OpenStreetMap 경도·위도를 지도 단위로 옮긴 값 (1단위 ≈ 1.8m). 출입문: 북2·동2·남2·남4·서1 = 이름 확인, 나머지 = 길과 공원 경계가 만나는 곳 */
-const VEN={'KSPO DOME':[760,402,37],'올림픽홀':[766,677,22],'핸드볼경기장':[708,517,29]};
+const VEN={'KSPO DOME':[760,402,37],'올림픽홀':[766,677,22],'티켓링크 라이브 아레나':[708,517,29]};
 const GATES=[['북1문',256,95],['북2문',780,129,3],['동1문',947,522],['동2문',902,607,4],['남1문',778,822],['남2문',534,706,5],['남3문',323,612],['서1문',129,360],['서2문',196,221,6]];
 const LOTS=[[771,331],[829,590],[602,666],[198,264],[668,648],[739,542]];
 /* 역: [이름, 노선 번호들, 덧붙일 말, x, y] */
@@ -154,13 +155,13 @@ const drawMap=()=>{const u=1/K,f=13*u,fs=f.toFixed(2),hs=`paint-order:stroke;str
  for(const[n,ls,ss,x,y]of STN)lab+=place(K>=.6?[[n,{w:1}],[ss,{p:ls}]]:[[n,{w:1}]],around(x,y,12*u),true);
  /* 3. 시설: 확대할수록 더. 자리가 없으면 생략 */
  const tierOK=t=>t===0||(t===1&&K>=.3)||(t===2&&K>=.55);
- for(const[n,x,y,d,t,pos]of PL){if(!tierOK(t)||(sh&&n===sh.venue)||(sh&&sh.venue==='핸드볼경기장'&&n==='티켓링크 라이브 아레나'))continue;const c=t===0?'#0A0A0A':'#52525B';
+ for(const[n,x,y,d,t,pos]of PL){if(!tierOK(t)||(sh&&n===sh.venue))continue;const c=t===0?'#0A0A0A':'#52525B';
   lab+=place([[n,{c,w:t===0}]],pos==='c'?[[x,y+f*.35,'middle'],[x,y-f*.6,'middle'],[x,y+f*1.3,'middle']]:around(x,y,d),false)}
  if(K>=.33)for(const[n,x,y,k]of GATES)if(!k)lab+=place([[n,{c:'#6B6B74'}]],around(x,y,4*u),false);
  if(K>=.45)for(const[n,x,y]of ROADS)lab+=place([[n,{c:'#A1A1AA'}]],[[x,y,'middle']],false);
  dyn.innerHTML=g+lab};
 const BB={x:30,y:8,w:950,h:830};let vb={x:0,y:0,w:1000,h:860};
-const setVB=()=>{svg.setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);const r=svg.getBoundingClientRect(),k=r.width?Math.min(r.width/vb.w,r.height/vb.h):0;if(k&&Math.abs(k-K)>.002){K=k;drawMap()}};
+const setVB=()=>{svg.setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);{const zi=$('#zin'),zo=$('#zout');if(zi)zi.disabled=vb.w<=260.5;if(zo)zo.disabled=vb.w>=2599.5}const r=svg.getBoundingClientRect(),k=r.width?Math.min(r.width/vb.w,r.height/vb.h):0;if(k&&Math.abs(k-K)>.002){K=k;drawMap()}};
 const fit=()=>{const m=$('#map'),W=m.clientWidth,H=m.clientHeight;if(!W||!H)return;const pad=12,top=W<560?52:0,fw=W-pad*2-(W<560?0:52),fh=H-pad*2-top;const s=Math.min(fw/BB.w,fh/BB.h);vb.w=W/s;vb.h=H/s;vb.x=BB.x-pad/s-(fw/s-BB.w)/2;vb.y=BB.y-(pad+top)/s-(fh/s-BB.h)/2;setVB()};
 const zoom=f=>{const m=$('#map'),ar=(m.clientHeight/m.clientWidth)||.72,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w=Math.max(260,Math.min(2600,vb.w*f));vb.h=vb.w*ar;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;setVB()};
 $('#zin').onclick=()=>zoom(.8);$('#zout').onclick=()=>zoom(1.25);$('#zre').onclick=fit;
@@ -193,7 +194,7 @@ const renderView=reset=>{
   /* 1시간 = 1칸. 칸 색 = 그 1시간 안 서울시 값 중 가장 높은 단계 */
   const cells=[];for(let h=X0;h<X1;h+=60){let v=-1;for(let t=h+5;t<h+60;t+=10){const pp=people(t);if(!pp.none)v=Math.max(v,LVN[pp.lvl])}cells.push(v)}
   const LVK=['여유','보통','약간 혼잡','혼잡'];
-  st.className='strip cells';st.innerHTML=cells.map((v,k)=>`<span${v<0?' class="na"':` style="background:${LVG[LVK[v]]}"`} title="${hm(X0+k*60)}–${hmX(X0+k*60+60)} ${v<0?'자료 없음':LVK[v]}"></span>`).join('');
+  st.className='strip cells';st.innerHTML=cells.map((v,k)=>`<span${v<0?' class="na"':` style="background:${LVG[LVK[v]]}"`} title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} ${v<0?'자료 없음':LVK[v]}"></span>`).join('');
   const used=new Set(cells);
   /* 만차 괄호 (주차 2,200대의 90% 이상 = 주차장 칸의 '만차'와 같은 기준)
      실선 = 실측(오늘 5분 기록), 점선·오른쪽 열림 = 예상(지금 대수 + 2025 같은 유형 공연 날 입차 − 출차 누적) */
@@ -205,10 +206,10 @@ const renderView=reset=>{
   if(PARK){let occ=PARK.sum;for(let t=Math.ceil(nw/10)*10;t<X1;t+=10){const r=refAt(TREF,t);occ+=r[2]-(r[3]+r[4]+r[5]+r[6]+r[7]);pr[t+10]=occ}}
   const PC=[];for(let h=X0;h<X1;h+=60){const a=act.filter(r=>r[0]>=h&&r[0]<h+60);if(a.length){PC.push([PS(Math.max(...a.map(r=>r[1]))),0]);continue}const q=Object.keys(pr).map(Number).filter(t=>t>h&&t<=h+60);PC.push(q.length?[PS(Math.max(...q.map(t=>pr[t]))),1]:[-1,0])}
   const PNM=['여유','보통','약간 혼잡','만차'];
-  $('#strip2').innerHTML=PC.map(([v,e],k)=>`<span class="${v<0?'na':e?'pd p'+v:'p'+v}" title="${hm(X0+k*60)}–${hmX(X0+k*60+60)} 주차 ${v<0?'자료 없음':PNM[v]+(e?' (예상)':'')}"></span>`).join('');
+  $('#strip2').innerHTML=PC.map(([v,e],k)=>`<span class="${v<0?'na':e?'pd p'+v:'p'+v}" title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} 주차 ${v<0?'자료 없음':PNM[v]+(e?' (예상)':'')}"></span>`).join('');
   if(PC.some(([v])=>v<0))used.add(-1);
   PKB=IV.filter(([a,b])=>b-a>=10).map(([a,b])=>[a,b,0,`만차 ${hm(a)}–${hm(b)}`]).concat(PI?[[PI[0],PI[1],1,`만차 예상 ${PI[0]<=nw+5?'~':hm(PI[0])+'–'}${hmX(PI[1])}`]]:[]);paintMood();
-  $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(used.has(-1)?'<span><i class="na"></i>자료 없음</span>':'')+'<span><i class="pd"></i>예상</span><span>사람 수: 지금까지 서울시 실측 · 이후는 서울시 예보</span>';
+  $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(used.has(-1)?'<span><i class="na"></i>자료 없음</span>':'')+'<span><i class="pd"></i>예상</span><span>'+(STATE==='live'?'사람 수: 지금까지 서울시 실측 · 이후는 서울시 예보':'사람 수: 서울시 자료를 받지 못해 비어 있어요')+'</span>';
   $('#mapleg').innerHTML=MAPLEG}
  else{const L=[],ps=viewShows.map(pred);for(let t=X0;t<X1;t+=10){const m=t+5;let bg='#FFFFFF';if(ps.some(p=>m>=p.st&&m<p.end))bg=C_SHOW;else if(ps.some(p=>m>=p.inA&&m<p.inB))bg=C_IN;else if(ps.some(p=>m>=p.outA&&m<p.outB))bg=C_OUT;L.push([t,t+10,bg])}
   st.className='strip';st.innerHTML=segs(L);PKB=[];$('#strip2').innerHTML='';
@@ -236,7 +237,7 @@ const placePk=()=>{const box=$('#pk'),W=box.clientWidth,rows=[];let n=0;
 new ResizeObserver(()=>placePk()).observe($('#pk'));
 const drawNow=()=>{const nm=$('#nowmk'),n=nowC();nm.hidden=VIEW!==TODAY||n<X0||n>X1;nm.style.left=pct(Math.min(X1,Math.max(X0,n)))+'%'};
 /* 막대 아래 시각: 지금이면 '지금 15:40', 옮겼으면 그 시각 */
-const drawTlab=()=>{const box=$('#tlab'),sp=box.firstElementChild,n=nowC(),at=VIEW===TODAY&&Math.abs(T-n)<10;sp.textContent=at?`지금 ${hm(n)}`:`${VIEW!==TODAY?mdLabel(VIEW)+' ':''}${hmT(T)}`;$('#nowmk').classList.toggle('dim',!at);sp.style.left=pct(T)+'%';sp.style.transform='translateX(-50%)';const W=box.clientWidth,x=box.clientWidth*pct(T)/100,w=sp.offsetWidth,dx=x-w/2<0?w/2-x:x+w/2>W?W-x-w/2:0;if(dx)sp.style.transform=`translateX(calc(-50% + ${dx}px))`};
+const drawTlab=()=>{const box=$('#tlab'),sp=box.firstElementChild,n=nowC(),at=VIEW===TODAY&&Math.abs(T-n)<10;sp.textContent=at?`지금 ${hm(n)}`:VIEW===TODAY&&n<X0&&T===X0?`${hm(T)} (지금 ${hm(n)})`:`${VIEW!==TODAY?mdLabel(VIEW)+' ':''}${hmT(T)}`;$('#nowmk').classList.toggle('dim',!at);sp.style.left=pct(T)+'%';sp.style.transform='translateX(-50%)';const W=box.clientWidth,x=box.clientWidth*pct(T)/100,w=sp.offsetWidth,dx=x-w/2<0?w/2-x:x+w/2>W?W-x-w/2:0;if(dx)sp.style.transform=`translateX(calc(-50% + ${dx}px))`};
 new ResizeObserver(()=>drawTlab()).observe($('#tlab'));
 const setT=t=>{T=Math.max(X0,Math.min(X1,Math.round(+t/10)*10));tr.value=T;tr.setAttribute('aria-valuetext',`${VIEW!==TODAY?mdLabel(VIEW)+' ':''}${hmT(T)}`);const tn=$('#tnow'),nw=nowC();if(tn)tn.hidden=!(VIEW===TODAY&&nw>=X0&&nw<=X1&&Math.abs(T-nw)>=10);drawTlab();drawMap();drawMetrics()};
 $('#tnow').onclick=()=>{if(timer)stop();userT=false;setT(nowC());sayT()};
@@ -251,7 +252,7 @@ const A0=13*60,A1=25*60,pc=m=>Math.max(0,Math.min(100,(m-A0)/(A1-A0)*100));
 const axis=`<div class="tlax" aria-hidden="true">${[15,18,21,24].map(h=>`<span style="left:${pc(h*60)}%">${h}시</span>`).join('')}</div>`;
 
 __TRAVEL__
-const DEST={'KSPO DOME':[37.5192,127.1272],'올림픽홀':[37.5147,127.1276],'핸드볼경기장':[37.5173,127.1264],'park':[37.5185,127.1220]};
+const DEST={'KSPO DOME':[37.5192,127.1272],'올림픽홀':[37.5147,127.1276],'티켓링크 라이브 아레나':[37.5173,127.1264],'park':[37.5185,127.1220]};
 /* 노선 표시: 노선색 타원 안에 번호는 크게, '호선'은 작게 (서울시 공식 노선색) */
 const lnPill=n=>`<i class="lp" data-l="${n}"><b>${n}</b><small>호선</small></i>`;
 /* 노선 이름(가운뎃점 뺀 이름) → 색 키와 짧은 이름(알약 글자). 색은 head.html의 .lp[data-l] */
@@ -289,8 +290,8 @@ const elvOut=(name,line)=>{if(ELV_FIX[name]){const e=ELV[name],k=e&&e.st==='ok'&
  const by={};for(const x of L)(by[x.exit]=by[x.exit]||[]).push(x);const ex=Object.keys(by).sort((a,b)=>a-b),good=ex.filter(k=>by[k].some(x=>x.ok!==false));return{exits:good.length?good:ex,broken:!good.length,known:L.every(x=>x.ok!==null)}};
 /* 한국체육산업개발 올림픽공원 누리집 '주차 안내'(목적지별 주차장, 만남의광장 휠체어 진입로)·'공원이용시설'(안내센터 무료 대여)·자주 묻는 질문, 2026-11-29 확인.
    자주 묻는 질문은 공공데이터포털 '한국체육산업개발주식회사_자주 묻는 질문정보'와 같은 내용이에요. */
-const KSPO_ACC={lot:{'KSPO DOME':'P5','핸드볼경기장':'P6','올림픽홀':'P2·올림픽홀 지하','우리금융아트홀':'P7'},
- ramp:'올림픽공원역 쪽 경사로 → 만남의광장',viaMeet:{'KSPO DOME':1,'핸드볼경기장':1}}; /* 만남의광장을 지나 가는 공연장(올림픽홀은 동2문에서 남서쪽으로 가요) */
+const KSPO_ACC={lot:{'KSPO DOME':'P5','티켓링크 라이브 아레나':'P6','올림픽홀':'P2·올림픽홀 지하','우리금융아트홀':'P7'},
+ ramp:'올림픽공원역 쪽 경사로 → 만남의광장',viaMeet:{'KSPO DOME':1,'티켓링크 라이브 아레나':1}}; /* 만남의광장을 지나 가는 공연장(올림픽홀은 동2문에서 남서쪽으로 가요) */
 /* 빠른하차정보(서울교통공사): 내리는 역의 엘리베이터와 가까운 문. 역 이름 → {st, list} */
 const DOOR={};
 const doorLoad=n=>{if(!n||DOOR[n])return;DOOR[n]={st:'wait',list:[]};getJSON(`/api/subway?t=door&s=${encodeURIComponent(n)}`,9000).then(j=>{if(!j||!j.ok)throw 0;DOOR[n]={st:'ok',list:j.list||[]}}).catch(()=>DOOR[n]={st:'fail',list:[]}).finally(()=>renderPass(false))};
@@ -376,7 +377,7 @@ addEventListener('resize',fitPmap);
    교통약자 모드는 지금처럼 우리 계단 없는 길(stepfree.json: 엘리베이터 출구, 만남의광장 경사로, 몽촌토성역 대체 길)을 그려요.
    카카오 '편안한 길'과 맞춰 본 결과는 analysis/access/kakao_walk_check.json(계단 지나는 곳 없음). 받기 전·못 받으면 지금처럼 직선 점선. */
 const KWAPI=(location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk',KWC={};
-const kwKey=(stn,venue,acc)=>{if(acc)return null;const f={'올림픽공원역':'opk3','몽촌토성역':'mct1','한성백제역':'hsb2'}[stn],t={'KSPO DOME':'dome','핸드볼경기장':'hand','올림픽홀':'hall'}[venue];return f&&t?`${f}|${t}|broad`:null};
+const kwKey=(stn,venue,acc)=>{if(acc)return null;const f={'올림픽공원역':'opk3','몽촌토성역':'mct1','한성백제역':'hsb2'}[stn],t={'KSPO DOME':'dome','티켓링크 라이브 아레나':'hand','올림픽홀':'hall'}[venue];return f&&t?`${f}|${t}|broad`:null};
 /* 경도·위도 → 지도 좌표(EPSG:5179 지도 변환을 2차식으로 맞춤, 오차 0.0001 칸 아래) */
 const LL2M=(lo,la)=>{const a=lo-127.12,b=la-37.52,v=[a,b,a*a,b*b,a*b,1],X=[48564.6,1.49871,-1.75969,2.76194,-648.136,397.086],Y=[1.19621,-61022.5,-258.334,-5.1679,4.42217,355.128];let x=0,y=0;for(let k=0;k<6;k++){x+=X[k]*v[k];y+=Y[k]*v[k]}return[x,y]};
 const kwLoad=key=>{if(KWC[key])return;KWC[key]={st:'wait'};const[f,t,mode]=key.split('|');
@@ -414,7 +415,7 @@ const kopisRows=(a,b)=>{const k=a+'|'+b;return KROWS[k]||(KROWS[k]=getJSON(`/api
 const LISTR={a:null,b:null};
 /* KOPIS 공연목록의 시설 이름은 '올림픽공원'까지만 와요(공연장 이름 없음). 그래서 공연 이름으로 먼저 맞추고,
    이름으로 못 찾으면 시설 이름에 공연장이 적힌 것이 하나뿐일 때만 그걸 써요 */
-const pickPoster=(rows,s,row)=>{const VK={'KSPO DOME':['KSPO','체조'],'올림픽홀':['올림픽홀'],'핸드볼경기장':['핸드볼','티켓링크']},nz=x=>String(x||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''),dd=s.d.replace(/-/g,'.');const C=(rows||[]).filter(r=>r.poster&&/^https?:\/\/(www\.)?kopis\.or\.kr\//.test(r.poster)&&/올림픽공원|KSPO|체조|핸드볼|올림픽홀|티켓링크/.test(r.fcltynm||'')&&(!r.prfpdfrom||(r.prfpdfrom<=dd&&dd<=(r.prfpdto||r.prfpdfrom))));const b=nz(s.short),c=nz(s.name),hit=C.find(r=>{const a=nz(r.prfnm);return a&&((b.length>=2&&a.includes(b))||(c.length>=2&&(a.includes(c)||c.includes(a))))});if(hit)return row?hit:hit.poster.replace(/^http:/,'https:');const v=C.filter(r=>(VK[s.venue]||[]).some(k=>String(r.fcltynm||'').includes(k)));return v.length===1?(row?v[0]:v[0].poster.replace(/^http:/,'https:')):(row?null:'')};
+const pickPoster=(rows,s,row)=>{const VK={'KSPO DOME':['KSPO','체조'],'올림픽홀':['올림픽홀'],'티켓링크 라이브 아레나':['핸드볼','티켓링크']},nz=x=>String(x||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''),dd=s.d.replace(/-/g,'.');const C=(rows||[]).filter(r=>r.poster&&/^https?:\/\/(www\.)?kopis\.or\.kr\//.test(r.poster)&&/올림픽공원|KSPO|체조|핸드볼|올림픽홀|티켓링크/.test(r.fcltynm||'')&&(!r.prfpdfrom||(r.prfpdfrom<=dd&&dd<=(r.prfpdto||r.prfpdfrom))));const b=nz(s.short),c=nz(s.name),hit=C.find(r=>{const a=nz(r.prfnm);return a&&((b.length>=2&&a.includes(b))||(c.length>=2&&(a.includes(c)||c.includes(a))))});if(hit)return row?hit:hit.poster.replace(/^http:/,'https:');const v=C.filter(r=>(VK[s.venue]||[]).some(k=>String(r.fcltynm||'').includes(k)));return v.length===1?(row?v[0]:v[0].poster.replace(/^http:/,'https:')):(row?null:'')};
 /* 같은 공연을 받는 중에 목록이 다시 그려져도 같은 결과를 기다리게, 값이 아니라 기다리는 약속을 담아 둬요 */
 const posterOf=s=>{const key=`${s.d}|${s.venue}|${s.t}`;return POSTER[key]||(POSTER[key]=(async()=>{try{const d8=s.d.replace(/-/g,''),inR=LISTR.a&&d8>=LISTR.a&&d8<=LISTR.b;return pickPoster(await kopisRows(inR?LISTR.a:d8,inR?LISTR.b:d8),s)}catch(e){return''}})())};
 /* 오늘이면 t분 무렵 올림픽공원 혼잡 단계(서울시 실측·예보에서 가장 가까운 값), 아니면 null */
@@ -584,14 +585,16 @@ const stc=s=>s==='보관 중'?'s-keep':s==='경찰서 이관'?'s-pol':'s-back';
 $('#lf').innerHTML=['전체','보관 중','경찰서 이관','반환 완료'].map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===lf}"><span>${f}</span><span class="n">${f==='전체'?LOST.length:LOST.filter(r=>r.st===f).length}</span></button>`).join('');
 const STOP=/^(근처|부근|주변|잃어버렸어요|잃어버렸어|잃어버림|찾아요|찾고|있어요)$/;
 const renderLost=()=>{const q=$('#lq').value.trim(),syn=[];
- const words=q.split(/\s+/).map(w=>{const b=w.replace(/(을|를|에서|에|은|는|이|가|도)$/,''),m=SYN[w]||SYN[b];if(m&&m!==b)syn.push([b,m]);return m||b}).filter(w=>w.length>0&&!STOP.test(w));
+ const words=q.toLowerCase().split(/\s+/).map(w=>{const b=w.replace(/(을|를|에서|에|은|는|이|가|도)$/,''),m=SYN[w]||SYN[b];if(m&&m!==b)syn.push([b,m]);return m||b}).filter(w=>w.length>0&&!STOP.test(w));
  const dm=q.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/),dkey=dm?`-${String(dm[1]).padStart(2,'0')}-${String(dm[2]).padStart(2,'0')}`:null;
  let rows=LOST.filter(r=>lf==='전체'||r.st===lf);
- if(dkey){rows=rows.filter(r=>r.d.endsWith(dkey))}else if(words.length){const sc=r=>words.filter(w=>(r.item+r.place).replace(/\s/g,'').includes(w)).length+(words.includes(r.item.replace(/\s/g,''))?.5:0);rows=rows.filter(r=>sc(r)>0).sort((a,b)=>sc(b)-sc(a))}
+ if(dkey){rows=rows.filter(r=>r.d.endsWith(dkey))}else if(words.length){const hay=r=>(r.item+r.place).replace(/\s/g,'').toLowerCase(),all=words.join(''),ph=words.length>1&&rows.some(r=>hay(r).includes(all));
+  /* '만남의 광장', '차 키'처럼 띄어 쓴 말은 붙인 말이 들어 있는 줄만(없을 때만 낱말마다 찾기) */
+  if(ph)rows=rows.filter(r=>hay(r).includes(all));else{const sc=r=>words.filter(w=>hay(r).includes(w)).length+(words.includes(r.item.replace(/\s/g,'').toLowerCase())?.5:0);rows=rows.filter(r=>sc(r)>0).sort((a,b)=>sc(b)-sc(a))}}
  const total=rows.length;
- $('#items').innerHTML=rows.map(r=>`<div class="lr" tabindex="-1">${ic(icon(r.item))}<div><h3>${esc(r.item)}</h3><p class="pl">${esc(r.place)}</p></div><span class="d num">${+r.d.slice(5,7)}월 ${+r.d.slice(8)}일</span><span class="c">${r.center}</span>${r.st==='경찰서 이관'?`<a class="s ${stc(r.st)}" href="https://www.lost112.go.kr" target="_blank" rel="noopener" aria-label="경찰서 이관, lost112에서 찾기, 새 창">${r.st}${ic('external-link')}</a>`:`<span class="s ${stc(r.st)}">${r.st}</span>`}</div>`).join('')||`<p class="lbl" style="padding:16px 0">0건 · 1개월 경과 → lost112.go.kr</p>`;
+ $('#items').innerHTML=rows.map(r=>`<div class="lr" tabindex="-1">${ic(icon(r.item))}<div><h3>${esc(r.item)}</h3><p class="pl">${esc(r.place)}</p></div><span class="d num">${+r.d.slice(5,7)}월 ${+r.d.slice(8)}일</span><span class="c">${r.center}</span>${r.st==='경찰서 이관'?`<a class="s ${stc(r.st)}" href="https://www.lost112.go.kr" target="_blank" rel="noopener" aria-label="경찰서 이관, lost112에서 찾기, 새 창">${r.st}${ic('external-link')}</a>`:`<span class="s ${stc(r.st)}">${r.st}</span>`}</div>`).join('')||`<p class="lbl" style="padding:16px 0">0건 · 1개월 경과 → <a href="https://www.lost112.go.kr" target="_blank" rel="noopener">lost112.go.kr<span class="sr">, 새 창</span></a></p>`;
  {const b=$('#lsc');b.scrollTop=0;b.classList.toggle('end',b.scrollHeight-b.clientHeight<4)}
- $('#lm').textContent=words.length?`${total}건`+syn.map(([a,b])=>` · ${a} = ${b}`).join(''):(()=>{const ds=LOST.map(r=>r.d).sort(),f=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;return`공고 ${LOST.length}건 · ${f(ds[0])}–${f(ds[ds.length-1])} · 보관 중 ${LOST.filter(r=>r.st==='보관 중').length}`})()};
+ $('#lm').textContent=!words.length&&!dkey&&lf!=='전체'?`${lf} ${total}건`:words.length||dkey?`${total}건`+syn.map(([a,b])=>` · ${a} = ${b}`).join(''):(()=>{const ds=LOST.map(r=>r.d).sort(),f=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;return`공고 ${LOST.length}건 · ${f(ds[0])}–${f(ds[ds.length-1])} · 보관 중 ${LOST.filter(r=>r.st==='보관 중').length}`})()};
 $('#lf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lf=b.dataset.f;$$('#lf button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderLost()});
 $('#lq').addEventListener('input',renderLost);
 $('#lsc').addEventListener('scroll',e=>{const b=e.currentTarget;b.classList.toggle('end',b.scrollHeight-b.scrollTop-b.clientHeight<4)},{passive:true});
@@ -602,7 +605,7 @@ $('#lsc').addEventListener('scroll',e=>{const b=e.currentTarget;b.classList.togg
  const pick=id=>{tabs.forEach(t=>{const on=t.id===id,pv=document.getElementById(t.getAttribute('aria-controls'));t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;pv.hidden=!on;
    if(on){const f=pv.querySelector('iframe[data-src]');if(f&&!f.src){f.addEventListener('load',()=>{fit(f);try{new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});f.src=f.dataset.src}else if(f)fit(f)}})};
  $('.ptabs').addEventListener('click',e=>{const t=e.target.closest('[role=tab]');if(t)pick(t.id)});
- $('.ptabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=tabs.indexOf(document.activeElement);if(i<0)return;const n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];pick(n.id);n.focus();e.preventDefault()});
+ $('.ptabs').addEventListener('keydown',e=>{const k=e.key;if(k!=='ArrowRight'&&k!=='ArrowLeft'&&k!=='Home'&&k!=='End')return;const i=tabs.indexOf(document.activeElement);if(i<0)return;const n=k==='Home'?tabs[0]:k==='End'?tabs[tabs.length-1]:tabs[(i+(k==='ArrowRight'?1:tabs.length-1))%tabs.length];pick(n.id);n.focus();e.preventDefault()});
  pick('pt-map');
  /* 근처 주차장 칸: 화면 가까이 오면 불러와요 */
  {const f=$('#nearf');if(f){const go=()=>{if(f.src)return;f.addEventListener('load',()=>{fit(f);try{new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});f.src=f.dataset.src};

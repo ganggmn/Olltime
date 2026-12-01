@@ -40,7 +40,7 @@ const EVT={'2026-11-22':[['KSPO DOME',1020,0,'로이킴']],'2026-11-27':[['KSPO 
 /* 누리집에서 읽어 온 공연 일정을 EVT에 더함. 손으로 적어 둔 것과 공연장·시작 시각이 같으면 적어 둔 것을 그대로 두고,
    없는 공연은 더하고, 같은 날 같은 공연장인데 시작 시각이 다르면 누리집 것으로 바꿔요. 바뀐 내용을 돌려줘요 */
 function addShows(list){const ch=[];const toM=t=>{const [a,b]=String(t).split(':').map(Number);return a*60+b};
-  const byDay={};for(const s of list||[]){if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s.d)||!/^\d{1,2}:\d{2}$/.test(s.t)||!s.venue)continue;(byDay[s.d]=byDay[s.d]||[]).push(s)}
+  const byDay={};for(const s0 of list||[]){/* 옛 이름(핸드볼경기장)으로 저장된 응답도 지금 이름으로 */const s=s0&&s0.venue==='핸드볼경기장'?{...s0,venue:'티켓링크 라이브 아레나'}:s0;if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s.d)||!/^\d{1,2}:\d{2}$/.test(s.t)||!s.venue)continue;(byDay[s.d]=byDay[s.d]||[]).push(s)}
   for(const d of Object.keys(byDay)){const cur=(EVT[d]||[]).slice(),got=byDay[d];
     for(const s of got){const m=toM(s.t);if(cur.some(e=>e[0]===s.venue&&e[1]===m))continue;
       const same=cur.filter(e=>e[0]===s.venue),nGot=got.filter(x=>x.venue===s.venue).length;
@@ -164,7 +164,7 @@ const DENS=[[0,0],[23,1/3.3],[33,1/2.3],[49,1/1.4],[66,1/0.9],[82,2]];
 function densOf(pm){if(!(pm>0))return{k:0,over:false};if(pm>=82)return{k:2,over:pm>82};let i=1;while(DENS[i][0]<pm)i++;const[a,ka]=DENS[i-1],[b,kb]=DENS[i];return{k:ka+(kb-ka)*(pm-a)/(b-a),over:false}}
 /* ⑨ 대체 모드: 서울시 인구 자료 없이 한국체육산업개발 자료(실시간 주차 대수, 공연 일정)만으로 지금 상태를 내요. 사람 수는 내지 않아요.
    주차 단계 = 2,200대 기준 50·70·90% → 보통·약간 혼잡·만차(첫 화면 주차 칸과 같은 이름). 공연 시간대 = 2025 입출차 기록으로 본 창(시작 160분 전~시작, 시작~끝+20분, 끝+20분~끝+110분) */
-const FB={cap:2200,th:[.5,.7,.9],lv:['여유','보통','약간 혼잡','만차'],big:['KSPO DOME','올림픽홀','핸드볼경기장'],run:150};
+const FB={cap:2200,th:[.5,.7,.9],lv:['여유','보통','약간 혼잡','만차'],big:['KSPO DOME','올림픽홀','티켓링크 라이브 아레나'],run:150};
 function fbStage(o){const sum=o&&Number.isFinite(o.sum)?o.sum:null,m=o.m,car=sum==null?null:{sum,cap:FB.cap,pct:Math.round(sum/FB.cap*100),lvl:FB.lv[FB.th.filter(t=>sum/FB.cap>=t).length]};
   const toM=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b};
   const on=(o.shows||[]).filter(s=>FB.big.includes(s.venue)&&/^\d{1,2}:\d{2}$/.test(s.t)).map(s=>{const st=toM(s.t),end=st+(s.run>0?s.run:FB.run),w=[['입장',st-160,st],['공연 중',st,end+25],['퇴장',end+25,end+110]].find(x=>m>=x[1]&&m<x[2]);return w?{venue:s.venue,name:s.name||'',phase:w[0],from:hm(w[1]),to:hm(w[2])}:null}).filter(Boolean);
@@ -175,7 +175,7 @@ function fbStage(o){const sum=o&&Number.isFinite(o.sum)?o.sum:null,m=o.m,car=sum
    주차: 2025 같은 종류 날 문별 중앙값 + (지금 − 중앙값) × 유지율로 남은 하루를 10분마다 내다보고, 2,200대의 90%(1,980대)·70%(1,540대)를 언제 넘는지.
    퇴장: 시작 90분 뒤부터 서울시 인원 범위 위 끝이 10분에 2,000명 넘게 줄면 퇴장 감지. 끝 + 25분 + 15분이 지나도 없으면 지연 가능.
    돌려주는 값: [{lv:'hot'|'warn'|'', k:종류, v:공연장, b:굵은 앞부분, t:뒷부분, fit:{i,t}}] */
-const OPS={dur:150,cap:{'KSPO DOME':13000,'올림픽홀':3000,'핸드볼경기장':5000},lag:25,full:1980,busy:1540,drop:2000,big:9000};
+const OPS={dur:150,cap:{'KSPO DOME':13000,'올림픽홀':3000,'티켓링크 라이브 아레나':5000},lag:25,full:1980,busy:1540,drop:2000,big:9000};
 const opsShows=d=>(EVT[d]||[]).map(([v,s,run,nm])=>({v,s,e:s+(run||OPS.dur),a:OPS.cap[v],nm:nm||''}));
 function opsAlerts(list,o){const shows=o.shows||[],day=o.day,out=[];
   const car=list.filter(r=>r[1]!=null).map(r=>({m:r[0],v:r[1]})),ppl=list.filter(r=>r[3]!=null).map(r=>({m:r[0],hi:r[3]}));

@@ -46,8 +46,8 @@ await test('끝나는 시각을 30분 늦추면 최고 시각도 30분 늦어짐
 console.log('4. 공연 일정');
 const data = rd('src/data/data.js'), travel = rd('src/data/travel.js');
 const { TR, ROUTE, SHOWS } = new Function(data + '\n' + travel + '\nreturn {TR,ROUTE,SHOWS};')();
-await test('공연 목록: 날짜순, 시각 형식, 아는 공연장', () => { const V = new Set(['KSPO DOME', '올림픽홀', '핸드볼경기장', '티켓링크 라이브 아레나', '우리금융아트홀', '88잔디마당', 'K-아트홀', '뮤즈라이브', '수변무대', 'SK핸드볼경기장']); let prev = ''; for (const s of SHOWS) { ok(/^\d{4}-\d{2}-\d{2}$/.test(s.d) && /^\d{2}:\d{2}$/.test(s.t), JSON.stringify(s).slice(0, 60)); ok(s.d >= prev, '날짜 순서 ' + s.d); prev = s.d; ok(V.has(s.venue), '모르는 공연장 ' + s.venue); } });
-await test('운영판의 공연이 공연 목록과 같음(공연장, 시작 시각)', () => { const EVT = OLL.EVT; for (const [d, list] of Object.entries(EVT)) { const real = SHOWS.filter(s => s.d === d && ['KSPO DOME', '올림픽홀', '핸드볼경기장'].includes(s.venue)); if (!real.length) continue; ok(real.length === list.length, `${d}: 목록 ${real.length}개, 운영판 ${list.length}개`); for (const s of real) { const m = +s.t.slice(0, 2) * 60 + +s.t.slice(3); ok(list.some(e => e[0] === s.venue && e[1] === m && (!s.run || e[2] === s.run)), `${d} ${s.venue} ${s.t}`); } } });
+await test('공연 목록: 날짜순, 시각 형식, 아는 공연장', () => { const V = new Set(['KSPO DOME', '올림픽홀', '티켓링크 라이브 아레나', '티켓링크 라이브 아레나', '우리금융아트홀', '88잔디마당', 'K-아트홀', '뮤즈라이브', '수변무대', 'SK티켓링크 라이브 아레나']); let prev = ''; for (const s of SHOWS) { ok(/^\d{4}-\d{2}-\d{2}$/.test(s.d) && /^\d{2}:\d{2}$/.test(s.t), JSON.stringify(s).slice(0, 60)); ok(s.d >= prev, '날짜 순서 ' + s.d); prev = s.d; ok(V.has(s.venue), '모르는 공연장 ' + s.venue); } });
+await test('운영판의 공연이 공연 목록과 같음(공연장, 시작 시각)', () => { const EVT = OLL.EVT; for (const [d, list] of Object.entries(EVT)) { const real = SHOWS.filter(s => s.d === d && ['KSPO DOME', '올림픽홀', '티켓링크 라이브 아레나'].includes(s.venue)); if (!real.length) continue; ok(real.length === list.length, `${d}: 목록 ${real.length}개, 운영판 ${list.length}개`); for (const s of real) { const m = +s.t.slice(0, 2) * 60 + +s.t.slice(3); ok(list.some(e => e[0] === s.venue && e[1] === m && (!s.run || e[2] === s.run)), `${d} ${s.venue} ${s.t}`); } } });
 await test('큰 공연 날 판정이 공연 목록과 같음', () => { for (const s of SHOWS.filter(x => x.venue === 'KSPO DOME' && x.d >= '2026-11-22' && x.d <= '2026-12-06')) ok(OLL.bigShow(s.d), s.d + '가 큰 공연 날로 안 잡힘'); ok(!OLL.bigShow('2026-11-25')); ok(OLL.clsOf('2026-11-28') === 'sat_show' && OLL.clsOf('2026-11-25') === 'wk' && OLL.clsOf('2026-11-27') === 'fri_show'); });
 
 console.log('5. 지하철 경로');
@@ -136,7 +136,7 @@ const SH = await import(path.join(ROOT, 'api/_shows.js')), site = JSON.parse(rd(
 const at = (d, v) => parsed.list.filter(x => x.d === d && x.venue === v).map(x => x.t).join(',');
 await test('일정: 누리집의 실제 문장 27가지에서 큰 공연장 세 곳의 공연 65회를 읽음(작은 공연장 3건은 이유와 함께 뺌)', () => { ok(parsed.list.length === 65, 'n=' + parsed.list.length); ok(parsed.skipped.length === 3 && parsed.skipped.every(x => x.why), JSON.stringify(parsed.skipped)); });
 await test('일정: "2026년 11월 27일(금) 오후 7시 …" 날짜마다 시각', () => ok(at('2026-11-27', 'KSPO DOME') === '19:00' && at('2026-11-28', 'KSPO DOME') === '18:00' && at('2026-11-29', 'KSPO DOME') === '17:00'));
-await test('일정: "8PM / 6PM", "9:00:00PM(KST)", "7:30PM", "18:00" 같은 표기', () => ok(at('2026-11-27', '올림픽홀') === '20:00' && at('2026-12-31', 'KSPO DOME') === '21:00' && at('2026-12-18', '핸드볼경기장') === '19:30' && at('2026-11-07', '올림픽홀') === '18:00'));
+await test('일정: "8PM / 6PM", "9:00:00PM(KST)", "7:30PM", "18:00" 같은 표기', () => ok(at('2026-11-27', '올림픽홀') === '20:00' && at('2026-12-31', 'KSPO DOME') === '21:00' && at('2026-12-18', '티켓링크 라이브 아레나') === '19:30' && at('2026-11-07', '올림픽홀') === '18:00'));
 await test('일정: "금 오후 7시 / 토, 일 오후 5시"처럼 요일로만 적힌 것', () => ok(at('2027-01-15', 'KSPO DOME') === '19:00' && at('2027-01-16', 'KSPO DOME') === '17:00' && at('2027-01-17', 'KSPO DOME') === '17:00' && at('2026-12-24', 'KSPO DOME') === '19:30' && at('2026-10-30', '올림픽홀') === '19:28'));
 await test('일정: "12.24(목) 8PM", "2026.12.18. FRI 7PM / 12.19 SAT 6PM" 점으로 적은 날짜', () => ok(at('2026-12-24', '올림픽홀') === '20:00' && at('2026-12-26', '올림픽홀') === '18:00' && at('2026-12-19', 'KSPO DOME') === '18:00' && at('2026-11-22', 'KSPO DOME') === '17:00'));
 await test('일정: 누리집의 오타도 견딤(월이 틀린 "1월 15일", 요일이 틀린 "8일(금)", 요일이 빠진 "13()", 오후가 빠진 "6시")', () => ok(at('2026-11-15', 'KSPO DOME') === '17:00' && at('2026-11-08', '올림픽홀') === '17:00' && at('2026-12-13', 'KSPO DOME') === '17:00' && at('2026-12-12', 'KSPO DOME') === '18:00'));
@@ -146,7 +146,7 @@ await test('일정: 누리집 글이 "…12월 20일(일) 오후 5"에서 잘려
 await test('일정: 읽지 못하면 억지로 만들지 않고 못 읽은 날짜를 알려 줌(날짜만 적히고 시각이 없는 날), 적히지 않은 날은 공연 없는 날', () => { const a = SH.timesOf('추후 공지', '2026-12-12', '2026-12-13'), b = SH.timesOf('12월 12일 오후 6시', '2026-12-12', '2026-12-13'); ok(a.list.length === 0 && a.miss.length === 2); ok(b.list.length === 1 && b.miss.length === 0, '적히지 않은 날은 공연 없는 날: ' + JSON.stringify(b)); const c = SH.timesOf('12월 12일(토) 오후 6시 / 12월 13일(일) 시간 추후 공지', '2026-12-12', '2026-12-13'); ok(c.list.length === 1 && c.miss.join() === '2026-12-13', '날짜는 적혔는데 시각이 없는 날: ' + JSON.stringify(c)); });
 await test('일정: 공연 길이("총 130분", "약 120분 (인터미션 20분)", 없음)와 짧은 이름', () => { ok(SH.runOf('총 130분') === 130 && SH.runOf('약 120분 (인터미션 20분)') === 120 && SH.runOf('-') === null && SH.runOf('') === null); ok(SH.shortOf('2026 THE BOYZ CONCERT : ZENERATION') === 'THE BOYZ' && SH.shortOf('2027 에픽하이 콘서트') === '에픽하이' && SH.shortOf('[서울] 2026 이승철 40주년 콘서트 [THE VOICE]') === '이승철' && SH.shortOf('HYUKOH [33] TOUR - SEOUL') === 'HYUKOH'); });
 await test('일정: 손으로 적어 둔 11월 22일~12월 6일 일정과 누리집에서 읽은 것이 같음(바뀌는 것 없음)', () => { const before = JSON.stringify(OLL.EVT), ch = OLL.addShows(parsed.list).filter(c => c.d >= '2026-11-22' && c.d <= '2026-12-06'); ok(ch.length === 0, JSON.stringify(ch)); for (const d of Object.keys(JSON.parse(before))) ok(JSON.stringify(OLL.EVT[d]) === JSON.stringify(JSON.parse(before)[d]), d); });
-await test('일정: 적어 두지 않은 공연이 더해지고(12월 24~27일 KSPO DOME), 그날이 큰 공연 날로 판정됨. 두 번 더해도 그대로', () => { ok(OLL.bigShow('2026-12-24') && OLL.bigShow('2026-12-27') && OLL.clsOf('2026-12-26') === 'sat_show' && OLL.EVT['2026-12-25'].some(e => e[0] === '핸드볼경기장' && e[1] === 1110)); ok(OLL.addShows(parsed.list).length === 0); });
+await test('일정: 적어 두지 않은 공연이 더해지고(12월 24~27일 KSPO DOME), 그날이 큰 공연 날로 판정됨. 두 번 더해도 그대로', () => { ok(OLL.bigShow('2026-12-24') && OLL.bigShow('2026-12-27') && OLL.clsOf('2026-12-26') === 'sat_show' && OLL.EVT['2026-12-25'].some(e => e[0] === '티켓링크 라이브 아레나' && e[1] === 1110)); ok(OLL.addShows(parsed.list).length === 0); });
 await test('일정: 시작 시각이 바뀌면 누리집 것으로 고치고 바뀐 내용을 알려 줌', () => { const ch = OLL.addShows([{ d: '2027-01-22', t: '19:30', venue: 'KSPO DOME', name: 'x', short: 'x', run: null }]); ok(ch.length === 1 && ch[0].from === '20:00' && ch[0].to === '19:30' && OLL.EVT['2027-01-22'][0][1] === 1170, JSON.stringify(ch)); });
 const showsFn = (await import(path.join(ROOT, 'api/shows.js'))).default;
 const callShows = async (impl) => { const real = globalThis.fetch; globalThis.fetch = impl; const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, status(c) { this.c = c; return this; }, json(b) { this.b = b; return this; } }; try { await showsFn({ query: { from: '2026-11-01', months: '2' } }, res); } finally { globalThis.fetch = real; } return res; };
@@ -157,7 +157,7 @@ await test('일정 API: 형식이 다른 응답(점검 화면 등)은 받지 않
 console.log('7-3. 기관 데이터만으로 도는 대체 모드·근처 주차장·겹치는 행사');
 const allParsed = SH.parseShows(site, { all: true });
 await test('일정(all): 작은 공연장도 넣고 small 표시, 큰 공연장 목록은 그대로', () => { const big = allParsed.list.filter(x => !x.small); ok(big.length === 65, 'big=' + big.length); ok(allParsed.list.some(x => x.small) && allParsed.list.filter(x => x.small).every(x => !SH.venueOf(x.venue)), '작은 공연장 표시'); ok(JSON.stringify(big.map(x => [x.d, x.t, x.venue])) === JSON.stringify(parsed.list.map(x => [x.d, x.t, x.venue])), '큰 공연장 목록이 달라짐'); });
-await test('겹치는 행사: 날짜별 공연장 수(같은 공연장 여러 회차는 한 곳), 큰 공연장 수', () => { const o = SH.overlapByDay([{ d: '2026-12-25', t: '18:30', venue: '핸드볼경기장' }, { d: '2026-12-25', t: '19:00', venue: 'KSPO DOME' }, { d: '2026-12-25', t: '15:00', venue: 'KSPO DOME' }, { d: '2026-12-25', t: '14:00', venue: '우리금융아트홀' }]); ok(o.length === 1 && o[0].venues === 3 && o[0].big === 2, JSON.stringify(o)); ok(o[0].list.find(v => v.venue === 'KSPO DOME').times.join() === '15:00,19:00'); });
+await test('겹치는 행사: 날짜별 공연장 수(같은 공연장 여러 회차는 한 곳), 큰 공연장 수', () => { const o = SH.overlapByDay([{ d: '2026-12-25', t: '18:30', venue: '티켓링크 라이브 아레나' }, { d: '2026-12-25', t: '19:00', venue: 'KSPO DOME' }, { d: '2026-12-25', t: '15:00', venue: 'KSPO DOME' }, { d: '2026-12-25', t: '14:00', venue: '우리금융아트홀' }]); ok(o.length === 1 && o[0].venues === 3 && o[0].big === 2, JSON.stringify(o)); ok(o[0].list.find(v => v.venue === 'KSPO DOME').times.join() === '15:00,19:00'); });
 const NB = await import(path.join(ROOT, 'api/_nearby.js'));
 /* 서울시 GetParkingInfo 응답 모양(서울 열린데이터광장 명세의 항목 이름). 실제 응답은 배포 미리보기에서 한 번 더 확인해야 해요 */
 const GPI = rows => ({ GetParkingInfo: { list_total_count: rows.length, RESULT: { CODE: 'INFO-000' }, row: rows } });
@@ -287,16 +287,16 @@ await test('엘리베이터 서버: 키가 없으면 ok:false, 역 이름이 없
   const real = globalThis.fetch; globalThis.fetch = async () => { throw new Error('bad seoulkey'); }; r = mkRes(); await subwayFn({ query: { t: 'elv', s: '올림픽공원' } }, r); globalThis.fetch = real; ok(r.code === 502 && !JSON.stringify(r.body).includes('seoulkey'), JSON.stringify(r.body));
 });
 
-await test('교통약자 모드: 계단 없는 길 자료(KSPO DOME·핸드볼경기장·올림픽홀, 주차장 문·올림픽공원역)가 있고 길이가 그럴듯함', () => {
+await test('교통약자 모드: 계단 없는 길 자료(KSPO DOME·티켓링크 라이브 아레나·올림픽홀, 주차장 문·올림픽공원역)가 있고 길이가 그럴듯함', () => {
   const S = JSON.parse(rd('src/data/stepfree.json')), R = S.routes;
-  ok(S.speed_mps === 0.7 && R['KSPO DOME'] && R['핸드볼경기장'] && R['올림픽홀']);
+  ok(S.speed_mps === 0.7 && R['KSPO DOME'] && R['티켓링크 라이브 아레나'] && R['올림픽홀']);
   for (const v of Object.keys(R)) for (const g of v === '올림픽홀' ? ['동2문', '남2문', '올림픽공원역'] : ['북2문', '동2문', '남2문', '서2문', '올림픽공원역']) { const r = R[v][g]; ok(r && r.m >= r.m0 && r.pts.length >= 2 && r.m < 2500, v + ' ' + g); }
   ok(R['올림픽홀']['올림픽공원역'].m > 500 && R['올림픽홀']['올림픽공원역'].m < 750, '올림픽홀 역 ' + R['올림픽홀']['올림픽공원역'].m); /* 카카오 도보 편안한길 681m */
-  for (const v of ['KSPO DOME', '핸드볼경기장', '올림픽홀']) { const r = R[v]['몽촌토성역']; ok(r && r.m > 1300 && r.m < 2100 && r.pts.length > 10, v + ' 몽촌토성역 ' + (r && r.m)); } /* 카카오 도보 몽촌토성역 → KSPO DOME 1.8~2.1km */
+  for (const v of ['KSPO DOME', '티켓링크 라이브 아레나', '올림픽홀']) { const r = R[v]['몽촌토성역']; ok(r && r.m > 1300 && r.m < 2100 && r.pts.length > 10, v + ' 몽촌토성역 ' + (r && r.m)); } /* 카카오 도보 몽촌토성역 → KSPO DOME 1.8~2.1km */
   ok(R['올림픽홀']['남2문'].m > 400 && R['올림픽홀']['남2문'].m < 560, '올림픽홀 남2문 ' + R['올림픽홀']['남2문'].m); /* 카카오 도보 편안한길 471m */
   for (const g of ['동2문', '남2문', '올림픽공원역']) { const e = R['올림픽홀'][g].pts.at(-1); ok(e[0] < 756, '올림픽홀 ' + g + ' 끝점이 서쪽 광장 쪽 로비가 아님 ' + e); } /* 건물 가운데 지도 x 766, 무대는 남동쪽 */
   ok(R['KSPO DOME']['동2문'].m > 300 && R['KSPO DOME']['동2문'].m < 600, String(R['KSPO DOME']['동2문'].m));
-  const C = { 'KSPO DOME': [760, 402, 105, 255], '핸드볼경기장': [708, 517, 255, 105] }; /* 관람객 출입구 쪽 방위각(공식 좌석배치도) */
+  const C = { 'KSPO DOME': [760, 402, 105, 255], '티켓링크 라이브 아레나': [708, 517, 255, 105] }; /* 관람객 출입구 쪽 방위각(공식 좌석배치도) */
   for (const [v, [x, y, lo, hi]] of Object.entries(C)) for (const [g, r] of Object.entries(R[v])) { const e = r.pts.at(-1), b = (Math.atan2(e[0] - x, -(e[1] - y)) * 180 / Math.PI + 360) % 360; ok(lo < hi ? b >= lo && b <= hi : b >= lo || b <= hi, `${v} ${g} 끝점 방위 ${Math.round(b)}°가 관람객 출입구 쪽이 아님`); }
 });
 await test('장애인콜택시 요금: 5km까지 1,500원, 5~10km 1km마다 280원, 10km 넘으면 70원, 100원 아래 버림', () => {
@@ -373,5 +373,14 @@ await test('운영·검증 점검 고침: 입력 범위 안내, 삭제 확인, �
   ok(sec.includes("setAttribute('aria-valuetext',PH[i])") && sec.includes('map.invalidateSize()'), 'sections'); ok(ver.includes('<td>—</td><td>—</td><td>비교 기준</td>'), 'v20');
   ok(app.includes("}를 고침)`") && app.includes('2025년 12월 4일') && body.includes('2025년 12/4 목, 저녁 눈') && !rd('privacy.html').includes('플래너'), '문구');
   ok(JSON.parse(rd('vercel.json')).functions['api/shows.js'].maxDuration === 30 && rd('api/shows.js').includes('fetchPerf(key, 25000)'), '공연정보 대조 대기'); });
+await test('지금·분실물 점검 고침: 아이콘 뒤 글자, 추위 문구, 시간 막대·동기화 표기, 탭 Home/End, 확대 한계, 근처 주차장, 분실물 검색, 이름', () => { const app = rd('src/app.js'), ws = rd('src/walk.js'), np = rd('nearpark.html'), tr = rd('trend.html'), data = rd('src/data/data.js');
+  ok(app.includes("/^\\s*<svg/.test(v)&&!/<\\/svg>\\s*$/.test(v)?'</svg>':''"), '아이콘 안쪽 svg 닫기');
+  ok(ws.includes("fc<=-10)return WPLACE.some(p=>p.k==='indoor'&&placeAt(p,TODAY,NOWM).go)?{t:'오늘은 많이 추워요|실내 구경 어때요?',k:'indoor'}:rest()"), '추위 문구');
+  ok(app.includes('title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} ') && app.includes('const syncTxt=m=>`최신 동기화 ${hm(m%1440)}`;') && app.includes("k==='Home'?tabs[0]") && app.includes('zi.disabled=vb.w<=260.5'), '첫 화면');
+  ok(tr.includes("$('#cb').textContent='기록을 불러오지 못했어요'"), '주차 그래프 실패 안내');
+  ok(np.includes("RT<0?'정보 없음':'없음'") && np.includes('const flipStn=') && np.includes("<span>접기</span>"), '근처 주차장');
+  ok(app.includes("ph=words.length>1&&rows.some(r=>hay(r).includes(all))") && app.includes('q.toLowerCase()') && app.includes('`${lf} ${total}건`') && !/만남의 광장|평화의 광장/.test(data), '분실물');
+  for (const f of ['model.js', 'ops_model.js', 'src/app.js', 'sections.html', 'ops.html', 'api/_shows.js', 'src/data/stepfree.json']) ok(!rd(f).replace(/s0\.venue==='핸드볼경기장'|s\.venue==='핸드볼경기장'/g, '').includes("'핸드볼경기장'") && !/"핸드볼경기장"/.test(rd(f)), f + ' 옛 이름');
+  ok(OLL.addShows && rd('model.js').includes("s0.venue==='핸드볼경기장'?{...s0,venue:'티켓링크 라이브 아레나'}"), '옛 이름 응답 바꾸기'); });
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }
