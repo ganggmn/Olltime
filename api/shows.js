@@ -5,6 +5,7 @@
    GET /api/shows?from=2026-11-01&months=2
    GET /api/shows?all=1      작은 공연장까지 모두 + 날짜별로 겹치는 행사(overlap)
    GET /api/shows?view=hol   공휴일(공공데이터포털 「한국천문연구원_특일 정보」 getRestDeInfo, 이번 달부터 넉 달). 서버 함수 수(12개) 때문에 여기에 둬요.
+   GET /api/shows?view=wx    날씨 예보(공공데이터포털 「기상청_단기예보 조회서비스」 getVilageFcst, 올림픽공원 격자 62·126, 오늘부터 닷새). 방문 계획 공연 날 날씨에 써요.
    GET /api/shows?view=perf  문화공공데이터광장 공연정보(API_CCA_144)와 대조: 같은 번호 수, 공연 시간 채울 회차(fill), 누리집에 없는 공연(onlyPerf)
    못 읽은 공연은 skipped에, 못 받은 달은 failed에 이유와 함께 남겨요. 한 달도 못 받으면 502. */
 import { fetchShows, monthsFrom, overlapByDay } from './_shows.js';
@@ -47,11 +48,44 @@ async function holView(req, res, today) {
   res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=172800');
   return res.status(200).json({ ok: true, source: HOL_SOURCE, read_at: new Date().toISOString(), months: yms.filter((_, i) => got[i].status === 'fulfilled'), list });
 }
+/* 날씨 예보: 공공데이터포털 「기상청_단기예보 조회서비스」(getVilageFcst). 올림픽공원(방이동·KSPO DOME·올림픽공원역)은 모두 격자 62·126이에요.
+   하루 여덟 번(02·05·08·11·14·17·20·23시) 발표하고 10분쯤 뒤에 받을 수 있어서, 지금 받을 수 있는 가장 최근 발표를 써요. 30분마다 새로 받아요. */
+const WX_SOURCE = '공공데이터포털 기상청_단기예보 조회서비스(getVilageFcst) · 격자 62,126';
+export const WX_GRID = { nx: 62, ny: 126 };
+export const wxBase = ms => { const k = new Date(ms + 9 * 36e5), m = k.getUTCHours() * 60 + k.getUTCMinutes(), hs = [2, 5, 8, 11, 14, 17, 20, 23].filter(h => m >= h * 60 + 10);
+  const d = hs.length ? k : new Date(k.getTime() - 864e5), h = hs.length ? hs[hs.length - 1] : 23;
+  return { date: d.toISOString().slice(0, 10).replace(/-/g, ''), time: String(h).padStart(2, '0') + '00' }; };
+const PTY = { 0: '없음', 1: '비', 2: '비/눈', 3: '눈', 4: '소나기' };
+export const wxItems = t => { const j = JSON.parse(t), b = j && j.response && j.response.body, it = b && b.items && b.items.item; return { total: b ? +b.totalCount || 0 : 0, items: it ? (Array.isArray(it) ? it : [it]) : [] }; };
+export const wxList = items => { const by = new Map();
+  for (const x of items) { const at = String(x.fcstDate || '') + String(x.fcstTime || ''); if (!/^\d{12}$/.test(at)) continue; const o = by.get(at) || {}; if (x.category === 'TMP') o.t = +x.fcstValue; else if (x.category === 'PTY') o.p = PTY[+x.fcstValue] ?? '없음'; by.set(at, o); }
+  return [...by].filter(([, o]) => Number.isFinite(o.t)).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([at, o]) => [at, o.t, o.p || '없음']); };
+async function wxView(req, res) {
+  const key = process.env.DATA_GO_KR_KEY;
+  if (!key) { res.setHeader('Cache-Control', 's-maxage=300'); return res.status(503).json({ ok: false, note: '공공데이터포털 키가 아직 연결되지 않았어요' }); }
+  const B = wxBase(Date.now()), N = 1000;
+  const page = async n => { const u = `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst?serviceKey=${keyParam(key)}&pageNo=${n}&numOfRows=${N}&dataType=JSON&base_date=${B.date}&base_time=${B.time}&nx=${WX_GRID.nx}&ny=${WX_GRID.ny}`;
+    const r = await fetch(u, { signal: AbortSignal.timeout(7000) }), t = await r.text();
+    if (!r.ok || /SERVICE_KEY|SERVICE ERROR|<returnAuthMsg>/.test(t)) throw new Error('응답 ' + r.status + (/SERVICE_KEY_IS_NOT_REGISTERED/.test(t) ? ' · 이 키로 단기예보 활용신청이 안 돼 있어요' : ''));
+    return wxItems(t); };
+  try {
+    const p1 = await page(1), more = Math.min(3, Math.ceil(p1.total / N)) - 1;
+    const rest = more > 0 ? await Promise.all(Array.from({ length: more }, (_, i) => page(i + 2))) : [];
+    const list = wxList([p1, ...rest].flatMap(p => p.items));
+    if (!list.length) throw new Error('예보가 비어 있어요');
+    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
+    return res.status(200).json({ ok: true, source: WX_SOURCE, base: B.date + B.time, read_at: new Date().toISOString(), list });
+  } catch (e) {
+    res.setHeader('Cache-Control', 's-maxage=300');
+    return res.status(502).json({ ok: false, note: '기상청 예보를 받아 오지 못했어요', why: e && e.name === 'TimeoutError' ? '응답 시간 초과' : String(e && e.message || e).split(key).join('***') });
+  }
+}
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   const q = req.query || {}, today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   if (q.view === 'perf') return perfView(req, res, today);
   if (q.view === 'hol') return holView(req, res, today);
+  if (q.view === 'wx') return wxView(req, res);
   const from = /^\d{4}-\d{2}-\d{2}$/.test(q.from || '') ? q.from : today, n = Math.max(1, Math.min(4, parseInt(q.months, 10) || 3));
   const all = q.all === '1';
   const out = await fetchShows(monthsFrom(from, n), 7000, { all });

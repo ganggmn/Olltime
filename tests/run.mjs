@@ -359,5 +359,12 @@ await test('실제 사이트 점검 고침: 출처 링크, 지난 출발 시각,
   ok(!wp.includes('somamuseum.org') && wp.includes('https://soma.kspo.or.kr/'), '소마미술관 출처'); ok(!wp.includes('detailView.do?pIdx=93') && wp.includes('https://www.ksponco.or.kr/'), '피크닉장 출처');
   ok(ws.includes('if(today&&dep!=null&&dep<nowD)dep=nowD;'), '오늘 지난 출발 시각은 지금으로'); ok(/WSAY=off\|\|dep==null\?/.test(ws) && app.includes('WSAY?`${title}. ${WSAY}`'), '산책 화면 읽기 요약');
   ok(app.includes("P.auto?(org?'일정을 정해 주세요.':'출발지를 정해 주세요.')"), '일정 고르기 전 요약'); ok(ws.includes('else P.course=+b.dataset.c;renderPass(true)'), '코스·장소 고르면 알림'); ok(app.includes("m.min>=999?(m.k==='walk'?'너무 멀어요':'없음')"), '먼 곳 도보는 너무 멀어요'); ok(app.includes('wxH=wxAt(s.d,arr);') && ws.includes('const wxAt=(day,min)=>'), '공연 날 날씨'); });
+await test('기상청 단기예보(/api/shows?view=wx): 발표 시각 고르기, 기온·강수형태 묶기, 키가 없으면 503', async () => { const m = await import(path.join(ROOT, 'api/shows.js'));
+  const at = (h, mi) => Date.UTC(2026, 11, 1, h - 9, mi); ok(JSON.stringify(m.wxBase(at(12, 51))) === '{"date":"20261201","time":"1100"}', '12:51 → 11시 발표'); ok(JSON.stringify(m.wxBase(at(14, 5))) === '{"date":"20261201","time":"1100"}', '14:05 → 아직 11시'); ok(JSON.stringify(m.wxBase(at(26, 5))) === '{"date":"20261201","time":"2300"}', '새벽 2:05 → 전날 23시');
+  ok(m.WX_GRID.nx === 62 && m.WX_GRID.ny === 126, '올림픽공원 격자');
+  const w = m.wxItems(JSON.stringify({ response: { body: { totalCount: 3, items: { item: [{ category: 'TMP', fcstDate: '20261204', fcstTime: '1800', fcstValue: '7' }, { category: 'PTY', fcstDate: '20261204', fcstTime: '1800', fcstValue: '3' }, { category: 'SKY', fcstDate: '20261204', fcstTime: '1800', fcstValue: '4' }] } } } }));
+  ok(w.total === 3 && JSON.stringify(m.wxList(w.items)) === '[["202612041800",7,"눈"]]', JSON.stringify(m.wxList(w.items)));
+  const k = process.env.DATA_GO_KR_KEY; delete process.env.DATA_GO_KR_KEY; const r = mkRes(); await m.default({ query: { view: 'wx' } }, r); ok(r.code === 503 && r.body.ok === false); if (k) process.env.DATA_GO_KR_KEY = k;
+  const ws = rd('src/walk.js'); ok(ws.includes("near(N.wfc,60)||near(KWX,90)") && ws.includes("getJSON('/api/shows?view=wx',8000)"), '서울시 예보 다음 기상청 예보'); });
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }
