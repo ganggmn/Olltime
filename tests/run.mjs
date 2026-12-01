@@ -358,6 +358,6 @@ await test('노선 색: 길찾기 자료의 모든 노선에 색이 있고, 위�
 await test('실제 사이트 점검 고침: 출처 링크, 지난 출발 시각, 화면 읽기 요약이 화면과 같음', () => { const wp = rd('src/data/walkplaces.json'), ws = rd('src/walk.js'), app = rd('src/app.js');
   ok(!wp.includes('somamuseum.org') && wp.includes('https://soma.kspo.or.kr/'), '소마미술관 출처'); ok(!wp.includes('detailView.do?pIdx=93') && wp.includes('https://www.ksponco.or.kr/'), '피크닉장 출처');
   ok(ws.includes('if(today&&dep!=null&&dep<nowD)dep=nowD;'), '오늘 지난 출발 시각은 지금으로'); ok(/WSAY=off\|\|dep==null\?/.test(ws) && app.includes('WSAY?`${title}. ${WSAY}`'), '산책 화면 읽기 요약');
-  ok(app.includes("P.auto?(org?'일정을 정해 주세요.':'출발지를 정해 주세요.')"), '일정 고르기 전 요약'); ok(ws.includes('else P.course=+b.dataset.c;renderPass(true)'), '코스·장소 고르면 알림'); ok(app.includes("m.min>=999?(m.k==='walk'?'너무 멀어요':'없음')"), '먼 곳 도보는 너무 멀어요'); });
+  ok(app.includes("P.auto?(org?'일정을 정해 주세요.':'출발지를 정해 주세요.')"), '일정 고르기 전 요약'); ok(ws.includes('else P.course=+b.dataset.c;renderPass(true)'), '코스·장소 고르면 알림'); ok(app.includes("m.min>=999?(m.k==='walk'?'너무 멀어요':'없음')"), '먼 곳 도보는 너무 멀어요'); ok(app.includes('wxH=wxAt(s.d,arr);') && ws.includes('const wxAt=(day,min)=>'), '공연 날 날씨'); });
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }

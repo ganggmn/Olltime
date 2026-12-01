@@ -148,6 +148,10 @@ const walkPass=({org,C,m,dep})=>{const PLc=P.place!=null?WPLACE[P.place]:null,c=
  const[m1,m2]=msg==='혼잡하지 않아요'?['에 나서면','혼잡하지 않아요']:['에 나서면',msg];
  return`<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl${/^1/.test(hm(dep))?' d1':''}"><b>${hm(dep)}</b><p class="pmsg"><span>${m1}</span> <span>${esc(m2)}</span></p></div>${wx}</div>${modeRows(C.M,k)}${m.txt&&k!=='pt'?`<p class="prt">${esc(m.txt)}</p>`:''}${ptl(R_,true)}${PLc&&PLc.links?`<p class="plk">${PLc.links.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}${ic('external-link')}</a>`).join('')}</p>`:''}`};
 const num1=v=>(Math.round(v*10)/10).toLocaleString('ko-KR');
+/* 공연 날 날씨: 공연장 쪽 도착 시각의 서울시 예보(앞으로 24시간 안). 예보가 없고 오늘 1시간 안이면 지금 날씨 */
+const wxAt=(day,min)=>{const key=day.replace(/-/g,''),F=(N.wfc||[]).filter(f=>f[0].slice(0,8)===key&&f[1]!=null).map(f=>[Math.abs((+f[0].slice(8,10))*60+(+f[0].slice(10,12))-min),f]).sort((a,b)=>a[0]-b[0])[0];
+ let t,pt,lab='';if(F&&F[0]<=60){t=F[1][1];pt=F[1][2];lab=`${+F[1][0].slice(8,10)}시 예보 · `}else if(day===TODAY&&STATE==='live'&&N.temp!=null&&Math.abs(min-NOWM)<=60){t=N.temp;pt=N.ptype}else return'';
+ const rain=!!pt&&pt!=='없음';return`<div class="wx1">${ic(rain?'umbrella':'thermometer')}<span><b>${num1(t)}°</b><i>${lab}${rain?esc(pt):'비 없음'}</i></span></div>`};
 /* 오른쪽 지도: 코스(또는 장소)와, 역·주차장에서 코스 시작점까지 */
 const walkMap=S=>{if(P.place!=null){const q=WPLACE[P.place];S.course=[[q.x,q.y]];S.ctxt=q.n}else if(P.course!=null&&WCOURSE[P.course]){const c=WCOURSE[P.course];S.course=c.pts;S.ctxt=`${c.n} 출발`}S.wst=S.course&&P.org!==null?WSTART:null};
 
