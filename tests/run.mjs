@@ -393,7 +393,9 @@ await test('분실물 게시판(누리집 유실물센터, 15038496 LINK형): �
   ok(L.place('공원 내') === '공원 안' && L.place('곰말다리부근') === '곰말다리 부근' && L.place('나홀로 나무 근처') === '나홀로나무 근처' && L.place('평화의 광장') === '평화의광장' && L.thing('차key') === '차 키' && L.thing('카드 지갑') === '카드지갑' && L.thing('여행용가방') === '여행용 가방', '표기 맞추기');
   const app = rd('src/app.js'); ok(app.includes("getJSON('/api/shows?view=lost',9000)"), '화면이 게시판 목록을 받아 씀'); });
 await test('카카오맵 길찾기: 고른 수단으로 출발 → 도착, 폰에서는 모바일 길찾기 주소(m.map.kakao.com/scheme/route)', () => { const app = rd('src/app.js'), np = rd('nearpark.html');
-  ok(app.includes("kakaoFix(`https://map.kakao.com/link/by/${KBY[kmode]||'traffic'}/") && app.includes("kmode=k;") && app.includes("kmode=m.k;"), '방문 계획'); ok(np.includes('href="${kakaoFix((kw&&kw.link)||r.kl)}"'), '근처 주차장');
+  ok(app.includes("kakaoFix(`https://map.kakao.com/link/by/${KBY[kmode]||'traffic'}/") && app.includes("kmode=k;") && app.includes("kmode=m.k;"), '방문 계획');
+  ok(app.includes("if(kmode==='car'){") && app.includes('kd=M2LL(L.lot[0],L.lot[1]);kn=`${L.gate} 쪽 주차장`'), '자동차는 화면에 적은 주차장까지');
+  { const M = new Function(app.match(/const M2LL=[^\n]*\n/)[0] + app.match(/const LL2M=[^\n]*\n/)[0] + 'return [M2LL,LL2M];')(); const [la, lo] = M[0](198, 264), b = M[1](lo, la); ok(Math.abs(b[0] - 198) < 0.1 && Math.abs(b[1] - 264) < 0.1 && Math.abs(la - 37.5215) < 0.001 && Math.abs(lo - 127.1159) < 0.001, '지도 좌표 → 위경도'); } ok(np.includes('href="${kakaoFix((kw&&kw.link)||r.kl)}"'), '근처 주차장');
   const src = app.match(/const kakaoFix=u=>\{[^\n]*\n[^\n]*\};/)[0].replace('navigator.userAgent', 'UA'); const f = new Function('UA', src + ';return kakaoFix;');
   ok(f('iPhone')('https://map.kakao.com/link/by/traffic/%EA%B0%9C%EB%B4%89%EC%97%AD,37.49448,126.85932/KSPO%20DOME,37.5192,127.1272') === 'https://m.map.kakao.com/scheme/route?sp=37.49448,126.85932&ep=37.5192,127.1272&by=PUBLICTRANSIT');
   ok(f('Macintosh')('https://map.kakao.com/link/by/walk/a,1,2/b,3,4') === 'https://map.kakao.com/link/by/walk/a,1,2/b,3,4');

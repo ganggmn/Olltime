@@ -390,6 +390,7 @@ addEventListener('resize',fitPmap);
 const KWAPI=(location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk',KWC={};
 const kwKey=(stn,venue,acc)=>{if(acc)return null;const f={'올림픽공원역':'opk3','몽촌토성역':'mct1','한성백제역':'hsb2'}[stn],t={'KSPO DOME':'dome','티켓링크 라이브 아레나':'hand','올림픽홀':'hall'}[venue];return f&&t?`${f}|${t}|broad`:null};
 /* 경도·위도 → 지도 좌표(EPSG:5179 지도 변환을 2차식으로 맞춤, 오차 0.0001 칸 아래) */
+const M2LL=(x,y)=>{let lo=127.12+(x-397.086)/48564.6,la=37.52+(y-355.128)/-61022.5;for(let i=0;i<5;i++){const[px,py]=LL2M(lo,la);lo+=(x-px)/48564.6;la+=(y-py)/-61022.5}return[+la.toFixed(6),+lo.toFixed(6)]};
 const LL2M=(lo,la)=>{const a=lo-127.12,b=la-37.52,v=[a,b,a*a,b*b,a*b,1],X=[48564.6,1.49871,-1.75969,2.76194,-648.136,397.086],Y=[1.19621,-61022.5,-258.334,-5.1679,4.42217,355.128];let x=0,y=0;for(let k=0;k<6;k++){x+=X[k]*v[k];y+=Y[k]*v[k]}return[x,y]};
 const kwLoad=key=>{if(KWC[key])return;KWC[key]={st:'wait'};const[f,t,mode]=key.split('|');
  fetch(`${KWAPI}?from=${f}&to=${t}&mode=${mode}`,{signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined}).then(r=>r.json()).then(j=>{
@@ -501,7 +502,9 @@ const renderPass=say=>{let kmode='pt',wxH='',wArr=null,wC=null,wM=null,wDep=null
   else{why='';
    if(target==='now'){bigT=hm(Math.ceil(nowC()/5)*5);bigS='지금 한산'}else if(target!==null){bigT=hm(target);bigS=later}else{bigT='언제든';bigS='공연 없음'}}}
  /* 고른 이동 수단으로 출발역 → 도착 길찾기. 폰에서는 카카오맵 앱·모바일 웹이 열리는 길찾기 주소로(kakaoFix) */
- const kakao=org?kakaoFix(`https://map.kakao.com/link/by/${KBY[kmode]||'traffic'}/${encodeURIComponent(org)},${TR.ll(P.org).join(',')}/${encodeURIComponent(destName)},${dest.join(',')}`):`https://map.kakao.com/link/search/${encodeURIComponent(destName)}`;
+ /* 자동차면 화면에 적은 주차장(○문 쪽 주차장)까지 길찾기. 지도 좌표는 LL2M을 거꾸로 풀어 위경도로 */
+ let kd=dest,kn=destName;if(kmode==='car'){const L=P.what==='show'?(sh&&VEN[sh.venue]&&!(P.acc&&KSPO_ACC.lot[sh.venue])?nearLot(VEN[sh.venue][0],VEN[sh.venue][1]):null):WSTART&&/ 쪽 주차장$/.test(WSTART.name)?{lot:[WSTART.x,WSTART.y],gate:WSTART.name.replace(/ 쪽 주차장$/,'')}:null;if(L){kd=M2LL(L.lot[0],L.lot[1]);kn=`${L.gate} 쪽 주차장`}}
+ const kakao=org?kakaoFix(`https://map.kakao.com/link/by/${KBY[kmode]||'traffic'}/${encodeURIComponent(org)},${TR.ll(P.org).join(',')}/${encodeURIComponent(kn)},${kd.join(',')}`):`https://map.kakao.com/link/search/${encodeURIComponent(destName)}`;
  const a=document.activeElement,km=a&&a.closest&&a.closest('#pass .pmd')?a.dataset.m:null;
  $('#pass').innerHTML=`${cap?`<p class="cap">${cap}</p>`:''}<p class="psec" role="heading" aria-level="3">도착 정보</p><div class="pbig"><div class="pbl${/^1/.test(bigT)?' d1':''}"><b>${bigT}</b>${msg?`<p class="pmsg${org?'':' hint'}">${msgH||esc(msg)}</p>`:''}</div>${bigH||bigS?`<span class="rt">${bigH||`<span>${esc(bigS)}</span>`}</span>`:wxH}</div>${cmpHtml}${route?`<p class="prt">${route}</p>`:''}${ptl(rows,!sh)}${P.acc?`<div class="pcall"><p>${ACC_IC}<span>장애인콜택시</span><a href="tel:1588-4388">1588-4388</a></p><p>${ACC_IC}<span>휠체어 무료 대여 <small>만남의광장 안내센터 · 09~19시 · 신분증 · 3시간</small></span><a href="tel:02-2180-3566">02-2180-3566</a></p></div>`:''}`;
  if(!org)$('#pass').innerHTML=`<p class="psec" role="heading" aria-level="3">도착 정보</p><p class="pmsg pask">출발지를 정해 주세요</p><label class="psearch pfind"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="org2" type="text" placeholder="역 이름 (예: 개봉)" autocomplete="off" aria-label="출발역 찾기"></label><div class="pfl" id="org2List"></div>`;
