@@ -346,7 +346,7 @@ await test('공원 출입 시간: 걸어서 5시·차 6시부터, 22시 전에 �
   r = W.parkFit(1260, 30, 6, 45, 'bike', 1200); ok(r.moved && r.dep + 30 + 6 + 45 <= 1320, '앞당김 ' + JSON.stringify(r)); r = W.parkFit(1270, 30, 6, 45, 'pt', 1270); ok(r.off, '지금보다 앞이라 마감');
   ctx.NOWM = 310; ok(/산책/.test(W.moodLine().t), '5시 10분'); ok(app.includes("day_=m=>(m%1440)>=PARK_IN('pt')&&(m%1440)<PARK_OUT")); });
 await test('방문 계획 점검 고침: 수단이 사라지면 추천 수단, 출발역 칸은 선택 상태를 풀지 않음, 코스 없음 안내, 마감에도 수단 탭, 다른 날은 그날 운영 시간', () => { const [ctx, W] = walkEnv();
-  ok(app.includes('m=C.M.find(x=>x.k===(P.mode||C.rec.k))||C.rec;cmpHtml='), '산책 쪽 추천 수단 대신 쓰기');
+  ok(app.includes('m=C.M.find(x=>x.k===(P.mode||C.rec.k))||C.rec;kmode=m.k;cmpHtml='), '산책 쪽 추천 수단 대신 쓰기');
   ok(app.includes("if(t.name!=='day'&&t.name!=='what')return;P.auto=false;"), '출발역 칸 change');
   ok(app.includes('이 조건에 맞는 곳이 없어요'), '코스 없음 안내'); ok(/\$\{modeRows\(C\.M,k\)\}\$\{off\?/.test(walkSrc), '마감에도 수단 탭');
   const kid = W.WPLACE.find(p => p.n === '서울형 키즈카페'); ctx.NOWM = 600; ok(W.placeNow(kid, 'none').st === '9:30 첫 회차', '다른 날: ' + JSON.stringify(W.placeNow(kid, 'none'))); ok(/다음 회차/.test(W.placeNow(kid, '2026-12-01').st), '오늘은 지금 기준'); });
@@ -392,5 +392,11 @@ await test('분실물 게시판(누리집 유실물센터, 15038496 LINK형): �
   ok(out[0][0] === '2026-11-20' && out[0][4] === '보관 중' && out.find(r => r[1] === '여행용 가방')[4] === '경찰서 이관' && out.find(r => r[1] === '킥보드')[4] === '반환 완료' && out.find(r => r[1] === '우산')[4] === '경찰서 이관', JSON.stringify(out));
   ok(L.place('공원 내') === '공원 안' && L.place('곰말다리부근') === '곰말다리 부근' && L.place('나홀로 나무 근처') === '나홀로나무 근처' && L.place('평화의 광장') === '평화의광장' && L.thing('차key') === '차 키' && L.thing('카드 지갑') === '카드지갑' && L.thing('여행용가방') === '여행용 가방', '표기 맞추기');
   const app = rd('src/app.js'); ok(app.includes("getJSON('/api/shows?view=lost',9000)"), '화면이 게시판 목록을 받아 씀'); });
+await test('카카오맵 길찾기: 고른 수단으로 출발 → 도착, 폰에서는 모바일 길찾기 주소(m.map.kakao.com/scheme/route)', () => { const app = rd('src/app.js'), np = rd('nearpark.html');
+  ok(app.includes("kakaoFix(`https://map.kakao.com/link/by/${KBY[kmode]||'traffic'}/") && app.includes("kmode=k;") && app.includes("kmode=m.k;"), '방문 계획'); ok(np.includes('href="${kakaoFix((kw&&kw.link)||r.kl)}"'), '근처 주차장');
+  const src = app.match(/const kakaoFix=u=>\{[^\n]*\n[^\n]*\};/)[0].replace('navigator.userAgent', 'UA'); const f = new Function('UA', src + ';return kakaoFix;');
+  ok(f('iPhone')('https://map.kakao.com/link/by/traffic/%EA%B0%9C%EB%B4%89%EC%97%AD,37.49448,126.85932/KSPO%20DOME,37.5192,127.1272') === 'https://m.map.kakao.com/scheme/route?sp=37.49448,126.85932&ep=37.5192,127.1272&by=PUBLICTRANSIT');
+  ok(f('Macintosh')('https://map.kakao.com/link/by/walk/a,1,2/b,3,4') === 'https://map.kakao.com/link/by/walk/a,1,2/b,3,4');
+  ok(rd('README.md').includes('공공데이터포털 15038496') && rd('hub.html').includes('올림픽공원 및 미사경정공원 유실물 정보'), '문서'); });
 console.log(`\n${pass}개 통과, ${fails.length}개 실패`);
 if (fails.length) { console.log('실패: ' + fails.join(' / ')); process.exit(1); }

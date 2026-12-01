@@ -185,6 +185,9 @@ const batch=list=>{const todo=list.filter(r=>r.ws==='route'&&!KW[r.code]&&!KB[r.
  for(let k=0;k<todo.length;k+=3){const g=todo.slice(k,k+3);g.forEach(c=>KBL.add(c));
   fetch((location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk?lots='+g.map(encodeURIComponent).join(','),{cache:'no-store'}).then(x=>x.json()).catch(()=>null)
    .then(j=>{if(j&&j.ok)for(const x of j.lots||[])KB[x.code]={min:x.min,m:x.m};g.forEach(c=>KBL.delete(c));draw();if(ON>=0)hl(ON)})}};
+/* 카카오맵 길찾기: 폰에서는 /link/by/ 주소가 경로 없이 지도만 열려서 카카오맵 모바일 길찾기 주소로 바꿔요(방문 계획과 같은 규칙) */
+const kakaoFix=u=>{if(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||''))return u;const m=String(u).replace(/\+/g,' ').match(/\/link\/by\/(\w+)\/[^/]*?,(-?[\d.]+),(-?[\d.]+)\/[^/]*?,(-?[\d.]+),(-?[\d.]+)/);if(!m)return u;
+ return`https://m.map.kakao.com/scheme/route?sp=${m[2]},${m[3]}&ep=${m[4]},${m[5]}&by=${({traffic:'PUBLICTRANSIT',car:'CAR',walk:'FOOT',bicycle:'BICYCLE'})[m[1]]||'FOOT'}`};
 const shown=()=>{let n=0;return D.lots.filter(r=>r.ok&&(MORE||++n<=LIM0))};
 const [dx,dy]=D.dome;
 {const c=el('circle',{cx:dx,cy:dy,fill:'#0A0A0A'});SZ.push([c,{r:4}]);T(dx,dy,'KSPO DOME',{fs:13,fw:600,a:'middle',dy:-10})}
@@ -226,7 +229,7 @@ function detail(i){const r=D.lots[i],dn=DAYS[DAY];
   ['장애인 구역',r.di||'정보 없음'],['결제 방법',r.pay||'정보 없음'],['높이·기계식','정보 없음'],['예약','정보 없음'],
   ['면 수',`${r.cap}면 · ${r.t}`]];
  const kw=KW[r.code],IC='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
- $('det').innerHTML=`<h2>${r.ok?(i+1)+'. ':''}${r.n}</h2>${r.why.length?`<p>조건부: ${r.why.join(', ')}</p>`:''}<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><div class="pacts"><a class="btn" href="${(kw&&kw.link)||r.kl}" target="_blank" rel="noopener">카카오맵 길찾기${IC}<span class="sr">, 새 창</span></a></div>`}
+ $('det').innerHTML=`<h2>${r.ok?(i+1)+'. ':''}${r.n}</h2>${r.why.length?`<p>조건부: ${r.why.join(', ')}</p>`:''}<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><div class="pacts"><a class="btn" href="${kakaoFix((kw&&kw.link)||r.kl)}" target="_blank" rel="noopener">카카오맵 길찾기${IC}<span class="sr">, 새 창</span></a></div>`}
 function hl(i){const kw=i>=0?KW[D.lots[i].code]:null,kp=kw&&kw.ok&&kw.path&&kw.path.length>1;
  rts.forEach((q,k)=>{if(!q)return;const on=k===i&&!kp;q.p.setAttribute('stroke',on?'#0A0A0A':'#71717A');q.p.setAttribute('opacity',on?1:(i>=0?.18:.35));q.a['stroke-width']=on?3:2;if(on)DOTS.add(q.p);else{DOTS.delete(q.p);q.p.removeAttribute('stroke-dasharray')}if(on)RG.appendChild(q.p)});
  if(kp){KL.setAttribute('d','M'+kw.path.map(([lo,la])=>LL(lo,la).map(f).join(' ')).join(' L'));KL.setAttribute('display','');G.parentNode.insertBefore(KL,G)}else KL.setAttribute('display','none');
