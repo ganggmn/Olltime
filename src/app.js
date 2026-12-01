@@ -233,7 +233,7 @@ new ResizeObserver(()=>placeShows()).observe($('#shows'));
 const placePk=()=>{const box=$('#pk'),W=box.clientWidth,rows=[];let n=0;
  for(const sb of box.querySelectorAll('.pb')){const b=sb.querySelector('b');b.style.transform='';const x0=sb.offsetLeft,bw=b.offsetWidth,dx=Math.max(0,x0+bw-W);if(dx)b.style.transform=`translateX(${-dx}px)`;
   const a=x0-dx,z=Math.max(x0+bw-dx,x0+sb.offsetWidth);let r=0;while(rows[r]&&rows[r].some(([p,q])=>a<q+12&&z>p-12))r++;(rows[r]=rows[r]||[]).push([a,z]);sb.style.top=r*24+'px';n=Math.max(n,r+1)}
- const two=VIEW===TODAY,base=two?38:14,h=n?base+6+n*24:base,trk=$('.track');trk.style.height=h+'px';box.style.top=(base+6)+'px';$('#nowmk').style.height=(base+6)+'px';tr.style.setProperty('--th',(h+6)+'px');tr.style.setProperty('--tl',(base+6)+'px');$('.rl').hidden=!two};
+ const two=VIEW===TODAY,base=two?38:14,h=n?base+6+n*24:base,trk=$('.track');trk.style.height=h+'px';box.style.top=(base+6)+'px';$('#nowmk').style.height=(base+6)+'px';tr.style.setProperty('--th',(h+6)+'px');tr.style.setProperty('--tl',(base+6)+'px');/* 줄 이름(인원·주차)은 미리 보기에서 안 보이게만 해요. hidden으로 없애면 격자 칸이 밀려 시간 막대가 34px로 납작해져요 */$('.rl').style.visibility=two?'':'hidden'};
 new ResizeObserver(()=>placePk()).observe($('#pk'));
 const drawNow=()=>{const nm=$('#nowmk'),n=nowC();nm.hidden=VIEW!==TODAY||n<X0||n>X1;nm.style.left=pct(Math.min(X1,Math.max(X0,n)))+'%'};
 /* 막대 아래 시각: 지금이면 '지금 15:40', 옮겼으면 그 시각 */
