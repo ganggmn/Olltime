@@ -4,6 +4,7 @@
    저장한 뒤 그 칸에 사이트가 내는 예상도 forecast_log에 남겨요(analysis/forecast_log.sql).
    키와 토큰은 응답과 오류 메시지 어디에도 넣지 않아요. */
 import { compactCity } from './_city.js';
+import { fetchShows, monthsFrom } from './_shows.js';
 import { ask } from './_subway.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -46,6 +47,13 @@ async function parking() {
 const fileSha = () => { try { const h = createHash('sha256'); for (const f of ['../model.js', '../gp.js']) h.update(readFileSync(new URL(f, import.meta.url))); return h.digest('hex'); } catch (e) { return 'fn:' + createHash('sha256').update(String(globalThis.OLL.run)).digest('hex'); } };
 const MODEL_SHA = fileSha();
 const n2Fire = (P, st, run) => globalThis.OLL.n2Fire(P, st, run);
+/* 공연 일정: 큰 공연 날 판정에 써요. model.js에 적어 둔 일정에 올림픽공원 누리집의 이번 달·다음 달 일정을 더해요(추이 화면·채점과 같음).
+   6시간에 한 번 읽고, 3초 안에 못 받으면 적어 둔 일정만으로 예상을 내요(다음 수집 때 다시 읽음) */
+let showsAt = 0;
+async function syncShows(day) {
+  if (Date.now() - showsAt < 6 * 3600e3) return;
+  try { const sh = await fetchShows(monthsFrom(day.slice(0, 7) + '-01', 2), 3000); if (sh.months.length) { globalThis.OLL.addShows(sh.list); showsAt = Date.now(); } } catch (e) { /* 적어 둔 일정만 씀 */ }
+}
 async function logForecast(base, auth, slot) {
   const OLL = globalThis.OLL, kst = new Date(Date.parse(slot) + 9 * 3600e3), day = kst.toISOString().slice(0, 10);
   const from = new Date(`${day}T00:00:00+09:00`).toISOString(), to = new Date(Date.parse(from) + 864e5).toISOString();
@@ -53,6 +61,7 @@ async function logForecast(base, auth, slot) {
   if (!r.ok) return `읽기 실패 ${r.status}`;
   const list = (await r.json()).map(x => [Math.round((Date.parse(x.ts) - Date.parse(from)) / 60000), x.parking, x.ppl_lo, x.ppl_hi, x.lvl]);
   if (!list.length) return '오늘 기록 없음';
+  await syncShows(day);
   /* 같은 공연 둘째 날 이후면 전날 기록도 읽어 전날 보정에 써요(model.js CARRY). 못 읽으면 보정 없이 냄 */
   const pd = OLL.carryPrev(day); let prev = null;
   if (pd) { try { const pf = new Date(`${pd}T00:00:00+09:00`).toISOString(), q = await fetch(`${base}/rest/v1/samples?select=ts,parking,ppl_lo,ppl_hi,lvl&ts=gte.${encodeURIComponent(pf)}&ts=lt.${encodeURIComponent(from)}&order=ts.asc&limit=400`, { headers: auth, signal: AbortSignal.timeout(6000) }); if (q.ok) prev = (await q.json()).map(x => [Math.round((Date.parse(x.ts) - Date.parse(pf)) / 60000), x.parking, x.ppl_lo, x.ppl_hi, x.lvl]); } catch (e) { prev = null; } }

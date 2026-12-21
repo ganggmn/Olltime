@@ -3,8 +3,25 @@
 (function(){
 /* 예상과 실제의 차이가 시간이 지나며 얼마나 남는지: 2025년 215일 입출차 기록(20분 간격, 8시간까지). analysis/beta.py */
 const BETA={show:[0.98,0.95,0.92,0.89,0.87,0.85,0.84,0.83,0.81,0.78,0.75,0.72,0.68,0.65,0.62,0.59,0.56,0.54,0.52,0.5,0.49,0.48,0.47,0.46],noshow:[0.99,0.97,0.95,0.92,0.9,0.88,0.86,0.84,0.82,0.8,0.77,0.75,0.73,0.71,0.69,0.67,0.66,0.65,0.64,0.63,0.63,0.63,0.63,0.63]};
-/* 실시간 값의 새벽 바닥(1,032대)에서 2025년 입출차 기록의 새벽 값(127대)을 뺀 차이. analysis/crosscheck.py */
+/* 실시간 값의 새벽 바닥(1,032대)에서 2025년 입출차 기록의 새벽 값(127대)을 뺀 차이. analysis/crosscheck.py
+   그날 새벽 기록도, 배운 표의 새벽 바닥(LIVE.fl)도 없을 때만 써요 */
 const FLOOR=905;
+/* 저장된 실측에서 배운 값(scripts/learn_live.mjs가 /api/trend 기록으로 다시 계산해 이 줄을 고쳐 써요).
+   fl: 최근 7일 새벽 바닥(그날 새벽 값이 아직 없을 때만 씀). 한국체육산업개발 실시간 합계가 2026-12-01 11시 15분부터 약 550대 낮아져 고정값 905 대신 그날 새벽 값을 써요.
+   car: 바탕(2025년 같은 종류 날 + 그날 새벽 바닥)과 실제의 차이를 20분 칸마다 평균 낸 것. wk 공연 없는 월~목, etc 공연 없는 금·토·일·공휴일, show KSPO DOME 공연 날(시작 시각 기준, t0칸부터).
+   ppl: 공연 없는 월~목 사람 수 예상의 바탕과 추정의 차이(20분 칸). a 평균, n 날수. 쓸 때는 n/(n+k)만큼만 반영해요 */
+const LIVE={"v":"2026-11-23~2026-12-21","days":28,"k":3,"fl":398,"car":{"wk":{"a":[5,4,1,1,1,0,-1,-2,-1,0,0,1,1,1,4,13,9,-3,9,11,15,8,-5,-21,-11,-2,1,20,19,13,3,-2,-18,-23,-20,-29,-39,-48,-47,-30,-27,-40,-46,-55,-62,-59,-60,-55,-51,-59,-57,-49,-63,-63,-42,-24,-10,1,6,1,9,6,-7,7,18,15,5,-17,-15,-2,5,6,8],"n":[16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16]},"etc":{"a":[37,20,15,19,20,17,4,2,1,2,-1,-3,-5,-2,-2,7,6,0,8,18,25,25,45,8,14,41,62,71,64,54,61,57,45,65,91,91,81,88,71,104,103,108,85,78,66,57,51,30,39,12,6,52,91,132,170,161,182,187,167,153,140,144,155,180,194,216,39,25,5,9,30,36,36],"n":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]},"show":{"t0":-57,"a":[13,14,17,16,10,7,4,3,3,2,2,1,1,1,2,2,0,-4,-1,-3,-2,-3,0,-1,0,3,5,-7,-23,-30,-41,-46,-58,-79,-90,-107,-112,-117,-126,-127,-131,-140,-135,-138,-146,-125,-112,-105,-78,-45,3,80,162,256,397,514,595,618,610,644,666,678,686,702,721,678,560,417,259,126,4,-73,-80,-68,-57,-40,-26,-15,-12,-15,-12,-8],"n":[3,3,3,6,6,6,9,9,9,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,8,8,8,5,5,5,2,2,2]}},"ppl":{"wk":{"a":[644,569,534,513,483,450,303,236,186,133,84,82,75,67,42,-14,-71,-122,-204,-263,-275,-229,-141,292,183,183,302,41,-19,-133,-422,-475,-472,-570,-520,-633,-1003,-933,-767,-767,-838,-974,-1150,-652,-700,-840,-968,-752,-102,-350,189,258,-51,-67,-310,-163,458,222,294,304,375,445,472,550,566,828,992,1103,1315,879,607,607,579],"n":[16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,15,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16]}}};
+const liveAt=(L,x)=>{const i=Math.round(x);return L&&i>=0&&i<L.a.length&&L.a[i]!=null?L.a[i]*L.n[i]/(L.n[i]+LIVE.k):0};
+/* 주차 바탕: 2025년 같은 종류 날의 북2·동2·남2문 중앙값 + 그날 새벽 바닥 + 저장된 실측에서 배운 차이.
+   새벽 바닥은 02:00~04:30 기록(t분까지 들어온 것만)에서 '실제 − 2025년 모양'의 중앙값. 3개가 안 되면 최근 7일 값(LIVE.fl) */
+function carBase(day,k,car,isShow){
+  const P=GP.slots_min.map((m,i)=>['북2문','동2문','남2문'].reduce((a,g)=>a+GP.gates[g][k][i],0));
+  const at=m=>{const i=Math.max(0,Math.min(71,Math.floor(m/20))),j=Math.min(71,i+1);return P[i]+(P[j]-P[i])*(m-GP.slots_min[i])/20};
+  const flAt=t=>{const a=car.filter(c=>c.m>=120&&c.m<=Math.min(270,t));return a.length>=3?{v:med(a.map(c=>c.v-at(c.m))),own:true}:{v:LIVE.fl!=null?LIVE.fl:FLOOR,own:false}};
+  const ev=isShow?(EVT[day]||[]).find(e=>e[0]==='KSPO DOME'):null,L=LIVE.car;
+  const adj=ev?m=>liveAt(L.show,(m-ev[1])/20-L.show.t0):m=>liveAt(L[k==='wk'?'wk':'etc'],m/20);
+  const F=flAt(1440),mk=fl=>m=>at(m)+fl+adj(m);
+  return{fl:F.v,own:F.own,pAt:mk(F.v),upto:t=>t>=270?mk(F.v):mk(flAt(t).v)}}
 /* 사람 수는 차 대수에 계수를 곱해 만들지 않아요. 기지국 기반 인구 자료(서울 생활인구·실시간 도시데이터)만으로 만들어요.
    입출차 기록은 주차와 차량 쪽(주차 예상, 만차, 출구)에만 써요. */
 /* 사람 수의 시간대별 모양(새벽 값을 뺀 것): 2025년 생활인구를 서울시 '올림픽공원' 구역에 맞춰 더한 값의 날 종류별 중앙값.
@@ -83,18 +100,19 @@ function run(list,o){const day=o.day,isToday=!!o.isToday,isShow=bigShow(day),k=c
   const cellBase=pa?m=>pn+paAt((m-SLAG-ev[1])/60)+(k==='wk'&&pp?RIMB*hAt(pp.rim,m):0):pp?m=>pn+hAt(pp.p,m)+(k==='wk'?RIMB*hAt(pp.rim,m):0):null;
   const est=cellBase&&ppl.length?estimate3(ppl,cellBase):estimate(ppl);
   /* 전날 보정: 추정(est)은 그대로 두고 예상의 바탕(fBase)만 고쳐요 */
-  let carry=null,fBase=cellBase;
+  /* 공연 없는 월~목은 저장된 실측에서 배운 차이(LIVE.ppl.wk)를 예상의 바탕에 더해요. 추정(est)은 그대로 둬요 */
+  let carry=null,fBase=cellBase&&k==='wk'&&!isShow&&LIVE.ppl.wk.a.length?m=>cellBase(m)+liveAt(LIVE.ppl.wk,m/20):cellBase;
   const pd=pa&&o.prev&&o.prev.length?carryPrev(day):null;
   if(pd){const P=run(o.prev,{day:pd}),pev=(EVT[pd]||[]).find(e=>e[0]==='KSPO DOME');
     const pts=P.base?P.pe.map(p=>({t:(p.m-pev[1])/60,e:p.v-P.base(p.m)})).filter(x=>x.t>=CARRY.lo&&x.t<CARRY.hi).sort((a,b)=>a.t-b.t):[];
     if(pts.length>=CARRY.min){const eAt=t=>{if(t<=pts[0].t)return pts[0].e;const l=pts[pts.length-1];if(t>=l.t)return l.e;let i=1;while(pts[i].t<t)i++;const a=pts[i-1],b=pts[i];return a.e+(b.e-a.e)*(t-a.t)/(b.t-a.t)};
       fBase=m=>{const t=(m-ev[1])/60;return cellBase(m)+(t>=CARRY.lo&&t<CARRY.hi?CARRY.a*eAt(t):0)};
       carry={prev:pd,n:pts.length,a:CARRY.a,shift:ev[1]-pev[1]}}}
-  /* ③ 주차 예상: 2025년 같은 종류 날의 중앙값 + (기준 시각의 실제 값과 예상의 차이 × 그 차이가 남는 비율) */
-  const profAll=GP.slots_min.map((m,i)=>({m,v:['북2문','동2문','남2문'].reduce((a,g)=>a+GP.gates[g][k][i],0)+FLOOR}));
-  const pAt=m=>{const i=Math.max(0,Math.min(71,Math.floor(m/20))),a=profAll[i],b=profAll[Math.min(71,i+1)];return a.v+(b.v-a.v)*(m-a.m)/20};
+  /* ③ 주차 예상: 바탕(2025년 같은 종류 날의 중앙값 + 그날 새벽 바닥 + 저장된 실측에서 배운 차이) + (기준 시각의 실제 값과 바탕의 차이 × 그 차이가 남는 비율).
+     기준 시각이 04:30 전이면 그때까지 들어온 새벽 기록만으로 바닥을 정해요 */
+  const CB=carBase(day,k,car,isShow),pAt=CB.pAt,profAll=GP.slots_min.map(m=>({m,v:pAt(m)}));
   const before=(arr,m)=>{let r=null;for(const c of arr){if(c.m<=m)r=c;else break}return r};
-  const fcCar=(m,c0)=>Math.max(0,pAt(m)+bAt(bt,m-c0.m)*(c0.v-pAt(c0.m)));
+  const fcCar=(m,c0)=>{const b=CB.upto(c0.m);return Math.max(0,b(m)+bAt(bt,m-c0.m)*(c0.v-b(c0.m)))};
   const lastCar=car[car.length-1],slots=GP.slots_min.concat([1440]),carPast=[],carFut=[];
   if(car.length>=6){slots.forEach(m=>{if(m<=lastCar.m){const c0=before(car,m-AHEAD);if(c0)carPast.push({m,v:fcCar(m,c0)})}else if(isToday&&lastCar.m<1400)carFut.push({m,v:fcCar(m,lastCar)})});if(carFut.length)carFut.unshift({m:lastCar.m,v:lastCar.v})}
   /* ④ 사람 수 예상: 사람 수 자료 자체를 기준으로 삼음. 2025년 같은 종류 날의 모양(+월~목은 테두리 주민의 오르내림)에서 출발해,
@@ -110,7 +128,26 @@ function run(list,o){const day=o.day,isToday=!!o.isToday,isShow=bigShow(day),k=c
     return Math.max(0,plat*(1-(1-POST.ratio)*gAt(m-SLAG-E)))};
   const pPast=[],pFut=[];
   if(pmode){slots.forEach(m=>{if(m<=lastP.m){const e0=before(pe,m-AHEAD);if(e0)pPast.push({m,v:fcCell(m,e0)})}else if(isToday&&lastP.m<1400)pFut.push({m,v:fcCell(m,lastP)})});if(pFut.length)pFut.unshift({m:lastP.m,v:lastP.v})}
-  return{day,k,isShow,nd:GP.n[k]||0,bt,btp,ppl,odd,car,carMap,est,pn,pe,profAll,pAt,fcCar,carPast,carFut,pPast,pFut,pmode,base:cellBase,fbase:fBase,carry}}
+  return{day,k,isShow,nd:GP.n[k]||0,bt,btp,ppl,odd,car,carMap,est,pn,pe,profAll,pAt,fl:CB.fl,flOwn:CB.own,fcCar,carPast,carFut,pPast,pFut,pmode,base:cellBase,fbase:fBase,carry}}
+/* LIVE 표 다시 만들기: D={날짜:[[분, 주차, 인원 아래, 인원 위, 단계], ...]}. scripts/learn_live.mjs와 자동 점검이 씀.
+   그날 새벽 기록(02:00~04:30)이 있는 날만 쓰고, 합계가 하루 중간에 바뀐 날(LIVE_SKIP)은 뺌. 차이는 같은 칸의 평균, n은 날수 */
+const LIVE_SKIP=['2026-12-01'];
+function learnLive(D,o){o=o||{};const keep={...LIVE};
+  LIVE.fl=null;LIVE.car={wk:{a:[],n:[]},etc:{a:[],n:[]},show:{t0:0,a:[],n:[]}};LIVE.ppl={wk:{a:[],n:[]}};
+  const G={wk:new Map(),etc:new Map(),show:new Map(),pwk:new Map()},fls=[],add=(M,i,v,d)=>{const r=M.get(i)||{s:0,c:0,d:new Set()};r.s+=v;r.c++;r.d.add(d);M.set(i,r)};
+  const days=Object.keys(D).sort().filter(d=>!LIVE_SKIP.includes(d)&&(!o.from||d>=o.from)&&(!o.to||d<=o.to));let used=0;
+  try{for(const d of days){const list=D[d],k=clsOf(d),isShow=bigShow(d),car=list.filter(r=>r[1]!=null).map(r=>({m:r[0],v:r[1]}));
+      const B=carBase(d,k,car,isShow);if(!B.own||car.length<100)continue;used++;fls.push(B.fl);
+      const ev=isShow?(EVT[d]||[]).find(e=>e[0]==='KSPO DOME'):null,M=ev?G.show:G[k==='wk'?'wk':'etc'];
+      for(const c of car)add(M,Math.round(ev?(c.m-ev[1])/20:c.m/20),c.v-B.pAt(c.m),d);
+      if(k==='wk'&&!isShow){const R=run(list,{day:d});if(R.base)R.ppl.forEach((r,i)=>add(G.pwk,Math.round(r[0]/20),R.est[i]-R.base(r[0]),d))}}}
+  finally{Object.assign(LIVE,keep)}
+  const pack=M=>{const ks=[...M.keys()];if(!ks.length)return{t0:0,a:[],n:[]};const t0=Math.min(...ks),t1=Math.max(...ks),a=[],n=[];
+    for(let i=t0;i<=t1;i++){const r=M.get(i);a.push(r?Math.round(r.s/r.c):null);n.push(r?r.d.size:0)}return{t0,a,n}};
+  const w=pack(G.wk),e=pack(G.etc),pw=pack(G.pwk),wk0=x=>{const p=Array(x.t0).fill(null),q=Array(x.t0).fill(0);return{a:p.concat(x.a),n:q.concat(x.n)}};
+  return{v:days.length?days[0]+'~'+days[days.length-1]:'',days:used,k:LIVE.k,fl:fls.length?Math.round(med(fls.slice(-7))):null,
+    car:{wk:wk0(w),etc:wk0(e),show:pack(G.show)},ppl:{wk:wk0(pw)}}}
+const useLive=L=>{Object.assign(LIVE,JSON.parse(JSON.stringify(L)));return LIVE};
 /* ⑤ 채점용 오차 목록: 2시간 앞서 낸 예상과 실제(주차) 또는 추정(사람 수)의 차이 */
 function errors(R){const rowAt=new Map(R.ppl.map(r=>[r[0],r])),em=new Map(R.pe.map(p=>[p.m,p.v]));
   return{car:R.carPast.filter(p=>R.carMap.has(p.m)).map(p=>({m:p.m,f:p.v,a:R.carMap.get(p.m),e:Math.abs(p.v-R.carMap.get(p.m))})),
@@ -172,7 +209,7 @@ function fbStage(o){const sum=o&&Number.isFinite(o.sum)?o.sum:null,m=o.m,car=sum
   return{car,show:on[0]||null}}
 /* ⑩ 운영판 '지금 알림': 운영판 화면과 서버의 5분 기록(/api/collect → forecast_log)이 같은 식을 써요.
    list = 그날 기록 [[분, 주차, 인원 아래, 인원 위, 단계], ...], shows = [{v 공연장, s 시작(분), e 끝(분), a 관객 수, nm 이름, det 감지로 맞춘 끝}]
-   주차: 2025 같은 종류 날 문별 중앙값 + (지금 − 중앙값) × 유지율로 남은 하루를 10분마다 내다보고, 2,200대의 90%(1,980대)·70%(1,540대)를 언제 넘는지.
+   주차: 바탕(2025 같은 종류 날 문별 중앙값 + 그날 새벽 바닥 + 저장된 실측에서 배운 차이, carBase) + (지금 − 바탕) × 유지율로 남은 하루를 10분마다 내다보고, 2,200대의 90%(1,980대)·70%(1,540대)를 언제 넘는지.
    퇴장: 시작 90분 뒤부터 서울시 인원 범위 위 끝이 10분에 2,000명 넘게 줄면 퇴장 감지. 끝 + 25분 + 15분이 지나도 없으면 지연 가능.
    돌려주는 값: [{lv:'hot'|'warn'|'', k:종류, v:공연장, b:굵은 앞부분, t:뒷부분, fit:{i,t}}] */
 const OPS={dur:150,cap:{'KSPO DOME':13000,'올림픽홀':3000,'티켓링크 라이브 아레나':5000},lag:25,full:1980,busy:1540,drop:2000,big:9000};
@@ -180,7 +217,7 @@ const opsShows=d=>(EVT[d]||[]).map(([v,s,run,nm])=>({v,s,e:s+(run||OPS.dur),a:OP
 function opsAlerts(list,o){const shows=o.shows||[],day=o.day,out=[];
   const car=list.filter(r=>r[1]!=null).map(r=>({m:r[0],v:r[1]})),ppl=list.filter(r=>r[3]!=null).map(r=>({m:r[0],hi:r[3]}));
   if(car.length>=3){const last=car[car.length-1],big=shows.some(x=>x.a>=OPS.big),wd=new Date(day+'T12:00:00+09:00').getUTCDay(),b0=wd===0?'hol':wd===6?'sat':wd===5?'fri':'wk',k=big&&b0!=='wk'?b0+'_show':b0,bt=BETA[big?'show':'noshow'];
-    const prof=GP.slots_min.map((m,i)=>({m,v:['북2문','동2문','남2문'].reduce((a,g)=>a+GP.gates[g][k][i],0)+FLOOR})),pAt=m=>{const i=Math.max(0,Math.min(71,Math.floor(m/20))),a=prof[i],b=prof[Math.min(71,i+1)];return a.v+(b.v-a.v)*(m-a.m)/20};
+    const pAt=carBase(day,k,car,big).upto(last.m);
     const fc=m=>pAt(m)+bAt(bt,m-last.m)*(last.v-pAt(last.m));let t90=null,t70=null,mx={v:0,m:0};for(let m=last.m+10;m<1440;m+=10){const v=fc(m);if(v>mx.v)mx={v,m};if(t90==null&&v>=OPS.full)t90=m;if(t70==null&&v>=OPS.busy)t70=m}
     if(last.v>=OPS.full)out.push({lv:'hot',k:'full',b:'주차장 만차',t:`${hm(last.m)} ${num(last.v)}대 = 2,200 × ${Math.round(last.v/22)}%`+(mx.v>last.v?` · 최대 ${hm(mx.m)} ${num(mx.v)}대 (예상)`:'')});
     else if(t90!=null)out.push({lv:'hot',k:'full_eta',b:`만차(90%) ${hm(t90)} (예상, ${((m)=>m<60?`${m}분`:`${Math.floor(m/60)}시간${m%60?` ${m%60}분`:''}`)(t90-last.m)} 뒤)`,t:`${hm(last.m)} ${num(last.v)}대`});
@@ -200,5 +237,5 @@ function alertRuns(slots){const out=[],open=new Map(),rk=l=>l==='hot'?2:l==='war
   return out.sort((a,b)=>a.from-b.from).map(r=>({...r,from:hm(r.from),to:hm(r.to)}))}
 /* 출차 혼잡 시작(N2, 11/28 전에 고정한 규칙): 시작 + max(60, 공연 시간 − 45)분 뒤부터 주차 대수가 10분 전보다 78대 넘게 줄어든 칸이 두 번 연속이면 그 시각. 기관 주차 자료만 써요 */
 const n2Fire=(P,st,run)=>{const e0=st+Math.max(60,run-45),Q=P.filter(r=>r[0]>=st&&r[1]!=null);let c=0;for(const [m,v] of Q){const pv=Q.find(r=>r[0]>=m-12&&r[0]<=m-8),hit=!!pv&&pv[1]-v>=78;if(m<e0){c=0;continue}c=hit?c+1:0;if(c>=2)return m}return null};
-globalThis.OLL={n2Fire,BETA,BETAP,PP,PPA,RIMB,FLOOR,AHEAD,CARRY,carryPrev,OPS,opsShows,opsAlerts,opsText,alertRuns,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
+globalThis.OLL={n2Fire,BETA,BETAP,PP,PPA,RIMB,FLOOR,LIVE,learnLive,useLive,carBase,AHEAD,CARRY,carryPrev,OPS,opsShows,opsAlerts,opsText,alertRuns,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
 })();
