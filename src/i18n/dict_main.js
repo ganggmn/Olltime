@@ -153,6 +153,7 @@
   ['인원 및 주차', 'People & parking', '人数与停车', '人数と駐車'],
   ['사람 수: 지금까지 서울시 실측 · 이후는 서울시 예보', 'People: Seoul measurements so far · Seoul forecast after', '人数：此前为首尔市实测 · 此后为首尔市预报', '人数：これまではソウル市の実測 · この先はソウル市の予報'],
   ['사람 수: 서울시 예보는 오늘 것만 있어요 · 주차: # 같은 종류 공연 날 기록', 'People: Seoul only forecasts today · Parking: # records of similar show days', '人数：首尔市仅提供今天的预报 · 停车：#年同类演出日记录', '人数：ソウル市の予報は今日の分のみ · 駐車：#年の同種の公演日の記録'],
+  ['사람 수·주차: 최근 공연 날 기록으로 예상', 'People & parking: forecast from recent show days', '人数·停车：根据近期演出日记录预计', '人数・駐車：最近の公演日の記録から予測'],
   ['사람 수: 서울시 자료를 받지 못해 비어 있어요', 'People: blank because Seoul data is unavailable', '人数：未获取首尔市数据，暂为空白', '人数：ソウル市のデータを取得できず空欄です'],
   ['출구별 출차 (대/#분, 예상)', 'Cars leaving by gate (per # min, forecast)', '各出口出车（辆/#分钟，预计）', '出口別の出庫（台/#分、予測）'],
   ['출구별 출차', 'Cars leaving by gate', '各出口出车', '出口別の出庫'],

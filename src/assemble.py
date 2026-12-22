@@ -72,11 +72,13 @@ def build():
     wc = (D / 'walkcourse.json').read_text(encoding='utf-8').strip() if (D / 'walkcourse.json').exists() else 'null'
     wp = _j.dumps(_j.loads((D / 'walkplaces.json').read_text(encoding='utf-8')), ensure_ascii=False, separators=(',', ':'))
     walk = (SRC / 'walk.js').read_text(encoding='utf-8').rstrip('\n')  # 방문 계획 '산책·운동' 시안: 코드는 src/walk.js, 장소·운영 시간은 data/walkplaces.json
-    for k, v in (('__DATA__', piece('data.js') + '\nconst ACC=' + acc + ';\nconst EXITS=' + exits + ';\nconst STEPFREE=' + sf + ';\nconst WALKC=' + wc + ';\nconst WALKP=' + wp + ';'), ('__TRAVEL__', piece('travel.js')), ('__WALK__', walk)):
+    ahead = (SRC / 'ahead.js').read_text(encoding='utf-8').rstrip('\n')  # 공연 날 미리 보기 예상: 코드는 src/ahead.js, 표는 data/ahead.json(analysis/ahead_preview.mjs)
+    aht = _j.dumps(_j.loads((D / 'ahead.json').read_text(encoding='utf-8')), ensure_ascii=False, separators=(',', ':'))
+    for k, v in (('__DATA__', piece('data.js') + '\nconst ACC=' + acc + ';\nconst EXITS=' + exits + ';\nconst STEPFREE=' + sf + ';\nconst WALKC=' + wc + ';\nconst WALKP=' + wp + ';\nconst AHT=' + aht + ';'), ('__TRAVEL__', piece('travel.js')), ('__WALK__', walk), ('__AHEAD__', ahead)):
         assert app.count(k) == 1, k
         app = app.replace(k, v)
     out = head + body + app
-    for k in ('__MAPSVG__', '__DATA__', '__TRAVEL__', '__WALK__'):
+    for k in ('__MAPSVG__', '__DATA__', '__TRAVEL__', '__WALK__', '__AHEAD__'):
         assert k not in out, k
     OUT.write_text(out, encoding='utf-8')
     print('built', OUT, len(out.encode()), 'bytes')

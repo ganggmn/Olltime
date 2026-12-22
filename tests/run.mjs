@@ -414,6 +414,21 @@ await test('지금·분실물 점검 고침: 아이콘 뒤 글자, 추위 문구
   for (const f of ['model.js', 'ops_model.js', 'src/app.js', 'sections.html', 'ops.html', 'api/_shows.js', 'src/data/stepfree.json']) ok(!rd(f).replace(/s0\.venue==='핸드볼경기장'|s\.venue==='핸드볼경기장'/g, '').includes("'핸드볼경기장'") && !/"핸드볼경기장"/.test(rd(f)), f + ' 옛 이름');
   ok(OLL.addShows && rd('model.js').includes("s0.venue==='핸드볼경기장'?{...s0,venue:'티켓링크 라이브 아레나'}"), '옛 이름 응답 바꾸기'); });
 await test('공연 날 미리 보기: 줄 이름(인원·주차)은 숨김 속성 대신 보이지만 않게(격자 칸이 밀려 시간 막대가 납작해지지 않게)', () => { const app = rd('src/app.js'); ok(!app.includes("$('.rl').hidden=") && app.includes('PD=[...new Set(SHOWS.filter(s=>s.d>TODAY&&s.d<=wkE)') && app.includes("$('#strip2').innerHTML=PC.map((v,k)=>`<span class=\"pd p${v}\"")); });
+await test('공연 날 미리 보기 예상(src/ahead.js): 첫날은 평균 모양, 같은 공연 기록이 있으면 반반, 판매 매수 반영, 새벽 바닥, 단계 경계', () => {
+  const T = JSON.parse(rd('src/data/ahead.json')), A = new Function(rd('src/ahead.js') + '\nreturn AHD')(), fl = { car: 400, ppl: 3750 };
+  for (const q of ['car', 'ppl']) { ok(T[q].m.length === 73 && T[q].b.length === 73, q + ' 표 길이'); for (const k of ['wk', 'fri', 'hol']) ok(T.bg[k][q].length === 72, k + ' 모양'); }
+  const R0 = A.run({ k: 'hol', st: 1080, floor: fl, prev: null, sales: null }, T); ok(R0.car.length === 127 && R0.ppl.length === 127 && [...R0.car, ...R0.ppl].every(v => Number.isFinite(v) && v >= 0), '값');
+  ok(Math.max(...R0.car) > 1980 && Math.max(...R0.car) < 3300 && Math.max(...R0.ppl) > 14000, '첫날 최고값 ' + Math.max(...R0.car) + ', ' + Math.max(...R0.ppl)); near(R0.car[0], 400 + A.bgAt(T.bg.hol.car, 300) + T.car.m[0], 60, '새벽');
+  /* 평균보다 500대 많았던 공연 날의 기록을 만들어 넣으면 다음 날 예상이 그 절반만큼 올라가요 */
+  const mk = up => Array.from({ length: 288 }, (_, i) => { const m = i * 5, x = (m - 1080) / 20 + 36, e = x < 0 || x > 72 ? 0 : T.car.m[Math.round(x)], c = 400 + A.bgAt(T.bg.hol.car, m) + e + (m >= 960 && m <= 1200 ? up : 0); return [m, Math.round(c), null, null, null, null]; });
+  ok(Math.abs(A.floor(mk(0), 'hol', T).car - 400) < 8 && A.floor([], 'hol', T).car === null, '바닥');
+  const at = (R, m) => R.car[(m - 300) / 10], P = up => A.run({ k: 'hol', st: 1080, floor: fl, prev: { list: mk(up), k: 'hol', st: 1080 }, sales: null }, T);
+  near(at(P(500), 1080) - at(P(0), 1080), 250, 5, '반반'); near(at(P(0), 1080), at(R0, 1080), 15, '평균과 같은 기록');
+  const S = n => A.run({ k: 'hol', st: 1080, floor: fl, prev: { list: mk(0), k: 'hol', st: 1080 }, sales: n }, T); ok(at(S(14000), 1080) > at(S(9000), 1080) && at(S(99999), 1080) === at(S(T.sales[2]), 1080), '판매 매수');
+  ok([11999, 12000, 13000, 14000].map(A.lv).join() === '0,1,2,3', '단계');
+  const app = rd('src/app.js'), kop = rd('api/kopis.js'); ok(app.includes("const st=$('#strip'),AH=VIEW===TODAY?null:aheadOf(VIEW);") && app.includes('사람 수·주차: 최근 공연 날 기록으로 예상') && app.includes("if(d===TODAY)return RAWD===d&&RAW.length?RAW:null"), '화면 연결');
+  ok(kop.includes('(rows.length && day(to) < kstToday())'), '빈 판매 매수 응답은 오래 저장하지 않음');
+});
 await test('분실물 게시판(누리집 유실물센터, 15038496 LINK형): 목록·본문 표 읽기(빈 접수일자는 위 줄 날짜, 안내센터별), 이관 안내 기간, 상태', async () => { const L = await import(path.join(ROOT, 'api/_lost.js'));
   const list = L.parseList(rd('tests/fixtures/lost_list.html')); ok(list.length === 2 && list[0].no === 85874 && list[0].d === '2026-11-18' && /이관/.test(list[1].title), JSON.stringify(list));
   const it = L.parseView(rd('tests/fixtures/lost_view_85709.html'), '2026'); ok(it.length === 4, JSON.stringify(it));
@@ -449,6 +464,7 @@ await test('화면 언어: 사전으로 옮기기(날짜·출입문·역·노선
   ok(I.lang === 'ko' && t('방문 계획') === '방문 계획', '한국어는 그대로');
   ok(t('방문 계획', 'en') === 'Plan a visit' && t('방문 계획', 'zh') === '访问计划' && t('방문 계획', 'ja') === '訪問プラン', '낱말');
   ok(t('12월 4일 금요일 공연 날 미리 보기', 'en') === 'Show-day preview, Fri, Dec 4', t('12월 4일 금요일 공연 날 미리 보기', 'en'));
+  ok(t('사람 수·주차: 최근 공연 날 기록으로 예상', 'en') === 'People & parking: forecast from recent show days', '미리 보기 설명');
   ok(t('오늘 · 12월 1일 화 · 공연 없음', 'ja') === '今日 · 12月1日（火） · 公演なし', t('오늘 · 12월 1일 화 · 공연 없음', 'ja'));
   ok(t('개봉역 출발', 'en') === 'Depart Gaebong Stn.' && t('구로역 환승', 'zh').endsWith('站 换乘'), '역');
   ok(t('1호선 급행', 'en') === 'Line 1 Express' && t('호선', 'en') === '' && t('호선', 'ja') === '号線', '노선');

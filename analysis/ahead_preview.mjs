@@ -1,0 +1,54 @@
+/* 공연 날 미리 보기(첫 화면)의 하루 전 예상을 배우고 시험해요. 계산은 사이트와 같은 src/ahead.js를 그대로 불러 써요.
+   시험은 공연 단위로 빼요: 채점하는 공연의 모든 날을 뺀 나머지 공연으로만 평균 모양을 배우고, 끝난 같은 공연 날의 기록과 판매 매수만 더해요.
+
+   node analysis/ahead_preview.mjs --days <파일> --sales <파일>            시험만
+   node analysis/ahead_preview.mjs --days <파일> --sales <파일> --write    src/data/ahead.json까지 새로 만들어요
+   --days: {날짜: /api/trend의 list}, --sales: {날짜: KSPO DOME 판매 매수(KOPIS 시설별 통계)}. 원자료 파일은 저장소에 올리지 않아요 */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+const DAYS = JSON.parse(fs.readFileSync(arg('--days'), 'utf8')), SALES = JSON.parse(fs.readFileSync(arg('--sales'), 'utf8')), FROM = '2026-11-23', TO = arg('--to', '2026-12-21');
+const AHD = new Function(rd('src/ahead.js') + '\nreturn AHD')(), data = rd('src/data/data.js');
+await import(path.join(ROOT, 'gp.js')); await import(path.join(ROOT, 'model.js'));
+const OLL = globalThis.OLL, SHOWS = new Function('return ' + data.match(/const SHOWS=(\[[\s\S]*?\]);\n/)[1])(), REF = new Function('return ' + data.match(/const REF=([\s\S]*?);\n/)[1])();
+const HOL = new Set(JSON.parse(rd('src/data/walkplaces.json')).hol.list), min = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), yd = (d, n) => new Date(Date.parse(d) - n * 864e5).toISOString().slice(0, 10);
+const cls = d => { const w = new Date(d + 'T12:00:00+09:00').getUTCDay(); return HOL.has(d) || w === 0 || w === 6 ? 'hol' : w === 5 ? 'fri' : 'wk'; };
+
+/* 공연 없는 날의 모양: model.js가 쓰는 2025년 표(주차 세 문, 사람 수 생활인구). 저장된 실측에서 배운 LIVE는 빼요(늘어난 몫과 섞이지 않게) */
+OLL.useLive(OLL.learnLive({}));
+const bg = {}; for (const [k, d] of [['wk', '2026-12-14'], ['fri', '2026-12-11'], ['hol', '2027-01-10']]) { const B = OLL.run(DAYS['2026-12-14'], { day: d }), g = Array.from({ length: 72 }, (_, i) => i * 20); bg[k] = { car: g.map(t => Math.round(B.pAt(t) - B.fl)), ppl: g.map(t => Math.round(B.base(t) - B.pn)) }; }
+
+const SH = SHOWS.filter(s => s.venue === 'KSPO DOME' && s.d >= FROM && s.d <= TO && DAYS[s.d] && SALES[s.d]).map(s => ({ d: s.d, st: min(s.t), nm: s.short || s.name, k: cls(s.d) }));
+const T0 = { bg }, r1 = v => Math.round(v * 10) / 10, all = Object.keys(DAYS).filter(d => d >= FROM && d <= TO).sort();
+const EX = {}; for (const s of SH) { const f = AHD.floor(DAYS[s.d], s.k, T0); EX[s.d] = { car: AHD.excess(DAYS[s.d], s.k, s.st, T0, 'car', f.car), ppl: AHD.excess(DAYS[s.d], s.k, s.st, T0, 'ppl', f.ppl) }; }
+/* 평균 모양 m과 판매 매수 1,000장마다의 차이 b(날이 적어서 0 쪽으로 당겨요) */
+function learn(tr) {
+  const k = tr.map(s => SALES[s.d]), kb = k.reduce((a, b) => a + b, 0) / k.length, T = { bg, sales: [Math.min(...k), Math.round(kb), Math.max(...k)] };
+  for (const q of ['car', 'ppl']) { T[q] = { m: [], b: [] }; for (let j = 0; j < 73; j++) { const v = tr.map((s, i) => [(k[i] - kb) / 1000, EX[s.d][q] ? EX[s.d][q][j] : null]).filter(x => x[1] != null), mu = v.length ? v.reduce((a, x) => a + x[1], 0) / v.length : 0; T[q].m.push(Math.round(mu)); T[q].b.push(r1(v.reduce((a, x) => a + x[0] * (x[1] - mu), 0) / (v.reduce((a, x) => a + x[0] ** 2, 0) + tr.length * .5))); } }
+  const F = all.slice(-7).map(d => AHD.floor(DAYS[d], cls(d), T0)); T.floor = { car: Math.round(AHD.med(F.map(f => f.car).filter(v => v != null))), ppl: Math.round(AHD.med(F.map(f => f.ppl).filter(v => v != null))) };
+  return T;
+}
+const now25 = (st, t) => { const r = REF[st >= 1170 ? 'fri' : 'sat'], x = Math.max(300, Math.min(1560, t - (st - r.start))); return r.rows[Math.max(0, Math.min(r.rows.length - 1, Math.round((x - 300) / 10)))][1]; };
+const wil = (a, b) => { const d = a.map((v, i) => v - b[i]).filter(v => v); const n = d.length, o = d.map(Math.abs), rk = o.map(v => { const s = [...o].sort((x, y) => x - y); return (s.indexOf(v) + s.lastIndexOf(v)) / 2 + 1; }), W = rk.reduce((s, r, i) => s + (d[i] > 0 ? r : 0), 0), lo = Math.min(W, n * (n + 1) / 2 - W); let c = 0; for (let m = 0; m < 2 ** n; m++) { let s = 0; for (let i = 0; i < n; i++) if (m >> i & 1) s += rk[i]; if (s <= lo) c++; } return Math.min(1, 2 * c / 2 ** n); };
+
+const out = []; const say = s => { out.push(s); console.log(s); };
+say(`공연 날 미리 보기(하루 전 예상) 시험. KSPO DOME 공연 날 ${SH.length}일(${SH[0].d}~${SH.at(-1).d}), 공연 단위로 빼고 배움, 07:00~23:50, 20분 간격`);
+const real = (d, q) => { const L = q === 'car' ? DAYS[d].filter(r => r[1] != null).map(r => [r[0], r[1]]) : DAYS[d].filter(r => r[2] != null).map(r => [r[5] ?? r[0] - 30, (r[2] + r[3]) / 2]); return Array.from({ length: 51 }, (_, i) => { const t = 420 + i * 20, v = L.filter(r => Math.abs(r[0] - t) <= 10).map(r => r[1]); return v.length ? [t, AHD.med(v)] : null; }).filter(Boolean); };
+const sameShow = (s, n) => SH.find(x => x.d === yd(s.d, n) && x.nm === s.nm);
+for (const [q, qn, u] of [['car', '주차', '대'], ['ppl', '사람 수', '명']]) {
+  const M = { '고치기 전(2025년 공연 하루)': s => q === 'car' ? t => now25(s.st, t) : null };
+  for (const [nm, n, useP, useS] of [['최근 공연 평균만', 1, 0, 0], ['전날 공연이 끝난 뒤', 1, 1, 1], ['전날 공연이 끝난 뒤, 판매 매수 없이', 1, 1, 0], ['전날 낮(그제 공연까지)', 2, 1, 1]]) M[nm] = s => {
+    const T = learn(SH.filter(x => x.nm !== s.nm)), p = useP ? sameShow(s, n) : null, fd = yd(s.d, n), f = DAYS[fd] ? AHD.floor(DAYS[fd], cls(fd), T0) : null, R = AHD.run({ k: s.k, st: s.st, floor: f, prev: p ? { list: DAYS[p.d], k: p.k, st: p.st } : null, sales: p && useS ? SALES[p.d] : null }, T)[q];
+    return t => { const x = (t - 300) / 10, i = Math.floor(x); return R[i]; }; };
+  say(`\n[${qn}]`); let base = null;
+  for (const [nm, f] of Object.entries(M)) for (const [gn, g] of [['전체', SH], ['둘째 날부터', SH.filter(s => sameShow(s, 1))]]) {
+    if (!f(SH[0])) continue; const e = g.map(s => { const h = f(s), a = real(s.d, q), z = a.map(([t, v]) => Math.abs(h(t) - v)); return [z.reduce((x, y) => x + y, 0) / z.length, z.reduce((x, y, i) => x + y / a[i][1], 0) / z.length]; });
+    const mae = e.map(x => x[0]), av = i => e.reduce((x, y) => x + y[i], 0) / e.length; (M.base ??= {}); if (q === 'car' && nm.startsWith('고치기')) (base ??= {})[gn] = mae; if (q === 'ppl' && nm === '최근 공연 평균만') (base ??= {})[gn] = mae;
+    const b = base[gn]; say(`  ${nm} · ${gn} ${g.length}일: 평균 오차 ${Math.round(av(0)).toLocaleString('en')}${u} (${(av(1) * 100).toFixed(1)}%)` + (b === mae ? '' : `, 나아진 날 ${mae.filter((v, i) => v < b[i]).length}/${g.length}, p=${wil(b, mae).toPrecision(2)}`)); }
+  delete M.base;
+}
+{ let c = 0, n = 0; for (const l of Object.values(DAYS)) for (const r of l) if (r[2] != null && r[4]) { n++; c += AHD.lv((r[2] + r[3]) / 2) === { '여유': 0, '보통': 1, '약간 붐빔': 2, '붐빔': 3 }[r[4]]; } say(`\n사람 수 → 단계 경계(12,000 · 13,000 · 14,000명)가 서울시 단계와 같은 비율: ${(c / n * 100).toFixed(1)}% (${n.toLocaleString('en')}건)`); }
+const T = learn(SH);
+if (process.argv.includes('--write')) { fs.writeFileSync(path.join(ROOT, 'src/data/ahead.json'), JSON.stringify({ v: `${SH[0].d}~${SH.at(-1).d}`, days: SH.length, sales: T.sales, floor: T.floor, car: T.car, ppl: T.ppl, bg }) + '\n'); say(`\nsrc/data/ahead.json 저장: 공연 날 ${SH.length}일`); }
