@@ -427,8 +427,26 @@ await test('공연 날 미리 보기 예상(src/ahead.js): 첫날은 평균 모�
   near(at(P(500), 1080) - at(P(0), 1080), 250, 5, '반반'); near(at(P(0), 1080), at(R0, 1080), 15, '평균과 같은 기록');
   const S = n => A.run({ k: 'hol', st: 1080, floor: fl, prev: { list: mk(0), k: 'hol', st: 1080 }, sales: n }, T); ok(at(S(14000), 1080) > at(S(9000), 1080) && at(S(99999), 1080) === at(S(T.sales[2]), 1080), '판매 매수');
   ok([11999, 12000, 13000, 14000].map(A.lv).join() === '0,1,2,3', '단계');
-  const app = rd('src/app.js'), kop = rd('api/kopis.js'); ok(app.includes("const st=$('#strip'),AH=VIEW===TODAY?null:aheadOf(VIEW);") && app.includes('사람 수·주차: 최근 공연 날 기록으로 예상') && app.includes("if(d===TODAY)return RAWD===d&&RAW.length?RAW:null"), '화면 연결');
+  const app = rd('src/app.js'), kop = rd('api/kopis.js'); ok(app.includes("const st=$('#strip'),AH=VIEW===TODAY?null:aheadOf(VIEW);") && app.includes("사람 수·주차: ${domeOn(VIEW)?'최근 공연 날':'지난'} 기록으로 예상") && app.includes("if(d===TODAY)return RAWD===d&&RAW.length?RAW:null"), '화면 연결');
   ok(kop.includes('(rows.length && day(to) < kstToday())'), '빈 판매 매수 응답은 오래 저장하지 않음');
+});
+await test('작은 공연: 예상에 더하기(시작 시각에 맞춘 몫), 돔 공연이 없는 날은 평소 모양 + 작은 공연, 오늘 탭은 지금 대수에서 이어 감', () => {
+  const T = JSON.parse(rd('src/data/ahead.json')), S5 = JSON.parse(rd('analysis/small_shows_2025.json')), A = new Function(rd('src/ahead.js') + '\nreturn AHD')(), fl = { car: 400, ppl: 3750 };
+  ok(JSON.stringify(T.small.car) === JSON.stringify(S5.car) && T.small.car.length === 73 && T.small.ppl.length === 73 && T.small.size['올림픽홀'] > 2 && !T.small.size['우리금융아트홀'], '작은 공연 표');
+  const S = [{ v: '올림픽홀', st: 1140 }], b = A.run({ k: 'fri', st: null, floor: fl, prev: null, sales: null, small: [] }, T), s = A.run({ k: 'fri', st: null, floor: fl, prev: null, sales: null, small: S }, T), i = (1140 - 300) / 10;
+  near(b.car[i], 400 + A.bgAt(T.bg.fri.car, 1140), 1, '공연 없는 날'); near(s.car[i] - b.car[i], T.small.size['올림픽홀'] * T.small.car[36], 1.5, '작은 공연 몫'); ok(s.ppl[i] > b.ppl[i] + 1500 && s.car[0] === b.car[0], '사람 수');
+  near(A.small(T, 'car', [{ v: '우리금융아트홀', st: 1140 }], 1140), 0, 0, '우리금융아트홀은 더하지 않음'); ok(Math.max(...s.car) < 1980, '작은 공연만 있는 날은 만차로 보이지 않음 ' + Math.max(...s.car));
+  const app = rd('src/app.js'); ok(app.includes('const carToday=nw=>') && app.includes('h=domeOn(TODAY)?240:480') && app.includes("TREF=refFor(viewShows.find(s=>s.venue==='KSPO DOME'))"), '오늘 탭');
+});
+await test('작은 공연장 일정과 위치: 이름 맞추기, 뮤지컬 제목 줄이기, 첫 화면이 all=1을 받고 지도·도착점·걷는 길이 공연장마다 있음', async () => {
+  const M = await import(path.join(ROOT, 'api/_shows.js')), WK = await import(path.join(ROOT, 'api/_walk.js')), app = rd('src/app.js'), walk = rd('src/walk.js');
+  ok(M.smallVenue('올림픽공원 우리금융아트홀') === '우리금융아트홀' && M.smallVenue('우리금융아트홀(역도경기장)') === '우리금융아트홀' && M.smallVenue('올림픽공원 88잔디마당') === '88잔디마당' && M.smallVenue('뮤즈라이브') === '뮤즈라이브' && M.smallVenue('올림픽공원 어딘가') === '어딘가', '이름');
+  ok(M.shortOf('뮤지컬 〈사랑의 하츄핑: 고래보석의 전설〉') === '사랑의 하츄핑' && M.shortOf('뮤지컬 〈폭풍우 치는 밤에〉') === '폭풍우 치는 밤에' && M.shortOf('최현우 30주년 기념 공연 - LEGACY') === '최현우' && M.shortOf('2026 THE BOYZ CONCERT : ZENERATION III') === 'THE BOYZ', '짧은 이름');
+  ok(app.includes("getJSON('/api/shows?all=1',1500)"), '일정');
+  const pick = n => new Function('return ' + app.match(new RegExp('const ' + n + '=(\\{[^;]*\\});'))[1])(), VEN = pick('VEN'), DEST = pick('DEST');
+  for (const v of ['KSPO DOME', '올림픽홀', '티켓링크 라이브 아레나', '우리금융아트홀', '뮤즈라이브', '88잔디마당']) { ok(VEN[v] && DEST[v], v + ' 자리'); near(VEN[v][0], 397.086 + (DEST[v][1] - 127.12) * 48564.6, 40, v + ' x'); near(VEN[v][1], 355.128 - (DEST[v][0] - 37.52) * 61022.5, 40, v + ' y'); }
+  const kw = app.match(/const kwKey=[^\n]*/)[0]; for (const [v, k] of [['우리금융아트홀', 'art'], ['88잔디마당', 'lawn'], ['뮤즈라이브', 'hall']]) ok(kw.includes(`'${v}':'${k}'`) && WK.WALK_VENUES[k], v + ' 걷는 길');
+  ok(walk.includes('big=todayShows.filter(s=>!s.small)') && app.includes("shows=SHOWS.filter(s=>s.d===P.day&&!s.small)"), '작은 공연장만으로는 혼잡 문구를 쓰지 않음');
 });
 await test('분실물 게시판(누리집 유실물센터, 15038496 LINK형): 목록·본문 표 읽기(빈 접수일자는 위 줄 날짜, 안내센터별), 이관 안내 기간, 상태', async () => { const L = await import(path.join(ROOT, 'api/_lost.js'));
   const list = L.parseList(rd('tests/fixtures/lost_list.html')); ok(list.length === 2 && list[0].no === 85874 && list[0].d === '2026-11-18' && /이관/.test(list[1].title), JSON.stringify(list));
@@ -466,6 +484,7 @@ await test('화면 언어: 사전으로 옮기기(날짜·출입문·역·노선
   ok(t('방문 계획', 'en') === 'Plan a visit' && t('방문 계획', 'zh') === '访问计划' && t('방문 계획', 'ja') === '訪問プラン', '낱말');
   ok(t('12월 4일 금요일 공연 날 미리 보기', 'en') === 'Show-day preview, Fri, Dec 4', t('12월 4일 금요일 공연 날 미리 보기', 'en'));
   ok(t('사람 수·주차: 최근 공연 날 기록으로 예상', 'en') === 'People & parking: forecast from recent show days', '미리 보기 설명');
+  ok(t('사람 수·주차: 지난 기록으로 예상', 'en') === 'People & parking: forecast from past records' && t('뮤즈라이브', 'en') === 'MUSE LIVE' && t('우리금융아트홀 도착', 'en') === 'Arrive at Woori Financial Art Hall', '작은 공연장 이름');
   ok(t('오늘 · 12월 1일 화 · 공연 없음', 'ja') === '今日 · 12月1日（火） · 公演なし', t('오늘 · 12월 1일 화 · 공연 없음', 'ja'));
   ok(t('개봉역 출발', 'en') === 'Depart Gaebong Stn.' && t('구로역 환승', 'zh').endsWith('站 换乘'), '역');
   ok(t('1호선 급행', 'en') === 'Line 1 Express' && t('호선', 'en') === '' && t('호선', 'ja') === '号線', '노선');

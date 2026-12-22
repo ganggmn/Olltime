@@ -62,7 +62,7 @@ const wjudge=()=>{const mon=+TODAY.slice(5,7),f=feelNow(),sum=mon>=5&&mon<=9,lv=
    - 눈 소식이 있으면 '커피 한 잔 어때요?'(가볍게 권하는 말), 다른 문구가 맞지 않는 주말·공휴일은 '맘껏 휴식'
    k = '계획 짜기'를 누르면 펼칠 오늘 산책·운동 목록(all·short·indoor·picnic, 없으면 버튼은 원래대로) */
 const moodLine=()=>{const busyL=l=>LVN[l]>=2,soon=CITY.fcst.filter(f=>f[0]>NOWM&&f[0]<=NOWM+120),busy=busyL(N.lvl)||soon.some(f=>busyL(f[3]));
- const lastEnd=Math.max(-1,...todayShows.map(s=>pred(s).end)),showOn=todayShows.length>0&&NOWM<lastEnd+30;
+ const big=todayShows.filter(s=>!s.small),lastEnd=Math.max(-1,...big.map(s=>pred(s).end)),showOn=big.length>0&&NOWM<lastEnd+30; /* 작은 공연장 공연만으로는 혼잡하다고 말하지 않아요 */
  if(showOn&&(busy||N.lvl!=='여유'))return{t:'오늘은 공연 일정으로|혼잡해요',k:null};
  if(busy)return{t:'오늘은 혼잡하니|안전에 유의하세요',k:null};
  const key=TODAY.replace(/-/g,''),w2=(N.wfc||[]).filter(f=>{const m=(f[0].slice(0,8)===key?0:1440)+(+f[0].slice(8,10))*60+(+f[0].slice(10,12));return f[0].slice(0,8)>=key&&m>NOWM&&m<=NOWM+120});

@@ -37,7 +37,7 @@
       return `${m[1] ? '翌日 ' : ''}${m[2]} ${m[3] ? '駐車' : '人数'}${lv}${m[5] ? '（予測）' : ''}`;
     }],
     /* 공연장 시간대: KSPO DOME 공연 중 */
-    [/^(KSPO DOME|올림픽홀|티켓링크 라이브 아레나|우리금융아트홀|핸드볼경기장) (공연 중|입장|퇴장)$/, (m, L, tr) => { const v = tr(m[1]), p = tr(m[2]); return L === 'en' ? `${v}: ${p.toLowerCase()}` : `${v} ${p}`; }],
+    [/^(KSPO DOME|올림픽홀|티켓링크 라이브 아레나|우리금융아트홀|뮤즈라이브|88잔디마당|핸드볼경기장) (공연 중|입장|퇴장)$/, (m, L, tr) => { const v = tr(m[1]), p = tr(m[2]); return L === 'en' ? `${v}: ${p.toLowerCase()}` : `${v} ${p}`; }],
     /* ○○에서 ○○ 시작 */
     [/^(.+)에서 (.+) 시작$/, (m, L, tr) => { const a = tr(m[1]), b = tr(m[2]); return a === m[1] && b === m[2] ? null : [`Start ${b} at ${a}`, `从${a}开始${b}`, `${a}から${b}を開始`][k(L)]; }],
     /* 공연 목록 단추: 12월 4일 (금) 19:00 공연 이름 방문 계획 짜기 */
@@ -104,6 +104,7 @@
     ['우리금융아트홀', 'Woori Financial Art Hall', '友利金融艺术厅', 'ウリ金融アートホール'],
     ['티켓링크 라이브 아레나', 'Ticketlink Live Arena', 'Ticketlink Live Arena', 'チケットリンク・ライブアリーナ'],
     ['올림픽홀', 'Olympic Hall', '奥林匹克大厅', 'オリンピックホール'],
+    ['뮤즈라이브', 'MUSE LIVE', 'MUSE LIVE', 'MUSE LIVE'],
     ['올림픽회관', 'Olympic Center', '奥林匹克会馆', 'オリンピック会館'],
     ['파크텔', 'Parktel', 'Parktel酒店', 'パークテル'],
     ['피크닉장', 'Picnic Area', '野餐区', 'ピクニック場'],

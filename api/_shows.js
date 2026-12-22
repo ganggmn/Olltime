@@ -14,12 +14,17 @@ export function venueOf(plc) {
   if (/올림픽홀/.test(p)) return '올림픽홀';
   return null;
 }
+/* 작은 공연장 이름: 누리집은 '올림픽공원 우리금융아트홀'과 '우리금융아트홀'처럼 같은 곳을 다르게 적기도 해서 하나로 맞춰요 */
+const SMALL = [[/우리금융|역도/, '우리금융아트홀'], [/뮤즈/, '뮤즈라이브'], [/잔디마당/, '88잔디마당'], [/K-?\s*아트홀/i, 'K-아트홀'], [/수변/, '수변무대'], [/평화/, '평화의광장']];
+export const smallVenue = plc => { const p = norm(plc).replace(/^올림픽공원\s+/, ''), m = SMALL.find(([re]) => re.test(p)); return m ? m[1] : p; };
 export const runOf = nd => { const m = norm(nd).match(/(\d{2,3})\s*분/); return m ? +m[1] : null; };
 /* 목록에 쓸 짧은 이름: 연도와 꾸밈말을 떼고 '콘서트' 같은 말 앞까지 */
 export function shortOf(title) {
   let s = norm(title).replace(/^\[[^\]]*\]\s*/, '').replace(/\b20\d{2}(-\d{2})?\b/g, ' ').replace(/\s+/g, ' ').trim();
   const cut = s.search(/\s*(단독|전국투어|팬콘서트|연말|\d+주년|콘서트|CONCERT|WORLD TOUR|LIVE TOUR|TOUR|LIVE|Special|Musical|FAN ?MEETING|팬미팅|[\[\(〈<:\-‘'"“])/i);
   if (cut > 0) s = s.slice(0, cut).trim();
+  /* '뮤지컬 〈사랑의 하츄핑: 고래보석의 전설〉'처럼 갈래만 남으면 괄호 안 제목(쌍점 앞)을 써요 */
+  if (/^(뮤지컬|연극|발레|오페라|음악극|무용)$/.test(s)) { const q = norm(title).match(/[〈<《「'‘"“\[]\s*([^〉>》」'’"”\]]+)/); if (q) s = q[1].split(/[:：]/)[0].trim(); }
   return s.replace(/\s*\([^)]*\)\s*$/, '').slice(0, 16) || norm(title).slice(0, 16);
 }
 export const cleanName = t => norm(t).replace(/^\[[^\]]*\]\s*/, '').replace(/\s+-\s+서울$| in seoul$/i, '').trim();
@@ -92,7 +97,7 @@ export function parseShows(months, opt = {}) {
   const seen = new Set(), list = [], skipped = [];
   for (const mo of months) for (const g of (Array.isArray(mo) ? mo : [])) for (const it of (Array.isArray(g) ? g : [])) {
     if (!it || seen.has(it.evtSeq) || it.delYn === 'Y') continue; seen.add(it.evtSeq);
-    const big = venueOf(it.plc), venue = big || (opt.all ? norm(it.plc) || '장소 미상' : null), name = cleanName(it.title);
+    const big = venueOf(it.plc), venue = big || (opt.all ? smallVenue(it.plc) || '장소 미상' : null), name = cleanName(it.title);
     if (!venue) { skipped.push({ name, venue: norm(it.plc), why: '작은 공연장이라 다루지 않음' }); continue; }
     const r = timesOf(it.tm, it.beginDt, it.endDt);
     if (!r.list.length) { skipped.push({ name, venue, why: '시작 시각을 읽지 못함', text: norm(it.tm).slice(0, 80) }); continue; }

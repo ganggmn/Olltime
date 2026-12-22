@@ -154,7 +154,7 @@ Vercel 무료 요금제는 서버 함수를 12개까지 허용합니다. 이름�
 - 공연 전에 고정한 예측은 `src/forecasts/`(주차 예보)와 `analysis/tenmin_forecasts_*.json`(10분 인원)에 있습니다. 고정 후에는 수정하지 않으며, 정정이 필요하면 추가 기록으로 남깁니다.
 - 실시간 채점은 `/api/score`와 `analysis/live_score.mjs`가 같은 식(`model.js`)을 사용합니다.
 - 저장된 실측으로 고친 예상(검증 기록 22번)은 `analysis/live_lodo.mjs`로 하루씩 빼고 다시 시험합니다.
-- 첫 화면의 공연 날 미리 보기(`src/ahead.js`)는 `analysis/ahead_preview.mjs`로 공연 단위로 빼고 다시 시험합니다.
+- 첫 화면의 공연 날 미리 보기와 오늘의 남은 시간 주차 예상(`src/ahead.js`)은 `analysis/ahead_preview.mjs`로 공연 단위로 빼고 다시 시험합니다. 작은 공연의 영향은 `analysis/small_shows_2025.py`에서 구합니다.
 - 생활인구·체류인구 등 원자료는 재배포하지 않으므로 저장소에 없습니다. 서울 열린데이터광장에서 같은 이름의 자료를 받아 `data/`에 두면 실행됩니다.
 
 ## 인수인계 절차

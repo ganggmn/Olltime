@@ -36,34 +36,37 @@ const getJSON=async(u,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abo
 /* 공연 일정: 올림픽공원 홈페이지에서 읽어 온 것을 적어 둔 목록에 더함(같은 공연장·같은 시각이면 적어 둔 것을 둠, 시각이 바뀌었으면 홈페이지 것으로). 못 받으면 적어 둔 목록 그대로 */
 let SHOWSRC='';
 const mergeShows=list0=>{const list=(list0||[]).map(s=>s&&s.venue==='핸드볼경기장'?{...s,venue:'티켓링크 라이브 아레나'}:s);const yr=kst().date.slice(0,4),lab=d=>(d.slice(0,4)!==yr?d.slice(0,4)+'년 ':'')+dayLabel(d);let n=0;
- for(const g of list||[]){if(!g||!/^\d{4}-\d{2}-\d{2}$/.test(g.d)||!/^\d{2}:\d{2}$/.test(g.t)||!VENOK.has(g.venue))continue;
+ for(const g of list||[]){if(!g||!/^\d{4}-\d{2}-\d{2}$/.test(g.d)||!/^\d{2}:\d{2}$/.test(g.t)||!g.venue||!(g.small||VENOK.has(g.venue)))continue;
   if(SHOWS.some(s=>s.d===g.d&&s.venue===g.venue&&s.t===g.t))continue;
-  const same=SHOWS.filter(s=>s.d===g.d&&s.venue===g.venue),ng=list.filter(x=>x.d===g.d&&x.venue===g.venue).length;
+  const same=g.small?[]:SHOWS.filter(s=>s.d===g.d&&s.venue===g.venue),ng=list.filter(x=>x.d===g.d&&x.venue===g.venue).length;
   if(same.length===1&&ng===1){same[0].t=g.t;if(g.run)same[0].run=g.run}
-  else SHOWS.push({d:g.d,day:lab(g.d),t:g.t,name:g.name,short:g.short||g.name,venue:g.venue,run:g.run||null});n++}
+  else SHOWS.push({d:g.d,day:lab(g.d),t:g.t,name:g.name,short:g.short||g.name,venue:g.venue,run:g.run||null,...(g.small?{small:true}:{})});n++}
  SHOWS.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t<b.t?-1:a.t>b.t?1:0);keepNames();return n};
 /* 다른 언어로 볼 때: 공연·출연자 이름은 옮기지 않고, 역 이름은 서울교통공사 다국어 역명으로 */
 function keepNames(){try{window.OLLI18N&&OLLI18N.keep(SHOWS.flatMap(s=>[s.name,s.short,s.by,s.cast]).filter(Boolean))}catch(e){}}
+/* 큰 공연장 세 곳. 우리금융아트홀·뮤즈라이브·88잔디마당 같은 곳은 small: true로 와요(일정·지도·방문 계획에 같이 보여요) */
 const VENOK=new Set(['KSPO DOME','올림픽홀','티켓링크 라이브 아레나']);
-if(!ONLY)try{const j=await getJSON('/api/shows',1500);if(j&&j.ok&&Array.isArray(j.list)){mergeShows(j.list);SHOWSRC=j.read_at||''}}catch(e){}
+if(!ONLY)try{const j=await getJSON('/api/shows?all=1',1500);if(j&&j.ok&&Array.isArray(j.list)){mergeShows(j.list);SHOWSRC=j.read_at||''}}catch(e){}
 const EXITP50=45; /* 2025년 큰 공연 28일: 공연 뒤 나가는 차의 절반이 빠진 때는 시작 195분 뒤(러닝타임 150분이면 끝나고 45분 뒤), 90%는 끝나고 110분 뒤 */
 
 /* 상태: 서울시 데이터를 기다리는 중(pending), 받음(live), 못 받음(fail) */
 let STATE='pending',CITY,PARK=null,AG=null,N,NOWM,TODAY,NEXTD,todayShows,VIEW=null,viewShows,TREF,T=300,userT=false;
 const blankCity=()=>{const k=kst();return{now:{time:k.date+' '+hm(k.m),m:k.m,lvl:null,lo:null,hi:null,temp:null,ptype:'없음',pcp:'',air:''},actual:[],fcst:[]}};
-const pred=s=>{const st=toM(s.t),run=s.run||150;return{st,run,assumed:!s.run,inA:st-160,inPk:st-90,inB:st-30,end:st+run,outA:st+run+20,outPk:st+run+50,outB:st+run+110}};
+const pred=s=>{const st=toM(s.t),run=s.run||150;if(s.small)return{small:true,st,run,assumed:!s.run,inA:st-30,inPk:st-30,inB:st-30,end:st+run,outA:st+run+20,outPk:st+run+20,outB:st+run+20};return{st,run,assumed:!s.run,inA:st-160,inPk:st-90,inB:st-30,end:st+run,outA:st+run+20,outPk:st+run+50,outB:st+run+110}};
 const runTxt=p=>p.assumed?'150분 가정 (미공지)':`${p.run}분`;
 const REFNAME={sat:'작년 12월 6일 공연 날 기록',fri:'작년 12월 5일 공연 날 기록',base:'작년 공연 없는 평일 평균'};
 const refFor=s=>{if(!s)return{r:REF.base,shift:0,key:'base'};const st=toM(s.t),key=st>=1170?'fri':'sat',r=REF[key];return{r,shift:st-r.start,key}};
 const refAt=(ref,t)=>{const tt=Math.max(300,Math.min(1560,t-ref.shift));const rows=ref.r.rows;return rows[Math.max(0,Math.min(rows.length-1,Math.round((tt-300)/10)))]};
-const setView=v=>{VIEW=v;viewShows=SHOWS.filter(s=>s.d===VIEW);TREF=refFor(viewShows[0])};
+/* 출구별 출차는 2025년 기록: KSPO DOME 공연이 있는 날만 공연 날 기록, 나머지는 평소 */
+const mainShow=L=>L.find(s=>s.venue==='KSPO DOME')||L.find(s=>!s.small)||L[0];
+const setView=v=>{VIEW=v;viewShows=SHOWS.filter(s=>s.d===VIEW);TREF=refFor(viewShows.find(s=>s.venue==='KSPO DOME'))};
 /* NOWM: 서울시가 측정한 시각(30분쯤 늦어요). nowC(): 실제 지금 시각. 출발 시각과 '지금' 표시는 실제 시각을 써요 */
 const nowC=()=>{const k=kst();return Math.max(NOWM,k.date===TODAY?k.m:k.date>TODAY?k.m+1440:k.m)};
 const NLV=l=>l==='붐빔'?'혼잡':l==='약간 붐빔'?'약간 혼잡':l;
 const derive=()=>{if(CITY.now&&CITY.now.lvl)CITY.now.lvl=NLV(CITY.now.lvl);(CITY.fcst||[]).forEach(f=>{f[3]=NLV(f[3])});N=CITY.now;NOWM=N.m;TODAY=N.time.slice(0,10);todayShows=SHOWS.filter(s=>s.d===TODAY);NEXTD=(SHOWS.find(s=>s.d>TODAY)||{}).d||null;
  setView(VIEW&&VIEW===NEXTD&&!todayShows.length?VIEW:TODAY)};
 /* 같은 날 공연이 여러 개면 그 시각에 가장 가까운 공연을 보여줘요 */
-const showAt=t=>{if(!viewShows.length)return null;const on=viewShows.filter(s=>{const p=pred(s);return t>=p.inA-60&&t<p.outB});if(on.length)return on.find(s=>s.venue==='KSPO DOME')||on[on.length-1];const nx=viewShows.find(s=>pred(s).inA-60>t);return nx||viewShows[viewShows.length-1]};
+const showAt=t=>{if(!viewShows.length)return null;const on=viewShows.filter(s=>{const p=pred(s);return t>=p.inA-60&&t<p.outB});if(on.length)return on.find(s=>s.venue==='KSPO DOME')||on.filter(s=>!s.small).pop()||on[on.length-1];const nx=viewShows.find(s=>pred(s).inA-60>t);return nx||viewShows[viewShows.length-1]};
 const OCCMAX=Math.max(...REF.sat.rows.map(r=>r[1]),...REF.fri.rows.map(r=>r[1]));
 /* 공원 안 인구: 서울시가 낸 값(500명 단위 구간)만 그대로 써요. 실측 사이나 예보 사이를 이어 붙이지 않아요 */
 const people=t=>{if(VIEW!==TODAY)return{none:'preview'};if(STATE!=='live')return{none:STATE};
@@ -83,20 +86,26 @@ __WALK__
 __AHEAD__
 /* 미리 보기에 쓸 기록: 지난 날의 5분 기록(/api/trend)과 KSPO DOME 판매 매수(KOPIS). 날마다 한 번만 받고, 들어오면 미리 보기를 다시 그려요 */
 let RAW=[],RAWD='';const TRD={},SLD={};
-const aheadGot=()=>{if(VIEW&&VIEW!==TODAY)renderView(false)};
+const aheadGot=()=>{if(VIEW)renderView(false)};
 const trdOf=d=>{if(d===TODAY)return RAWD===d&&RAW.length?RAW:null;if(!(d in TRD)){TRD[d]=null;getJSON(`/api/trend?day=${d}`,7000).then(j=>{if(j&&j.ok&&j.list.length){TRD[d]=j.list;aheadGot()}}).catch(()=>{})}return TRD[d]};
 const sldOf=d=>{if(!(d in SLD)){SLD[d]=null;const k=d.replace(/-/g,'');getJSON(`/api/kopis?t=fct&from=${k}&to=${k}`,9000).then(j=>{const v=((j&&j.ok&&j.rows)||[]).filter(x=>String(x.prfnmplc).startsWith('KSPO DOME')).reduce((a,x)=>a+(+x.totnmrs||0),0);if(v>=500){SLD[d]=v;aheadGot()}}).catch(()=>{})}return SLD[d]};
 const dayAdd=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10),aheadK=d=>restDay(d)?'hol':dowOf(d)===5?'fri':'wk';
-/* KSPO DOME 공연이 하루 한 번인 날만 계산해요. 그 밖의 날은 null(2025년 공연 날 기록을 그대로 써요) */
+/* 작은 공연(올림픽홀·티켓링크 라이브 아레나). KSPO DOME 공연이 하루 두 번인 날만 null(2025년 공연 날 기록을 그대로 써요). 오늘 기록을 아직 받는 중이면 undefined */
+const smallOn=d=>SHOWS.filter(s=>s.d===d&&AHT.small.size[s.venue]).map(s=>({v:s.venue,st:toM(s.t)}));
 const domeOn=d=>{const S=SHOWS.filter(s=>s.d===d&&s.venue==='KSPO DOME');return S.length===1?S[0]:null};
-const aheadOf=d=>{const s=domeOn(d);if(!s||d<=TODAY)return null;
+const aheadOf=d=>{const s=domeOn(d);if(d<TODAY||(!s&&SHOWS.some(x=>x.d===d&&x.venue==='KSPO DOME')))return null;if(d===TODAY&&!RAWD)return undefined;
  /* 이미 끝난 같은 공연 날(최근 7일, 오늘은 공연이 끝나고 1시간 뒤부터) */
- const past=[1,2,3,4,5,6,7].map(n=>dayAdd(d,-n)).filter(x=>x<TODAY||(x===TODAY&&domeOn(x)&&nowC()>=pred(domeOn(x)).end+60)).map(domeOn).filter(x=>x&&x.name===s.name);
- const pl=past.length?trdOf(past[0].d):null,prev=pl?{list:pl,k:aheadK(past[0].d),st:toM(past[0].t)}:null;
+ const past=!s?[]:[1,2,3,4,5,6,7].map(n=>dayAdd(d,-n)).filter(x=>x<TODAY||(x===TODAY&&domeOn(x)&&nowC()>=pred(domeOn(x)).end+60)).map(domeOn).filter(x=>x&&x.name===s.name);
+ const pl=past.length?trdOf(past[0].d):null,prev=pl?{list:pl,k:aheadK(past[0].d),st:toM(past[0].t),small:smallOn(past[0].d)}:null;
  /* 새벽 바닥은 오늘 새벽, 아직 없으면 어제 새벽 */
  let fl={car:null,ppl:null};for(const x of[TODAY,dayAdd(TODAY,-1)]){const l=trdOf(x);if(!l)continue;const f=AHD.floor(l,aheadK(x),AHT);fl={car:fl.car??f.car,ppl:fl.ppl??f.ppl};if(fl.car!=null&&fl.ppl!=null)break}
  let sales=null;if(prev)for(const x of past){const v=sldOf(x.d);if(v){sales=v;break}}
- return AHD.run({k:aheadK(d),st:toM(s.t),floor:fl,prev,sales},AHT)};
+ return AHD.run({k:aheadK(d),st:s?toM(s.t):null,floor:fl,prev,sales,small:smallOn(d)},AHT)};
+/* 오늘의 남은 시간 주차 예상: 하루 예상 곡선 + 지금 대수와의 차이. 차이는 시간이 갈수록 줄여요(돔 공연 날 4시간, 그 밖의 날 8시간).
+   2026년 11월 24일~12월 21일 기록으로 시험(analysis/ahead_preview.mjs) */
+const carToday=nw=>{if(!PARK)return null;const A=aheadOf(TODAY);if(A===undefined)return null;
+ if(!A){const m={};let o=PARK.sum;for(let t=Math.ceil(nw/10)*10;t<=1560;t+=10){m[t]=o;const r=refAt(TREF,t);o+=r[2]-(r[3]+r[4]+r[5]+r[6]+r[7])}return t=>m[t]??o}
+ const at=t=>{const x=(Math.min(1560,Math.max(300,t))-300)/10,i=Math.min(125,Math.floor(x));return A.car[i]+(A.car[i+1]-A.car[i])*(x-i)},d=PARK.sum-at(nw),h=domeOn(TODAY)?240:480;return t=>Math.max(0,at(t)+d*Math.exp(-Math.max(0,t-nw)/h))};
 const renderHero=()=>{const live=STATE==='live',pend=STATE==='pending',fb=STATE==='fail'&&AG&&AG.stage&&AG.stage.car?AG.stage:null;
  $('#now').setAttribute('aria-busy',String(pend));
  $('#stamp').textContent=live?syncTxt(NOWM):pend?'동기화 중':fb?'대체 모드 · '+syncTxt((k=>k.getUTCHours()*60+k.getUTCMinutes())(new Date(Date.parse(AG.at)+9*36e5))):'동기화 실패';
@@ -127,7 +136,7 @@ $('#today').addEventListener('click',e=>{const a=e.target.closest('a[data-i]');i
 const svg=$('#svg'),dyn=$('#dyn');
 const halo='paint-order:stroke;stroke:#FAFAFA;stroke-width:4px;stroke-linejoin:round';
 /* 좌표 = OpenStreetMap 경도·위도를 지도 단위로 옮긴 값 (1단위 ≈ 1.8m). 출입문: 북2·동2·남2·남4·서1 = 이름 확인, 나머지 = 길과 공원 경계가 만나는 곳 */
-const VEN={'KSPO DOME':[760,402,37],'올림픽홀':[766,677,22],'티켓링크 라이브 아레나':[708,517,29]};
+const VEN={'KSPO DOME':[760,402,37],'올림픽홀':[766,677,22],'티켓링크 라이브 아레나':[708,517,29],'우리금융아트홀':[645,552,24],'뮤즈라이브':[766,677,22],'88잔디마당':[640,418,24]};
 const GATES=[['북1문',256,95],['북2문',780,129,3],['동1문',947,522],['동2문',902,607,4],['남1문',778,822],['남2문',534,706,5],['남3문',323,612],['서1문',129,360],['서2문',196,221,6]];
 const LOTS=[[771,331],[829,590],[602,666],[198,264],[668,648],[739,542]];
 /* 역: [이름, 노선 번호들, 덧붙일 말, x, y] */
@@ -137,7 +146,7 @@ const PL=[['KSPO DOME',760,402,37,0],['몽촌토성',420,340,0,0,'c'],['올림�
 const ROADS=[['올림픽로',150,228],['위례성대로',356,676],['양재대로',908,700],['강동대로',880,160]];
 let K=.57;
 const gIc=(n,x,y,u)=>`<rect x="${(x-11*u).toFixed(1)}" y="${(y-11*u).toFixed(1)}" width="${(22*u).toFixed(1)}" height="${(22*u).toFixed(1)}" rx="${(3*u).toFixed(1)}" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="${(.8*u).toFixed(2)}"/><g transform="translate(${(x-8*u).toFixed(1)} ${(y-8*u).toFixed(1)}) scale(${(.6667*u).toFixed(4)})" fill="none" stroke="#0A0A0A" stroke-width="2.625" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</g>`;
-const venueState=(p,t)=>{if(!p)return'';if(t<p.inA-60)return'';if(t<p.inA)return'관객 도착 시작';if(t<=p.inB)return'입차 몰림';if(t<p.st)return'입장';if(t<p.end)return'공연 중';if(t<p.outA)return'퇴장 시작';if(t<p.outB)return Math.abs(t-p.outPk)<=20?'출차 최대':'출차 몰림';return''};
+const venueState=(p,t)=>{if(!p)return'';if(p.small)return t<p.inA?'':t<p.st?'입장':t<p.end?'공연 중':t<p.outA?'퇴장':'';if(t<p.inA-60)return'';if(t<p.inA)return'관객 도착 시작';if(t<=p.inB)return'입차 몰림';if(t<p.st)return'입장';if(t<p.end)return'공연 중';if(t<p.outA)return'퇴장 시작';if(t<p.outB)return Math.abs(t-p.outPk)<=20?'출차 최대':'출차 몰림';return''};
 /* 글자 폭 어림 (지도 단위): 한글 1em, 숫자 .6em, 나머지 .62em */
 const twd=(s,f)=>{let w=0;for(const ch of String(s))w+=/[가-힣]/.test(ch)?f*.98:/[0-9]/.test(ch)?f*.6:ch===' '?f*.3:f*.62;return w};
 /* 라벨끼리, 라벨과 아이콘이 겹치지 않게: 후보 자리 중 빈 곳에 놓고, 없으면 꼭 필요한 라벨만 가장 덜 겹치는 곳에 */
@@ -161,20 +170,24 @@ const drawMap=()=>{const u=1/K,f=13*u,fs=f.toFixed(2),hs=`paint-order:stroke;str
  const around=(x,y,d)=>[[x+d+5*u,y+f*.35,'start'],[x-d-5*u,y+f*.35,'end'],[x,y-d-5*u,'middle',1],[x,y+d+f+2*u,'middle'],[x+d*.7+4*u,y-d*.7-3*u,'start',1],[x-d*.7-4*u,y-d*.7-3*u,'end',1],[x+d*.7+4*u,y+d*.7+f,'start'],[x-d*.7-4*u,y+d*.7+f,'end']];
  const sh=showAt(T),p=sh?pred(sh):null,row=refAt(TREF,T);let g='',lab='';
  /* 1. 그림 먼저: 공연장 원, 출입문 점·출차 원, 주차·역 아이콘. 자리도 미리 차지 */
- let V=null;if(sh){const[vx,vy,vr]=VEN[sh.venue]||VEN['KSPO DOME'];const live=T>=p.inA-60&&T<p.outB;V=[vx,vy,vr];
-  g+=`<circle cx="${vx}" cy="${vy}" r="${vr}" fill="${live?'#0A0A0A':'#FFFFFF'}" stroke="#0A0A0A" stroke-width="${(1.5*u).toFixed(2)}"/>`;box(vx-vr,vy-vr,vx+vr,vy+vr)}
+ const live=(s,q=pred(s))=>T>=q.inA-60&&T<q.outB,ON=[...(sh?[sh]:[]),...viewShows.filter(s=>s!==sh&&live(s))].filter((s,i,a)=>VEN[s.venue]&&a.findIndex(x=>x.venue===s.venue)===i),onV=new Set(ON.map(s=>s.venue)),VS=[];
+ for(const s of ON){const[vx,vy,vr]=VEN[s.venue];if(VS.some(v=>v[0]===vx&&v[1]===vy)){VS.push([vx,vy,vr,s]);continue}VS.push([vx,vy,vr,s]);
+  g+=`<circle cx="${vx}" cy="${vy}" r="${vr}" fill="${live(s)?'#0A0A0A':'#FFFFFF'}" stroke="#0A0A0A" stroke-width="${(1.5*u).toFixed(2)}"/>`;box(vx-vr,vy-vr,vx+vr,vy+vr)}
  const GB=[];for(const[n,x,y,k]of GATES){g+=`<circle cx="${x}" cy="${y}" r="${(3*u).toFixed(1)}" fill="#0A0A0A"/>`;box(x-4*u,y-4*u,x+4*u,y+4*u);
   if(k){const v=row[k],r=Math.min(1,v/(GQ[n]?GQ[n][2]:124)),c=gateC(n,v),rr=(7+r*17)*u;GB.push([n,x,y,rr,v]);
    g+=`<circle class="gp" style="animation-delay:-${((Date.now()%1600)/1000).toFixed(2)}s" cx="${x}" cy="${y}" r="${rr.toFixed(1)}" fill="${c}" fill-opacity=".3"/>`}}
  for(const[x,y]of LOTS){g+=gIc('square-parking',x,y,u*.85);box(x-10*u,y-10*u,x+10*u,y+10*u)}
  for(const[n,ls,ss,x,y]of STN){g+=gIc('train-front',x,y,u);box(x-12*u,y-12*u,x+12*u,y+12*u)}
  /* 2. 꼭 보여야 하는 라벨: 지금 공연, 출차 수가 있는 문, 역 */
- if(V){const[vx,vy,vr]=V,st=venueState(p,T),L=[[`${esc(sh.venue)} · ${sh.t} ${esc(sh.short)}`,{w:1}]];if(st)L.push([st,{}]);lab+=place(L,around(vx,vy,vr),true)}
+ /* 좁은 화면(폰)에서 여러 공연장이 함께 열리면, 가장 큰 공연만 공연장 이름까지 쓰고 나머지는 '18:00 CRUSH'처럼 짧게 */
+ const slim=VS.length>1&&svg.clientWidth<560;
+ const vlab=(k,[vx,vy,vr,s])=>{const st=venueState(pred(s),T),L=slim&&k?[[`${s.t} ${esc(s.short)}`,{w:1}]]:[[`${esc(s.venue)} · ${s.t} ${esc(s.short)}`,{w:1}]];if(st&&!(slim&&k))L.push([st,{}]);lab+=place(L,around(vx,vy,vr),true)};if(VS.length)vlab(0,VS[0]);
  for(const[n,x,y,rr,v]of GB)lab+=place([[`${n} ${Math.round(v)}대`,{w:1}]],around(x,y,Math.max(rr*.55,6*u)),true);
  for(const[n,ls,ss,x,y]of STN)lab+=place(K>=.6?[[n,{w:1}],[ss,{p:ls}]]:[[n,{w:1}]],around(x,y,12*u),true);
+ VS.slice(1).forEach((v,k)=>vlab(k+1,v));
  /* 3. 시설: 확대할수록 더. 자리가 없으면 생략 */
  const tierOK=t=>t===0||(t===1&&K>=.3)||(t===2&&K>=.55);
- for(const[n,x,y,d,t,pos]of PL){if(!tierOK(t)||(sh&&n===sh.venue))continue;const c=t===0?'#0A0A0A':'#52525B';
+ for(const[n,x,y,d,t,pos]of PL){if(!tierOK(t)||onV.has(n))continue;const c=t===0?'#0A0A0A':'#52525B';
   lab+=place([[n,{c,w:t===0}]],pos==='c'?[[x,y+f*.35,'middle'],[x,y-f*.6,'middle'],[x,y+f*1.3,'middle']]:around(x,y,d),false)}
  if(K>=.33)for(const[n,x,y,k]of GATES)if(!k)lab+=place([[n,{c:'#6B6B74'}]],around(x,y,4*u),false);
  if(K>=.45)for(const[n,x,y]of ROADS)lab+=place([[n,{c:'#A1A1AA'}]],[[x,y,'middle']],false);
@@ -202,8 +215,8 @@ const drawMetrics=()=>{const pp=people(T),row=refAt(TREF,T),sh=showAt(T),p=sh?pr
  let ppl,cong;if(!pp.none){cong=`<p class="v big ${LVC(pp.lvl)}">${pp.lvl}</p><p class="cap">서울시 ${hmT(pp.at)} ${pp.src}</p>`;ppl=`<p class="v">${num(pp.lo)}~<wbr>${num(pp.hi)}명</p><p class="cap">서울시 발표 범위</p>`}
  else{const M=NONE[pp.none]||(pp.none==='before'?['기록 없음',`서울시 실측은 ${hm(pp.at)}부터 있어요`]:['예보 없음',CITY.fcst.length?`서울시 예보는 ${hmT(pp.at)}까지예요`:'서울시가 예보를 내지 않았어요']);cong=`<p class="v big" style="color:var(--ink-2)">${M[0]}</p><p class="cap">${M[1]}</p>`;ppl=`<p class="v">-</p><p class="cap">서울시 값이 없어요</p>`}
  $('#metrics').innerHTML=`<div class="mt wide"><p class="lbl">출구별 출차 (대/10분, 예상) · ${VIEW!==TODAY?mdLabel(VIEW)+' ':''}${hmT(T)}${st?' · '+esc(st):''}</p><div class="gts">${gs.map(([n,v])=>`<div><span>${n}</span><span class="bar"><i style="width:${Math.min(1,v/(GQ[n]?GQ[n][2]:124))*100}%;background:${gateC(n,v)==='#A1A1AA'?'':gateC(n,v)}"></i><b></b></span><span>${Math.round(v)}</span></div>`).join('')}</div></div>`};
-const sayT=()=>{const pp=people(T),sh=showAt(T),st=venueState(sh?pred(sh):null,T),row=refAt(TREF,T),AH=VIEW===TODAY?null:aheadOf(VIEW),ix=Math.max(0,Math.min(126,Math.round((T-X0)/10)));
- $('#srT').textContent=`${VIEW!==TODAY?mdLabel(VIEW)+' ':''}${hmT(T)}. `+(st?`${sh.venue} ${st}. `:'')+(AH?`공원 안 ${['여유','보통','약간 혼잡','혼잡'][AHD.lv(AH.ppl[ix])]} 예상. `:pp.none?'':`공원 안 ${num(pp.lo)}에서 ${num(pp.hi)}명, ${pp.lvl}. `)+`주차장 안 차량 약 ${num(AH?AH.car[ix]:row[1])}대 예상.`};
+const sayT=()=>{const pp=people(T),sh=showAt(T),st=venueState(sh?pred(sh):null,T),row=refAt(TREF,T),AH=VIEW===TODAY?null:aheadOf(VIEW),nw=nowC(),CT=VIEW===TODAY?carToday(nw):null,PN=VIEW===TODAY&&T<=nw?PT.filter(r=>r[0]<=T).pop():null,ix=Math.max(0,Math.min(126,Math.round((T-X0)/10)));
+ $('#srT').textContent=`${VIEW!==TODAY?mdLabel(VIEW)+' ':''}${hmT(T)}. `+(st?`${sh.venue} ${st}. `:'')+(AH?`공원 안 ${['여유','보통','약간 혼잡','혼잡'][AHD.lv(AH.ppl[ix])]} 예상. `:pp.none?'':`공원 안 ${num(pp.lo)}에서 ${num(pp.hi)}명, ${pp.lvl}. `)+`주차장 안 차량 약 ${num(AH?AH.car[ix]:PN?PN[1]:CT?CT(T):row[1])}대${PN?'':' 예상'}.`};
 
 /* 시간 막대 */
 const tr=$('#tr'),X0=300,X1=1560,pct=m=>(m-X0)/(X1-X0)*100;
@@ -225,13 +238,13 @@ const renderView=reset=>{
   st.className='strip cells';st.innerHTML=cells.map((v,k)=>`<span${v<0?' class="na"':` style="background:${LVG[LVK[v]]}"`} title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} ${v<0?'자료 없음':LVK[v]}"></span>`).join('');
   const used=new Set(cells);
   /* 만차 괄호 (주차 2,200대의 90% 이상 = 주차장 칸의 '만차'와 같은 기준)
-     실선 = 실측(오늘 5분 기록), 점선·오른쪽 열림 = 예상(지금 대수 + 2025 같은 유형 공연 날 입차 − 출차 누적) */
+     실선 = 실측(오늘 5분 기록), 점선·오른쪽 열림 = 예상(carToday) */
   const nw=nowC(),TH=2200*.9,act=PT.filter(r=>r[0]<=nw).concat(PARK?[[nw,PARK.sum]]:[]).sort((a,b)=>a[0]-b[0]),IV=[];let cur=null;
   for(const[m,v]of act)if(v>=TH){if(cur&&m-cur[1]<=20)cur[1]=m;else{cur=[m,m];IV.push(cur)}}
-  let PI=null;if(PARK){let occ=PARK.sum,a=occ>=TH?nw:null,b=a;for(let t=Math.ceil(nw/10)*10;t<X1;t+=10){const r=refAt(TREF,t);occ+=r[2]-(r[3]+r[4]+r[5]+r[6]+r[7]);if(occ>=TH){if(a==null)a=t+10;b=t+10}else if(a!=null)break}if(a!=null&&b>a)PI=[a,b]}
+  const CT=carToday(nw);let PI=null;if(CT){let a=PARK.sum>=TH?nw:null,b=a;for(let t=Math.ceil(nw/10)*10;t<X1;t+=10){if(CT(t+10)>=TH){if(a==null)a=t+10;b=t+10}else if(a!=null)break}if(a!=null&&b>a)PI=[a,b]}
   /* 주차 칸: 2,200대 대비 < 50% 여유 · ≥ 50% 보통 · ≥ 70% 약간 혼잡 · ≥ 90% 만차(빨강). 지난 시간 = 실측 최고, 이후 = 예상(점선) */
   const PS=v=>{const r=v/2200;return r>=.9?3:r>=.7?2:r>=.5?1:0},pr={};
-  if(PARK){let occ=PARK.sum;for(let t=Math.ceil(nw/10)*10;t<X1;t+=10){const r=refAt(TREF,t);occ+=r[2]-(r[3]+r[4]+r[5]+r[6]+r[7]);pr[t+10]=occ}}
+  if(CT)for(let t=Math.ceil(nw/10)*10;t<X1;t+=10)pr[t+10]=CT(t+10);
   const PC=[];for(let h=X0;h<X1;h+=60){const a=act.filter(r=>r[0]>=h&&r[0]<h+60);if(a.length){PC.push([PS(Math.max(...a.map(r=>r[1]))),0]);continue}const q=Object.keys(pr).map(Number).filter(t=>t>h&&t<=h+60);PC.push(q.length?[PS(Math.max(...q.map(t=>pr[t]))),1]:[-1,0])}
   const PNM=['여유','보통','약간 혼잡','만차'];
   $('#strip2').innerHTML=PC.map(([v,e],k)=>`<span class="${v<0?'na':e?'pd p'+v:'p'+v}" title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} 주차 ${v<0?'자료 없음':PNM[v]+(e?' (예상)':'')}"></span>`).join('');
@@ -240,8 +253,7 @@ const renderView=reset=>{
   $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(used.has(-1)?'<span><i class="na"></i>자료 없음</span>':'')+'<span><i class="pd"></i>예상</span><span>'+(STATE==='live'?'사람 수: 지금까지 서울시 실측 · 이후는 서울시 예보':'사람 수: 서울시 자료를 받지 못해 비어 있어요')+'</span>';
   $('#mapleg').innerHTML=MAPLEG}
  else{/* 미리 보기도 오늘과 같은 모양: 1시간 = 1칸, 인원·주차 두 줄, 모두 예상이라 점선 칸.
-     KSPO DOME 공연 날: 인원과 주차 모두 최근 공연 날 기록으로 예상(src/ahead.js, 1시간 안 가장 높은 단계).
-     그 밖의 날: 인원은 자료 없음(서울시는 오늘 것만 예보), 주차는 2025 같은 종류 공연 날 기록 */
+     인원과 주차 모두 src/ahead.js로 예상(1시간 안 가장 높은 단계). 돔 공연이 하루 두 번인 날만 인원은 자료 없음, 주차는 2025 공연 날 기록 */
   st.className='strip cells';const hi=(a,k)=>{let m=0;for(let t=10;t<60;t+=10)m=Math.max(m,a[k*6+t/10]);return m};
   st.innerHTML=Array.from({length:(X1-X0)/60},(_,k)=>{if(AH){const v=AHD.lv(hi(AH.ppl,k));return`<span class="pd p${v}" title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} ${['여유','보통','약간 혼잡','혼잡'][v]} (예상)"></span>`}return`<span class="na" title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} 자료 없음"></span>`}).join('');
   const occ=t=>AH?AH.car[Math.min(AH.car.length-1,Math.round((t-X0)/10))]:refAt(TREF,t)[1],PS=v=>{const r=v/2200;return r>=.9?3:r>=.7?2:r>=.5?1:0},PNM=['여유','보통','약간 혼잡','만차'];
@@ -250,7 +262,7 @@ const renderView=reset=>{
   /* 만차 예상 괄호(2,200대의 90% 이상) */
   const IV=[];let cur=null;for(let t=X0;t<X1;t+=10){if(occ(t)>=2200*.9){if(cur&&t-cur[1]<=10)cur[1]=t+10;else{cur=[t,t+10];IV.push(cur)}}}
   PKB=IV.filter(([a,b])=>b-a>=20).map(([a,b])=>[a,b,1,`만차 예상 ${hm(a)}–${hmX(b)}`]);
-  $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(AH?'<span><i class="pd"></i>예상</span><span>사람 수·주차: 최근 공연 날 기록으로 예상</span>':'<span><i class="na"></i>자료 없음</span><span><i class="pd"></i>예상</span><span>사람 수: 서울시 예보는 오늘 것만 있어요 · 주차: 2025 같은 종류 공연 날 기록</span>');
+  $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(AH?`<span><i class="pd"></i>예상</span><span>사람 수·주차: ${domeOn(VIEW)?'최근 공연 날':'지난'} 기록으로 예상</span>`:'<span><i class="na"></i>자료 없음</span><span><i class="pd"></i>예상</span><span>사람 수: 서울시 예보는 오늘 것만 있어요 · 주차: 2025 같은 종류 공연 날 기록</span>');
   $('#mapleg').innerHTML=MAPLEG}
  /* 공연 괄호: 이름 + 시작–끝. 끝 미정이면 오른쪽을 열어 둬요 */
  $('#shows').innerHTML=viewShows.map(s=>{const p=pred(s),b=Math.min(X1,p.end);return`<div class="sb${s.run?'':' open'}" style="left:${pct(p.st)}%;width:${pct(b)-pct(p.st)}%"><b>${esc(s.short||s.name)} ${s.t}${s.run?'–'+hmX(p.end):'~'}</b></div>`}).join('');
@@ -259,7 +271,7 @@ const renderView=reset=>{
  drawNow();
  $('#ticks').innerHTML=[360,540,720,900,1080,1260,1440].map(m=>`<span style="left:${pct(m)}%">${m===1440?'24시':m/60+'시'}</span>`).join('');
  tr.setAttribute('aria-label',VIEW===TODAY?'오늘 지도와 지표의 시각':`${mdLabel(VIEW)} 지도와 지표의 시각`);
- if(reset||!userT)T=VIEW===TODAY?nowC():viewShows.length?pred(viewShows[0]).inPk:900;setT(T)};
+ if(reset||!userT)T=VIEW===TODAY?nowC():viewShows.length?pred(mainShow(viewShows)).inPk:900;setT(T)};
 /* 괄호 이름이 겹치면 한 줄 위로, 오른쪽 끝을 넘으면 안으로 당겨요 */
 const placeShows=()=>{const box=$('#shows'),W=box.clientWidth,rows=[];let top=0;
  for(const sb of box.querySelectorAll('.sb')){const b=sb.querySelector('b');b.style.transform='';const x0=sb.offsetLeft,bw=b.offsetWidth,dx=Math.max(0,x0+bw-W);if(dx)b.style.transform=`translateX(${-dx}px)`;
@@ -292,7 +304,7 @@ __TRAVEL__
 window.OLLI18N_STNS=new Set(ROUTE.st.map(x=>x[0]));keepNames();
 {const f0=TR.find;TR.find=q=>{const r=f0(q);if(r.length||!window.OLLI18N||!/[A-Za-z\u3040-\u30ff\u4e00-\u9fff]/.test(q))return r;return[...new Set(OLLI18N.stnKo(q).flatMap(k=>f0(k)))]}}
 const stnTxt=i=>{const s=TR.name(i)+'역';return window.OLLI18N?OLLI18N.t(s):s};
-const DEST={'KSPO DOME':[37.5192,127.1272],'올림픽홀':[37.5147,127.1276],'티켓링크 라이브 아레나':[37.5173,127.1264],'park':[37.5185,127.1220]};
+const DEST={'KSPO DOME':[37.5192,127.1272],'올림픽홀':[37.5147,127.1276],'티켓링크 라이브 아레나':[37.5173,127.1264],'우리금융아트홀':[37.516774, 127.125105],'뮤즈라이브':[37.5147,127.1276],'88잔디마당':[37.51897, 127.125002],'park':[37.5185,127.1220]};
 /* 노선 표시: 노선색 타원 안에 번호는 크게, '호선'은 작게 (서울시 공식 노선색) */
 const lnPill=n=>`<i class="lp" data-l="${n}"><b>${n}</b><small>호선</small></i>`;
 /* 노선 이름(가운뎃점 뺀 이름) → 색 키와 짧은 이름(알약 글자). 색은 head.html의 .lp[data-l] */
@@ -330,7 +342,7 @@ const elvOut=(name,line)=>{if(ELV_FIX[name]){const e=ELV[name],k=e&&e.st==='ok'&
  const by={};for(const x of L)(by[x.exit]=by[x.exit]||[]).push(x);const ex=Object.keys(by).sort((a,b)=>a-b),good=ex.filter(k=>by[k].some(x=>x.ok!==false));return{exits:good.length?good:ex,broken:!good.length,known:L.every(x=>x.ok!==null)}};
 /* 한국체육산업개발 올림픽공원 누리집 '주차 안내'(목적지별 주차장, 만남의광장 휠체어 진입로)·'공원이용시설'(안내센터 무료 대여)·자주 묻는 질문, 2026-11-29 확인.
    자주 묻는 질문은 공공데이터포털 '한국체육산업개발주식회사_자주 묻는 질문정보'와 같은 내용이에요. */
-const KSPO_ACC={lot:{'KSPO DOME':'P5','티켓링크 라이브 아레나':'P6','올림픽홀':'P2·올림픽홀 지하','우리금융아트홀':'P7'},
+const KSPO_ACC={lot:{'KSPO DOME':'P5','티켓링크 라이브 아레나':'P6','올림픽홀':'P2·올림픽홀 지하','우리금융아트홀':'P7','뮤즈라이브':'P2·올림픽홀 지하'},
  ramp:'올림픽공원역 쪽 경사로 → 만남의광장',viaMeet:{'KSPO DOME':1,'티켓링크 라이브 아레나':1}}; /* 만남의광장을 지나 가는 공연장(올림픽홀은 동2문에서 남서쪽으로 가요) */
 /* 빠른하차정보(서울교통공사): 내리는 역의 엘리베이터와 가까운 문. 역 이름 → {st, list} */
 const DOOR={};
@@ -418,7 +430,7 @@ addEventListener('resize',fitPmap);
    교통약자 모드는 지금처럼 우리 계단 없는 길(stepfree.json: 엘리베이터 출구, 만남의광장 경사로, 몽촌토성역 대체 길)을 그려요.
    카카오 '편안한 길'과 맞춰 본 결과는 analysis/access/kakao_walk_check.json(계단 지나는 곳 없음). 받기 전·못 받으면 지금처럼 직선 점선. */
 const KWAPI=(location.hostname==='olltime.vercel.app'?'':'https://olltime.vercel.app')+'/api/walk',KWC={};
-const kwKey=(stn,venue,acc)=>{if(acc)return null;const f={'올림픽공원역':'opk3','몽촌토성역':'mct1','한성백제역':'hsb2'}[stn],t={'KSPO DOME':'dome','티켓링크 라이브 아레나':'hand','올림픽홀':'hall'}[venue];return f&&t?`${f}|${t}|broad`:null};
+const kwKey=(stn,venue,acc)=>{if(acc)return null;const f={'올림픽공원역':'opk3','몽촌토성역':'mct1','한성백제역':'hsb2'}[stn],t={'KSPO DOME':'dome','티켓링크 라이브 아레나':'hand','올림픽홀':'hall','뮤즈라이브':'hall','우리금융아트홀':'art','88잔디마당':'lawn'}[venue];return f&&t?`${f}|${t}|broad`:null};
 /* 경도·위도 → 지도 좌표(EPSG:5179 지도 변환을 2차식으로 맞춤, 오차 0.0001 칸 아래) */
 const M2LL=(x,y)=>{let lo=127.12+(x-397.086)/48564.6,la=37.52+(y-355.128)/-61022.5;for(let i=0;i<5;i++){const[px,py]=LL2M(lo,la);lo+=(x-px)/48564.6;la+=(y-py)/-61022.5}return[+la.toFixed(6),+lo.toFixed(6)]};
 const LL2M=(lo,la)=>{const a=lo-127.12,b=la-37.52,v=[a,b,a*a,b*b,a*b,1],X=[48564.6,1.49871,-1.75969,2.76194,-648.136,397.086],Y=[1.19621,-61022.5,-258.334,-5.1679,4.42217,355.128];let x=0,y=0;for(let k=0;k<6;k++){x+=X[k]*v[k];y+=Y[k]*v[k]}return[x,y]};
@@ -457,7 +469,7 @@ const kopisRows=(a,b)=>{const k=a+'|'+b;return KROWS[k]||(KROWS[k]=getJSON(`/api
 const LISTR={a:null,b:null};
 /* KOPIS 공연목록의 시설 이름은 '올림픽공원'까지만 와요(공연장 이름 없음). 그래서 공연 이름으로 먼저 맞추고,
    이름으로 못 찾으면 시설 이름에 공연장이 적힌 것이 하나뿐일 때만 그걸 써요 */
-const pickPoster=(rows,s,row)=>{const VK={'KSPO DOME':['KSPO','체조'],'올림픽홀':['올림픽홀'],'티켓링크 라이브 아레나':['핸드볼','티켓링크']},nz=x=>String(x||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''),dd=s.d.replace(/-/g,'.');const C=(rows||[]).filter(r=>r.poster&&/^https?:\/\/(www\.)?kopis\.or\.kr\//.test(r.poster)&&/올림픽공원|KSPO|체조|핸드볼|올림픽홀|티켓링크/.test(r.fcltynm||'')&&(!r.prfpdfrom||(r.prfpdfrom<=dd&&dd<=(r.prfpdto||r.prfpdfrom))));const b=nz(s.short),c=nz(s.name),hit=C.find(r=>{const a=nz(r.prfnm);return a&&((b.length>=2&&a.includes(b))||(c.length>=2&&(a.includes(c)||c.includes(a))))});if(hit)return row?hit:hit.poster.replace(/^http:/,'https:');const v=C.filter(r=>(VK[s.venue]||[]).some(k=>String(r.fcltynm||'').includes(k)));return v.length===1?(row?v[0]:v[0].poster.replace(/^http:/,'https:')):(row?null:'')};
+const pickPoster=(rows,s,row)=>{const VK={'KSPO DOME':['KSPO','체조'],'올림픽홀':['올림픽홀'],'티켓링크 라이브 아레나':['핸드볼','티켓링크'],'우리금융아트홀':['우리금융','역도'],'뮤즈라이브':['뮤즈'],'88잔디마당':['잔디마당']},nz=x=>String(x||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''),dd=s.d.replace(/-/g,'.');const C=(rows||[]).filter(r=>r.poster&&/^https?:\/\/(www\.)?kopis\.or\.kr\//.test(r.poster)&&/올림픽공원|KSPO|체조|핸드볼|올림픽홀|티켓링크|우리금융|뮤즈/.test(r.fcltynm||'')&&(!r.prfpdfrom||(r.prfpdfrom<=dd&&dd<=(r.prfpdto||r.prfpdfrom))));const b=nz(s.short),c=nz(s.name),hit=C.find(r=>{const a=nz(r.prfnm);return a&&((b.length>=2&&a.includes(b))||(c.length>=2&&(a.includes(c)||c.includes(a))))});if(hit)return row?hit:hit.poster.replace(/^http:/,'https:');const v=C.filter(r=>(VK[s.venue]||[]).some(k=>String(r.fcltynm||'').includes(k)));return v.length===1?(row?v[0]:v[0].poster.replace(/^http:/,'https:')):(row?null:'')};
 /* 같은 공연을 받는 중에 목록이 다시 그려져도 같은 결과를 기다리게, 값이 아니라 기다리는 약속을 담아 둬요 */
 const posterOf=s=>{const key=`${s.d}|${s.venue}|${s.t}`;return POSTER[key]||(POSTER[key]=(async()=>{try{const d8=s.d.replace(/-/g,''),inR=LISTR.a&&d8>=LISTR.a&&d8<=LISTR.b;return pickPoster(await kopisRows(inR?LISTR.a:d8,inR?LISTR.b:d8),s)}catch(e){return''}})())};
 const BOOK={},bookOf=s=>{const key=`${s.d}|${s.venue}|${s.t}`;return BOOK[key]||(BOOK[key]=(async()=>{try{const d8=s.d.replace(/-/g,''),inR=LISTR.a&&d8>=LISTR.a&&d8<=LISTR.b,r=pickPoster(await kopisRows(inR?LISTR.a:d8,inR?LISTR.b:d8),s,true);if(!r||!/^PF\d{4,9}$/.test(r.mt20id||''))return'';const j=await getJSON(`/api/kopis?t=detail&id=${r.mt20id}`,6000),m=j&&j.ok&&j.rows&&j.rows[0]&&String(j.rows[0].relates||'').match(/<relateurl>\s*(https?:\/\/[^<\s]+)\s*<\/relateurl>/);return m?m[1].replace(/&amp;/g,'&'):''}catch(e){return''}})())};
@@ -512,7 +524,7 @@ const renderPass=say=>{let kmode='pt',wxH='',wArr=null,wC=null,wM=null,wDep=null
   else{const kwm=TRWALK('올림픽공원',dest),wk=kwm!=null?kwm:s.venue==='KSPO DOME'?8:Math.max(5,(TR.transit(OPS,dest)||{walk:8}).walk);pst=stnOf('올림픽공원',s.venue);pwk=wk;bigT=hm(p.st-45);bigS=`${s.venue} 도착`;why='';src=cap;cap='';
    bigH=`<span>${esc(s.venue)} 도착</span>`;msg='출발역을 넣으면 언제 나서야 하는지 알려 드려요';
    rows=[[p.st-45-wk,'올림픽공원역 도착','','soft',lnPill(5)+lnPill(9),s.venue==='KSPO DOME'?'<span class="xp">3번 출구</span>':''],[null,`도보 약 ${wk}분`,'','wk'],[p.st-45,`${s.venue} 도착`,'','']]}}
- else{const shows=SHOWS.filter(s=>s.d===P.day);title='산책·운동';let target=null,hour=14;
+ else{const shows=SHOWS.filter(s=>s.d===P.day&&!s.small);title='산책·운동';let target=null,hour=14;
   const useF=P.day===TODAY&&STATE==='live'&&CITY.fcst.length>0;
   if(useF){cap='서울시 예보';sub='오늘 · '+dayLabel(TODAY);const day_=m=>(m%1440)>=PARK_IN('pt')&&(m%1440)<PARK_OUT,NC=nowC();const calm=CITY.fcst.filter(f=>f[3]==='여유'&&f[0]>NC&&day_(f[0]));
    if(N.lvl==='여유'&&day_(NC)){target='now';hour=NC/60}else if(calm.length){target=calm[0][0];hour=target/60}
@@ -754,9 +766,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.olltimeH>200){const f=document.getElementById('secf');if(f)f.style.height=e.data.olltimeH+'px'}});
 /* 오늘 5분 기록(주차·인원): 처음 한 번만이 아니라 5분마다, 그리고 화면으로 돌아올 때 다시 받아요.
    한 번만 받으면 열어 둔 사이 지나간 시간 칸이 '자료 없음'이 되거나 연 시각 값에 멈춰요 */
-const loadTrend=()=>getJSON('/api/trend',7000).then(j=>{if(j&&j.ok){RAW=j.list;RAWD=j.day||TODAY}PT=(j&&j.ok?j.list:[]).filter(r=>r[1]!=null).map(r=>[r[0],r[1]]);
+const loadTrend=()=>getJSON('/api/trend',7000).then(j=>{if(j&&j.ok){RAW=j.list;RAWD=j.day||TODAY}else if(!RAWD)RAWD=TODAY;PT=(j&&j.ok?j.list:[]).filter(r=>r[1]!=null).map(r=>[r[0],r[1]]);
  /* 지난 시간 인원: 서울시가 측정한 시각 기준 (예전 기록은 저장 시각 − 30분) */
- {const seen=new Set();PP=(j&&j.ok?j.list:[]).filter(r=>r[2]!=null&&r[4]).map(r=>[r[5]!=null?r[5]:r[0]-30,r[2],r[3],NLV(r[4])]).filter(r=>!seen.has(r[0])&&seen.add(r[0])).sort((a,b)=>a[0]-b[0])}if(STATE==='live'&&PT.length)renderView(false);renderW30();const v=(j&&j.ok?j.list:[]).filter(r=>r[1]!=null&&r[0]>=120&&r[0]<=300).map(r=>r[1]).sort((a,b)=>a-b);if(v.length>=6){FLOORP=v[Math.floor(v.length/2)];FLOORD=true;if(STATE==='live')renderHero()}}).catch(()=>{});
+ {const seen=new Set();PP=(j&&j.ok?j.list:[]).filter(r=>r[2]!=null&&r[4]).map(r=>[r[5]!=null?r[5]:r[0]-30,r[2],r[3],NLV(r[4])]).filter(r=>!seen.has(r[0])&&seen.add(r[0])).sort((a,b)=>a[0]-b[0])}if(STATE!=='pending')renderView(false);renderW30();const v=(j&&j.ok?j.list:[]).filter(r=>r[1]!=null&&r[0]>=120&&r[0]<=300).map(r=>r[1]).sort((a,b)=>a-b);if(v.length>=6){FLOORP=v[Math.floor(v.length/2)];FLOORD=true;if(STATE==='live')renderHero()}}).catch(()=>{if(!RAWD){RAWD=TODAY;if(STATE!=='pending')renderView(false)}});
 loadTrend();
 $('#heroH').setAttribute('tabindex','-1');
 await load();
