@@ -1,0 +1,5 @@
+{
+ "전체": {"days": 104, "fixed": 2152, "tickets": 1932, "inshow": 2185, "r_tickets": 0.45, "r_inshow": 0.14},
+ "평일": {"days": 21, "fixed": 2032, "tickets": 1380, "inshow": 1855, "r_tickets": 0.72, "r_inshow": 0.47},
+ "주말·공휴일": {"days": 83, "fixed": 1666, "tickets": 1556, "inshow": 1627, "r_tickets": 0.44, "r_inshow": 0.29}
+}

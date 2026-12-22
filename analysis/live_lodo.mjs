@@ -27,8 +27,10 @@ const pv = d => { const p = O.carryPrev(d); return p && by[p] ? by[p] : null; };
 const st = xs => xs.length ? { n: xs.length, mae: Math.round(xs.reduce((s, x) => s + x.e, 0) / xs.length), pct: +(xs.reduce((s, x) => s + x.e / x.a, 0) / xs.length * 100).toFixed(1) } : null;
 const R = { old: {}, new: {} };
 for (const d of DS) {
+  const train = Object.fromEntries(DS.filter(x => x !== d).map(x => [x, by[x]]));
+  if (O.learnLive) O.useLive(O.learnLive(train)); // 고치기 전 식에도 배운 표가 있으면 같은 방식(그날 빼고)으로 배워요
   R.old[d] = O.errors(O.run(by[d], { day: d, prev: pv(d) }));
-  N.useLive(N.learnLive(Object.fromEntries(DS.filter(x => x !== d).map(x => [x, by[x]]))));
+  N.useLive(N.learnLive(train));
   R.new[d] = N.errors(N.run(by[d], { day: d, prev: pv(d) }));
 }
 /* 윌콕슨 부호 순위 검정(양쪽, 정확한 분포; 같은 값은 뺌) */

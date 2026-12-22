@@ -238,7 +238,7 @@ const firstReal='2026-11-23';
 const lastShowDay=()=>Object.keys(O.EVT).filter(d=>d>=firstReal&&d<=TODAY&&O.EVT[d].some(e=>P.VENS.includes(e[0]))).sort().pop()||TODAY;
 /* st = 지금 설정(B), PIN = 비교 기준으로 고정한 설정(A, 주소와 같은 모양) */
 let st={day:lastShowDay(),mode:'all',base:'real',shows:[]},REAL={},busy=0,LAST=null,PIN=null;
-const loadShows=d=>{st.shows=OSIM.showsOf(d)};
+const loadShows=d=>{st.shows=OSIM.showsOf(d);if(d<TODAY){const sig=JSON.stringify(st.shows);P.sales(d).then(S=>{if(st.day!==d||JSON.stringify(st.shows)!==sig)return;let ch=0;st.shows.forEach(x=>{if(S[x.v]){x.a=S[x.v];x.src='그날 판매 매수';ch=1}});if(ch){drawShows();go()}})}};
 function drawShows(){$('#shows').innerHTML=st.shows.map((x,i)=>`<div class="show"><div class="row"><label>공연장<select data-i="${i}" data-f="v">${P.VENS.map(v=>`<option${v===x.v?' selected':''}>${v}</option>`).join('')}</select></label><label>관객 (명)<input type="number" min="500" max="60000" step="500" data-i="${i}" data-f="a" value="${x.a}" inputmode="numeric"></label></div><label>공연명<input data-i="${i}" data-f="nm" value="${esc(x.nm||'')}"></label><div class="row"><label>시작<input type="time" step="600" data-i="${i}" data-f="s" value="${hm(x.s)}"></label><label>종료<input type="time" step="600" data-i="${i}" data-f="e" value="${hm(x.e)}"></label></div><button type="button" class="lnk" data-del="${i}" aria-label="${esc((x.nm||x.v)+' 삭제')}">삭제</button></div>`).join('')||'<p class="note" style="margin:0">공연 없음</p>'}
 function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===st[key])))}
 /* 저장 기록: 5분 기록(/api/trend), 수집 기록·그때 알림(/api/score?view=alerts&raw=1) */
