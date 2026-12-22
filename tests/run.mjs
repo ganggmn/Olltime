@@ -414,6 +414,7 @@ await test('지금·분실물 점검 고침: 아이콘 뒤 글자, 추위 문구
   for (const f of ['model.js', 'ops_model.js', 'src/app.js', 'sections.html', 'ops.html', 'api/_shows.js', 'src/data/stepfree.json']) ok(!rd(f).replace(/s0\.venue==='핸드볼경기장'|s\.venue==='핸드볼경기장'/g, '').includes("'핸드볼경기장'") && !/"핸드볼경기장"/.test(rd(f)), f + ' 옛 이름');
   ok(OLL.addShows && rd('model.js').includes("s0.venue==='핸드볼경기장'?{...s0,venue:'티켓링크 라이브 아레나'}"), '옛 이름 응답 바꾸기'); });
 await test('공연 날 미리 보기: 줄 이름(인원·주차)은 숨김 속성 대신 보이지만 않게(격자 칸이 밀려 시간 막대가 납작해지지 않게)', () => { const app = rd('src/app.js'); ok(!app.includes("$('.rl').hidden=") && app.includes('PD=[...new Set(SHOWS.filter(s=>s.d>TODAY&&s.d<=wkE)') && app.includes("$('#strip2').innerHTML=PC.map((v,k)=>`<span class=\"pd p${v}\"")); });
+await test('공연 날 탭: 날이 많아도 글자가 겹치지 않고 옆으로 넘김', () => { const h = rd('src/head.html'); ok(/\.vsw\{[^}]*overflow-x:auto/.test(h) && /\.vsw button\{flex:none;[^}]*white-space:nowrap/.test(h)); });
 await test('공연 날 미리 보기 예상(src/ahead.js): 첫날은 평균 모양, 같은 공연 기록이 있으면 반반, 판매 매수 반영, 새벽 바닥, 단계 경계', () => {
   const T = JSON.parse(rd('src/data/ahead.json')), A = new Function(rd('src/ahead.js') + '\nreturn AHD')(), fl = { car: 400, ppl: 3750 };
   for (const q of ['car', 'ppl']) { ok(T[q].m.length === 73 && T[q].b.length === 73, q + ' 표 길이'); for (const k of ['wk', 'fri', 'hol']) ok(T.bg[k][q].length === 72, k + ' 모양'); }
