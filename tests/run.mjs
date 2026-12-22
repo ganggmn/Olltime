@@ -445,9 +445,11 @@ await test('작은 공연장 일정과 위치: 이름 맞추기, 뮤지컬 제�
   ok(app.includes("getJSON('/api/shows?all=1',1500)"), '일정');
   const pick = n => new Function('return ' + app.match(new RegExp('const ' + n + '=(\\{[^;]*\\});'))[1])(), VEN = pick('VEN'), DEST = pick('DEST');
   for (const v of ['KSPO DOME', '올림픽홀', '티켓링크 라이브 아레나', '우리금융아트홀', '뮤즈라이브', '88잔디마당']) { ok(VEN[v] && DEST[v], v + ' 자리'); near(VEN[v][0], 397.086 + (DEST[v][1] - 127.12) * 48564.6, 40, v + ' x'); near(VEN[v][1], 355.128 - (DEST[v][0] - 37.52) * 61022.5, 40, v + ' y'); }
-  const kw = app.match(/const kwKey=[^\n]*/)[0]; for (const [v, k] of [['우리금융아트홀', 'art'], ['88잔디마당', 'lawn'], ['뮤즈라이브', 'hall']]) ok(kw.includes(`'${v}':'${k}'`) && WK.WALK_VENUES[k], v + ' 걷는 길');
+  const kw = app.match(/const KWT=[^\n]*/)[0]; for (const [v, k] of [['우리금융아트홀', 'art'], ['88잔디마당', 'lawn'], ['뮤즈라이브', 'hall']]) ok(kw.includes(`'${v}':'${k}'`) && WK.WALK_VENUES[k], v + ' 걷는 길');
   ok(walk.includes('big=todayShows.filter(s=>!s.small)') && app.includes("shows=SHOWS.filter(s=>s.d===P.day&&!s.small)"), '작은 공연장만으로는 혼잡 문구를 쓰지 않음');
 });
+await test('교통약자 모드 작은 공연장: 카카오 편안한 길에 계단 안내가 없을 때만 계단 없는 길로, 우리금융아트홀은 계단 안내', () => { const app = rd('src/app.js');
+  ok(app.includes("c.st==='ok'&&!c.stairs&&c.m") && app.includes("/계단|육교/.test(x.text||'')") && app.includes("const STAIR={'우리금융아트홀':['올림픽공원역']}") && app.includes("'빠른 길에는 계단이 있어서 계단 없는 길로 안내해요':'가는 길에 계단이 있어요'"), '계단 안내'); });
 await test('분실물 게시판(누리집 유실물센터, 15038496 LINK형): 목록·본문 표 읽기(빈 접수일자는 위 줄 날짜, 안내센터별), 이관 안내 기간, 상태', async () => { const L = await import(path.join(ROOT, 'api/_lost.js'));
   const list = L.parseList(rd('tests/fixtures/lost_list.html')); ok(list.length === 2 && list[0].no === 85874 && list[0].d === '2026-11-18' && /이관/.test(list[1].title), JSON.stringify(list));
   const it = L.parseView(rd('tests/fixtures/lost_view_85709.html'), '2026'); ok(it.length === 4, JSON.stringify(it));
