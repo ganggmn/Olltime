@@ -448,6 +448,27 @@ await test('작은 공연장 일정과 위치: 이름 맞추기, 뮤지컬 제�
   const kw = app.match(/const KWT=[^\n]*/)[0]; for (const [v, k] of [['우리금융아트홀', 'art'], ['88잔디마당', 'lawn'], ['뮤즈라이브', 'hall']]) ok(kw.includes(`'${v}':'${k}'`) && WK.WALK_VENUES[k], v + ' 걷는 길');
   ok(walk.includes('big=todayShows.filter(s=>!s.small)') && app.includes("shows=SHOWS.filter(s=>s.d===P.day&&!s.small)"), '작은 공연장만으로는 혼잡 문구를 쓰지 않음');
 });
+await test('야외 행사: KOPIS 시각 문장·공연 시간 읽기, 물어볼 공연 고르기, 일대·잔디마당은 88잔디마당으로, 큰 공연장은 누리집이 시각을 못 읽은 것만', async () => {
+  const M = await import(path.join(ROOT, 'api/_fest.js')), G = '금요일(12:00), 토요일 ~ 일요일(11:00)';
+  ok(M.guideTime(G, '2026-05-22') === '12:00' && M.guideTime(G, '2026-05-23') === '11:00' && M.guideTime(G, '2026-05-24') === '11:00' && M.guideTime(G, '2026-05-21') === null, '요일');
+  ok(M.guideTime('화요일 ~ 금요일(19:30), 토요일(18:00,14:00)', '2026-05-20') === '19:30' && M.guideTime('토요일(18:00,14:00)', '2026-05-23') === '14:00' && M.guideTime('', '2026-05-23') === null, '기간·여러 회차');
+  ok(M.runMin('8시간 20분') === 500 && M.runMin('1시간 30분') === 90 && M.runMin('') === null, '공연 시간');
+  ok(M.sameName('제18회 서울재즈페스티벌', '제18회 서울재즈페스티벌 2026 Jazz UP Your Soul!') && M.sameName('2026 Weverse Con Festival - GREEN PASS', 'Weverse Con Festival, Weverse Con') && !M.sameName('그랜드 민트 페스티벌', '뷰티풀 민트 라이프'), '이름');
+  const S = { list: [{ d: '2026-06-20', t: '14:00', venue: '티켓링크 라이브 아레나', name: '2026 서울파크뮤직페스티벌' }, { d: '2026-06-20', t: '18:00', venue: 'KSPO DOME', name: 'King Gnu CEN+RAL Tour 2026' }], skipped: [{ name: '제18회 서울재즈페스티벌 2026', venue: 'KSPO DOME', why: '시작 시각을 읽지 못함' }, { name: '2026 Weverse Con Festival - GREEN PASS', venue: 'KSPO DOME', why: '시작 시각을 읽지 못함' }] };
+  const r = (id, n, a, b) => ({ mt20id: id, prfnm: n, prfpdfrom: a, prfpdto: b }), ask = M.pickAsk([r('PF1111', '백 번째 리뷰', '2026.04.04', '2026.12.27'), r('PF2222', 'King Gnu CEN+RAL Tour [서울]', '2026.06.20', '2026.06.21'), r('PF3333', '서울파크뮤직페스티벌', '2026.06.20', '2026.06.21'), r('PF4444', '제18회 서울재즈페스티벌', '2026.05.22', '2026.05.24')], S, '2026-04-01').map(x => x.mt20id).join();
+  ok(ask === 'PF4444,PF3333', ask);
+  const J = M.fromDetail({ mt20id: 'PF4444', prfnm: '제18회 서울재즈페스티벌', prfpdfrom: '2026.05.22', prfpdto: '2026.05.24', fcltynm: '올림픽공원 (일대)', prfruntime: '', dtguidance: '금요일(11:00), 토요일 ~ 일요일(11:00)' }, S); ok(J.length === 3 && J.every(e => e.venue === '88잔디마당' && e.t === '11:00' && e.small && e.run === null), JSON.stringify(J));
+  const w = { mt20id: 'PF5555', prfnm: 'Weverse Con Festival, Weverse Con', prfpdfrom: '2026.06.06', prfpdto: '2026.06.07', fcltynm: '올림픽공원 (KSPO DOME(체조경기장))', dtguidance: '토요일 ~ 일요일(18:00)' }; ok(M.fromDetail(w, S).every(e => e.venue === 'KSPO DOME' && !e.small && e.t === '18:00') && M.fromDetail(w, { list: [], skipped: [] }).length === 0, '돔');
+  const n = M.fromDetail({ mt20id: 'PF6666', prfnm: '그랜드 민트 페스티벌', prfpdfrom: '2027.10.16', prfpdto: '2027.10.17', fcltynm: '올림픽공원 (일대)', dtguidance: '' }, S); ok(n.length === 2 && n[0].t === null, '시각이 없으면 날짜만');
+});
+await test('야외 행사 예상(src/ahead.js): 작년 같은 축제 같은 요일, 없으면 축제 평균, 둘째 날은 전날 실제와 반반, 축제가 없는 날은 그대로', () => {
+  const T = { ...JSON.parse(rd('src/data/ahead.json')), fest: JSON.parse(rd('src/data/fest.json')) }, A = new Function(rd('src/ahead.js') + '\nreturn AHD')(), fl = { car: 400, ppl: 8500 }, B = { k: 'hol', st: null, floor: fl, prev: null, sales: null, small: [] }, at = (r, m) => r[(m - 300) / 10];
+  const n = A.run(B, T), G = T.fest.ev.find(e => e.k === '그랜드 민트 페스티벌'), g = A.run({ ...B, fest: { name: '그랜드 민트 페스티벌', wd: 6, prev: null } }, T), x = A.run({ ...B, fest: { name: '처음 여는 축제', wd: 6, prev: null } }, T);
+  near(at(g.ppl, 990) - at(n.ppl, 990), G.ppl[6][11], 1.5, '같은 축제'); near(at(x.ppl, 990) - at(n.ppl, 990), T.fest.ppl[11], 1.5, '축제 평균'); near(at(x.car, 990) - at(n.car, 990), T.fest.car[11], 1.5, '주차'); ok(A.lv(at(g.ppl, 990)) === 3 && A.festOf(T, '제19회 서울재즈페스티벌 2027').k === '서울재즈페스티벌' && !A.festOf(T, '이승윤 단독'), '이름표');
+  const L = Array.from({ length: 24 }, (_, h) => { const m = h * 60 + 30, v = 8500 + A.bgAt(T.bg.hol.ppl, m) + (m >= 330 ? 20000 : 0); return [m, null, v, v, '', m]; }), y = A.run({ ...B, fest: { name: '처음 여는 축제', wd: 0, prev: { list: L.map(r => r[0] < 330 ? [r[0], null, 8500, 8500, '', r[0]] : r), k: 'hol', st: null, small: [] } } }, T); near(at(y.ppl, 990) - at(n.ppl, 990), (T.fest.ppl[11] + 20000) / 2, 30, '전날과 반반');
+  ok(JSON.stringify(A.run({ ...B, fest: null }, T)) === JSON.stringify(n) && T.fest.ev.length === 7 && T.fest.ev.every(e => /^\d\d:\d\d$/.test(e.t) && Object.values(e.ppl).every(a => a.length === 19)), '축제 없는 날');
+  const app = rd('src/app.js'); ok(app.includes("getJSON('/api/shows?view=fest',1500)") && app.includes("AHT.fest.ev.find(x=>new RegExp(x.re,'i').test(g.name))") && app.includes('Math.max(150,1320-st)') && rd('api/shows.js').includes("q.view === 'fest'"), '화면 연결');
+});
 await test('교통약자 모드 작은 공연장: 카카오 편안한 길에 계단 안내가 없을 때만 계단 없는 길로, 우리금융아트홀은 계단 안내', () => { const app = rd('src/app.js');
   ok(app.includes("c.st==='ok'&&!c.stairs&&c.m") && app.includes("/계단|육교/.test(x.text||'')") && app.includes("const STAIR={'우리금융아트홀':['올림픽공원역']}") && app.includes("'빠른 길에는 계단이 있어서 계단 없는 길로 안내해요':'가는 길에 계단이 있어요'"), '계단 안내'); });
 await test('분실물 게시판(누리집 유실물센터, 15038496 LINK형): 목록·본문 표 읽기(빈 접수일자는 위 줄 날짜, 안내센터별), 이관 안내 기간, 상태', async () => { const L = await import(path.join(ROOT, 'api/_lost.js'));

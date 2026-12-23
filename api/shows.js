@@ -7,12 +7,14 @@
    GET /api/shows?view=hol   공휴일(공공데이터포털 「한국천문연구원_특일 정보」 getRestDeInfo, 이번 달부터 넉 달). 서버 함수 수(12개) 때문에 여기에 둬요.
    GET /api/shows?view=wx    날씨 예보(공공데이터포털 「기상청_단기예보 조회서비스」 getVilageFcst, 올림픽공원 격자 62·126, 오늘부터 닷새). 방문 계획 공연 날 날씨에 써요.
    GET /api/shows?view=lost  분실물(올림픽공원 누리집 유실물센터 게시판, 공공데이터포털 15038496 LINK형 원본). 최근 4개월, 1시간마다 새로 받아요.
+   GET /api/shows?view=fest  야외 행사(88잔디마당)와 누리집에 시작 시각이 없는 공연을 KOPIS 공연상세에서 채운 목록(_fest.js). 6시간마다 새로 받아요.
    GET /api/shows?view=perf  문화공공데이터광장 공연정보(API_CCA_144)와 대조: 같은 번호 수, 공연 시간 채울 회차(fill), 누리집에 없는 공연(onlyPerf)
    못 읽은 공연은 skipped에, 못 받은 달은 failed에 이유와 함께 남겨요. 한 달도 못 받으면 502. */
 import { fetchShows, monthsFrom, overlapByDay } from './_shows.js';
 import { SOURCE } from './_showsSource.js';
 import { fetchPerf, crossCheck, PERF_SOURCE } from './_perf.js';
 import { fetchLost, LOST_SOURCE } from './_lost.js';
+import { fetchFest, FEST_SOURCE } from './_fest.js';
 const lastDay = ym => { const y = +ym.slice(0, 4), m = +ym.slice(4, 6); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
 async function perfView(req, res, today) {
   const key = process.env.KCISA_KEY_PERF;
@@ -95,6 +97,22 @@ async function lostView(req, res, today) {
     return res.status(502).json({ ok: false, note: '유실물 게시판을 받아 오지 못했어요', why: e && e.name === 'TimeoutError' ? '응답 시간 초과' : String(e && e.message || e).slice(0, 80) });
   }
 }
+/* 야외 행사와 비어 있는 시작 시각: 누리집 일정과 KOPIS를 맞춰 봐요. 못 받으면 502, 화면은 누리집 일정만 써요 */
+async function festView(req, res, from, n) {
+  const key = process.env.KOPIS_KEY;
+  if (!key) { res.setHeader('Cache-Control', 's-maxage=300'); return res.status(503).json({ ok: false, note: 'KOPIS 키가 아직 연결되지 않았어요' }); }
+  try {
+    const site = await fetchShows(monthsFrom(from, n), 7000, { all: true });
+    if (!site.months.length) throw new Error('누리집 일정을 받아 오지 못했어요');
+    const r = await fetchFest(key, site, from, n);
+    /* 못 받은 상세가 있으면 10분 뒤에 다시 */
+    res.setHeader('Cache-Control', r.failed.length || r.months.length < n ? 'public, s-maxage=600, stale-while-revalidate=86400' : 'public, s-maxage=21600, stale-while-revalidate=604800');
+    return res.status(200).json({ ok: true, source: FEST_SOURCE, site_source: SOURCE, read_at: new Date().toISOString(), ...r });
+  } catch (e) {
+    res.setHeader('Cache-Control', 's-maxage=120');
+    return res.status(502).json({ ok: false, note: '야외 행사를 받아 오지 못했어요', why: String(e && e.message || e).split(key).join('***').slice(0, 80) });
+  }
+}
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   const q = req.query || {}, today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
@@ -103,6 +121,7 @@ export default async function handler(req, res) {
   if (q.view === 'wx') return wxView(req, res);
   if (q.view === 'lost') return lostView(req, res, today);
   const from = /^\d{4}-\d{2}-\d{2}$/.test(q.from || '') ? q.from : today, n = Math.max(1, Math.min(4, parseInt(q.months, 10) || 3));
+  if (q.view === 'fest') return festView(req, res, from, Math.min(3, n));
   const all = q.all === '1';
   const out = await fetchShows(monthsFrom(from, n), 7000, { all });
   if (!out.months.length) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ ok: false, error: '공연 일정을 받아 오지 못했어요', failed: out.failed }); }

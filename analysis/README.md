@@ -42,6 +42,8 @@
 | live_lodo.mjs | 22 | 저장된 실측(2026년 11월 23일부터)으로 배운 값(model.js LIVE)을 하루씩 빼고 시험. 고치기 전 model.js와 같은 날을 채점하고 부호 순위 검정 → live_lodo_20261222.txt. 사이트에 쓰는 값은 scripts/learn_live.mjs로 만들어요 |
 | ahead_preview.mjs |  | 첫 화면 미리 보기의 하루 전 예상과 '오늘' 탭의 남은 시간 주차(src/ahead.js)를 공연 단위로 빼고 시험하고, --write로 사이트에 쓰는 표(src/data/ahead.json)를 새로 만듦 → ahead_preview_20261223.txt |
 | small_shows_2025.py |  | 올림픽홀·티켓링크 라이브 아레나 공연이 주차와 사람 수를 얼마나 늘리는지 2025년 기록으로 배우고 시험 → small_shows_2025.txt, 사이트에 쓰는 표는 small_shows_2025.json |
+| outdoor_events.mjs |  | 야외 행사(88잔디마당) 날의 하루 전 예상을 앞 해 기록만 배워 다음 해로 시험하고, --write로 사이트에 쓰는 표(src/data/fest.json)를 새로 만듦. 준비는 outdoor_events_prep.py, 2026년 인원은 grid_park_hourly.py → outdoor_events_20261224.txt |
+| outdoor_spring.mjs |  | 2024년~2025년 2월만 배워 2025년 3~6월 122일을 맞힌 시험(하루 전, 2시간 뒤). 준비는 outdoor_spring_prep.py → outdoor_spring_20261224.txt |
 | sales_vs_subway_2025.py | - | 운영판 관객 수 기본값의 근거: 끝난 뒤 3시간 주변 역 승차 증가를 고정값·KOPIS 판매 매수·공연 중 늘어난 사람으로 맞혀 봄 → sales_vs_subway_2025.json |
 
 알아 둘 점: 대화하며 그때그때 만든 스크립트라 한 줄이 길고 주석이 적어요. 정확도는 `100 × (1 − Σ|예측−실제| ÷ Σ실제)`로 계산해요(아침 7시 이후 시간대). 지난 7일 기록은 예측하는 날보다 앞선 날만 써요(`val3.py`의 `days[max(0,i-7):i]`).

@@ -44,16 +44,27 @@ const mergeShows=list0=>{const list=(list0||[]).map(s=>s&&s.venue==='핸드볼�
  SHOWS.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t<b.t?-1:a.t>b.t?1:0);keepNames();return n};
 /* 다른 언어로 볼 때: 공연·출연자 이름은 옮기지 않고, 역 이름은 서울교통공사 다국어 역명으로 */
 function keepNames(){try{window.OLLI18N&&OLLI18N.keep(SHOWS.flatMap(s=>[s.name,s.short,s.by,s.cast]).filter(Boolean))}catch(e){}}
+/* 야외 행사(88잔디마당)와 누리집에 시작 시각이 비어 있던 공연(/api/shows?view=fest, KOPIS). 누리집이 다른 공연장으로 적은 축제는 시작 시각이 한 시간 안으로 맞을 때 88잔디마당으로 옮기고(같은 이름의 돔 공연이 따로 있을 수 있어서),
+   KOPIS에도 시각이 없으면 작년 같은 축제의 시각을 써요. 바뀐 것이 있으면 true */
+const LAWN='88잔디마당',nzN=s=>String(s||'').toLowerCase().replace(/제\s*\d+\s*회/g,'').replace(/\b20\d{2}(-\d{2})?\b/g,'').replace(/[^0-9a-z가-힣]/g,''),sameN=(a,b)=>{const x=nzN(a),y=nzN(b);return x.length>2&&y.length>2&&(x.includes(y)||y.includes(x)||(x.length>7&&x.slice(0,8)===y.slice(0,8)))};
+const mergeFest=list=>{const yr=kst().date.slice(0,4),lab=d=>(d.slice(0,4)!==yr?d.slice(0,4)+'년 ':'')+dayLabel(d);let ch=false;
+ for(const g of list||[]){if(!g||!/^\d{4}-\d{2}-\d{2}$/.test(g.d)||!(g.venue===LAWN||VENOK.has(g.venue)))continue;const e=g.venue===LAWN?AHT.fest.ev.find(x=>new RegExp(x.re,'i').test(g.name)):null,t=/^\d{2}:\d{2}$/.test(g.t||'')?g.t:e&&e.t;
+  const s=SHOWS.find(x=>x.d===g.d&&sameN(x.name,g.name)&&(x.venue===g.venue||(g.venue===LAWN&&!x.kp&&t&&Math.abs(toM(x.t)-toM(t))<=60)));
+  if(s){if(g.run&&!s.run){s.run=g.run;ch=true}if(s.venue!==g.venue){s.venue=g.venue;s.small=true;if(t)s.t=t;ch=true}continue}
+  if(!t)continue;SHOWS.push({d:g.d,day:lab(g.d),t,name:g.name,short:g.short||g.name,venue:g.venue,run:g.run||null,kp:true,...(g.venue===LAWN?{small:true}:{})});ch=true}
+ if(ch){SHOWS.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t<b.t?-1:a.t>b.t?1:0);keepNames()}return ch};
 /* 큰 공연장 세 곳. 우리금융아트홀·뮤즈라이브·88잔디마당 같은 곳은 small: true로 와요(일정·지도·방문 계획에 같이 보여요) */
 const VENOK=new Set(['KSPO DOME','올림픽홀','티켓링크 라이브 아레나']);
-if(!ONLY)try{const j=await getJSON('/api/shows?all=1',1500);if(j&&j.ok&&Array.isArray(j.list)){mergeShows(j.list);SHOWSRC=j.read_at||''}}catch(e){}
+let FESTOK=false;
+if(!ONLY){const[j,f]=await Promise.all([getJSON('/api/shows?all=1',1500).catch(()=>null),getJSON('/api/shows?view=fest',1500).catch(()=>null)]);
+ if(j&&j.ok&&Array.isArray(j.list)){mergeShows(j.list);SHOWSRC=j.read_at||''}if(f&&f.ok&&Array.isArray(f.list)){FESTOK=true;mergeFest(f.list)}}
 const EXITP50=45; /* 2025년 큰 공연 28일: 공연 뒤 나가는 차의 절반이 빠진 때는 시작 195분 뒤(러닝타임 150분이면 끝나고 45분 뒤), 90%는 끝나고 110분 뒤 */
 
 /* 상태: 서울시 데이터를 기다리는 중(pending), 받음(live), 못 받음(fail) */
 let STATE='pending',CITY,PARK=null,AG=null,N,NOWM,TODAY,NEXTD,todayShows,VIEW=null,viewShows,TREF,T=300,userT=false;
 const blankCity=()=>{const k=kst();return{now:{time:k.date+' '+hm(k.m),m:k.m,lvl:null,lo:null,hi:null,temp:null,ptype:'없음',pcp:'',air:''},actual:[],fcst:[]}};
-const pred=s=>{const st=toM(s.t),run=s.run||150;if(s.small)return{small:true,st,run,assumed:!s.run,inA:st-30,inPk:st-30,inB:st-30,end:st+run,outA:st+run+20,outPk:st+run+20,outB:st+run+20};return{st,run,assumed:!s.run,inA:st-160,inPk:st-90,inB:st-30,end:st+run,outA:st+run+20,outPk:st+run+50,outB:st+run+110}};
-const runTxt=p=>p.assumed?'150분 가정 (미공지)':`${p.run}분`;
+/* 끝나는 시각이 안 나온 야외 축제는 22시까지로 봐요(화면에는 '종료 미정') */
+const pred=s=>{const st=toM(s.t),run=s.run||(s.venue===LAWN?Math.max(150,1320-st):150);if(s.small)return{small:true,st,run,assumed:!s.run,inA:st-30,inPk:st-30,inB:st-30,end:st+run,outA:st+run+20,outPk:st+run+20,outB:st+run+20};return{st,run,assumed:!s.run,inA:st-160,inPk:st-90,inB:st-30,end:st+run,outA:st+run+20,outPk:st+run+50,outB:st+run+110}};
 const REFNAME={sat:'작년 12월 6일 공연 날 기록',fri:'작년 12월 5일 공연 날 기록',base:'작년 공연 없는 평일 평균'};
 const refFor=s=>{if(!s)return{r:REF.base,shift:0,key:'base'};const st=toM(s.t),key=st>=1170?'fri':'sat',r=REF[key];return{r,shift:st-r.start,key}};
 const refAt=(ref,t)=>{const tt=Math.max(300,Math.min(1560,t-ref.shift));const rows=ref.r.rows;return rows[Math.max(0,Math.min(rows.length-1,Math.round((tt-300)/10)))]};
@@ -93,14 +104,17 @@ const dayAdd=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10),ah
 /* 작은 공연(올림픽홀·티켓링크 라이브 아레나). KSPO DOME 공연이 하루 두 번인 날만 null(2025년 공연 날 기록을 그대로 써요). 오늘 기록을 아직 받는 중이면 undefined */
 const smallOn=d=>SHOWS.filter(s=>s.d===d&&AHT.small.size[s.venue]).map(s=>({v:s.venue,st:toM(s.t)}));
 const domeOn=d=>{const S=SHOWS.filter(s=>s.d===d&&s.venue==='KSPO DOME');return S.length===1?S[0]:null};
-const aheadOf=d=>{const s=domeOn(d);if(d<TODAY||(!s&&SHOWS.some(x=>x.d===d&&x.venue==='KSPO DOME')))return null;if(d===TODAY&&!RAWD)return undefined;
+const festOn=d=>SHOWS.find(s=>s.d===d&&s.venue===LAWN)||null;
+const aheadOf=d=>{const s=domeOn(d),f=festOn(d);if(d<TODAY||(!s&&SHOWS.some(x=>x.d===d&&x.venue==='KSPO DOME')))return null;if(d===TODAY&&!RAWD)return undefined;
  /* 이미 끝난 같은 공연 날(최근 7일, 오늘은 공연이 끝나고 1시간 뒤부터) */
  const past=!s?[]:[1,2,3,4,5,6,7].map(n=>dayAdd(d,-n)).filter(x=>x<TODAY||(x===TODAY&&domeOn(x)&&nowC()>=pred(domeOn(x)).end+60)).map(domeOn).filter(x=>x&&x.name===s.name);
  const pl=past.length?trdOf(past[0].d):null,prev=pl?{list:pl,k:aheadK(past[0].d),st:toM(past[0].t),small:smallOn(past[0].d)}:null;
  /* 새벽 바닥은 오늘 새벽, 아직 없으면 어제 새벽 */
  let fl={car:null,ppl:null};for(const x of[TODAY,dayAdd(TODAY,-1)]){const l=trdOf(x);if(!l)continue;const f=AHD.floor(l,aheadK(x),AHT);fl={car:fl.car??f.car,ppl:fl.ppl??f.ppl};if(fl.car!=null&&fl.ppl!=null)break}
  let sales=null;if(prev)for(const x of past){const v=sldOf(x.d);if(v){sales=v;break}}
- return AHD.run({k:aheadK(d),st:s?toM(s.t):null,floor:fl,prev,sales,small:smallOn(d)},AHT)};
+ /* 야외 축제 날: 작년 같은 축제(없으면 축제 평균). 둘째 날부터는 끝난 전날의 실제 기록과 반반 */
+ let fest=null;if(f){const y=dayAdd(d,-1),g=festOn(y),done=g&&sameN(g.name,f.name)&&(y<TODAY||(y===TODAY&&nowC()>=pred(g).end+60)),l=done?trdOf(y):null,z=l&&domeOn(y);fest={name:f.name,wd:dowOf(d),prev:l?{list:l,k:aheadK(y),st:z?toM(z.t):null,small:smallOn(y)}:null}}
+ return AHD.run({k:aheadK(d),st:s?toM(s.t):null,floor:fl,prev,sales,small:smallOn(d),fest},AHT)};
 /* 오늘의 남은 시간 주차 예상: 하루 예상 곡선 + 지금 대수와의 차이. 차이는 시간이 갈수록 줄여요(돔 공연 날 4시간, 그 밖의 날 8시간).
    2026년 11월 24일~12월 21일 기록으로 시험(analysis/ahead_preview.mjs) */
 const carToday=nw=>{if(!PARK)return null;const A=aheadOf(TODAY);if(A===undefined)return null;
@@ -778,6 +792,8 @@ const loadTrend=()=>getJSON('/api/trend',7000).then(j=>{if(j&&j.ok){RAW=j.list;R
  {const seen=new Set();PP=(j&&j.ok?j.list:[]).filter(r=>r[2]!=null&&r[4]).map(r=>[r[5]!=null?r[5]:r[0]-30,r[2],r[3],NLV(r[4])]).filter(r=>!seen.has(r[0])&&seen.add(r[0])).sort((a,b)=>a[0]-b[0])}if(STATE!=='pending')renderView(false);renderW30();const v=(j&&j.ok?j.list:[]).filter(r=>r[1]!=null&&r[0]>=120&&r[0]<=300).map(r=>r[1]).sort((a,b)=>a-b);if(v.length>=6){FLOORP=v[Math.floor(v.length/2)];FLOORD=true;if(STATE==='live')renderHero()}}).catch(()=>{if(!RAWD){RAWD=TODAY;if(STATE!=='pending')renderView(false)}});
 loadTrend();
 $('#heroH').setAttribute('tabindex','-1');
+/* 야외 행사를 처음에 1.5초 안에 못 받았으면 기다렸다 받아서, 고르던 공연은 그대로 두고 다시 그려요 */
+if(!ONLY&&!FESTOK)getJSON('/api/shows?view=fest',15000).then(j=>{if(!(j&&j.ok&&Array.isArray(j.list)))return;const cur=P.what==='show'?SHOWS[P.show]:null;if(!mergeFest(j.list))return;if(cur)P.show=SHOWS.indexOf(cur);derive();renderHero();renderView(false);renderQ();renderPass(false)}).catch(()=>{});
 await load();
 })();
 </script>
