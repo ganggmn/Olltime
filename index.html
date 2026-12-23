@@ -962,8 +962,9 @@ const mergeFest=list=>{const yr=kst().date.slice(0,4),lab=d=>(d.slice(0,4)!==yr?
  if(ch){SHOWS.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t<b.t?-1:a.t>b.t?1:0);keepNames()}return ch};
 /* 큰 공연장 세 곳. 우리금융아트홀·뮤즈라이브·88잔디마당 같은 곳은 small: true로 와요(일정·지도·방문 계획에 같이 보여요) */
 const VENOK=new Set(['KSPO DOME','올림픽홀','티켓링크 라이브 아레나']);
-let FESTOK=false;
-if(!ONLY){const[j,f]=await Promise.all([getJSON('/api/shows?all=1',1500).catch(()=>null),getJSON('/api/shows?view=fest',1500).catch(()=>null)]);
+/* 야외 행사는 한 번만 요청하고 0.3초까지만 기다려요. 늦으면 첫 화면을 먼저 그리고 들어온 뒤에 채워요 */
+let FESTOK=false;const FESTP=ONLY?null:getJSON('/api/shows?view=fest',15000).catch(()=>null);
+if(!ONLY){const j=await getJSON('/api/shows?all=1',1500).catch(()=>null),f=await Promise.race([FESTP,new Promise(r=>setTimeout(r,300,null))]);
  if(j&&j.ok&&Array.isArray(j.list)){mergeShows(j.list);SHOWSRC=j.read_at||''}if(f&&f.ok&&Array.isArray(f.list)){FESTOK=true;mergeFest(f.list)}}
 const EXITP50=45; /* 2025년 큰 공연 28일: 공연 뒤 나가는 차의 절반이 빠진 때는 시작 195분 뒤(러닝타임 150분이면 끝나고 45분 뒤), 90%는 끝나고 110분 뒤 */
 
@@ -1969,8 +1970,8 @@ const loadTrend=()=>getJSON('/api/trend',7000).then(j=>{if(j&&j.ok){RAW=j.list;R
  {const seen=new Set();PP=(j&&j.ok?j.list:[]).filter(r=>r[2]!=null&&r[4]).map(r=>[r[5]!=null?r[5]:r[0]-30,r[2],r[3],NLV(r[4])]).filter(r=>!seen.has(r[0])&&seen.add(r[0])).sort((a,b)=>a[0]-b[0])}if(STATE!=='pending')renderView(false);renderW30();const v=(j&&j.ok?j.list:[]).filter(r=>r[1]!=null&&r[0]>=120&&r[0]<=300).map(r=>r[1]).sort((a,b)=>a-b);if(v.length>=6){FLOORP=v[Math.floor(v.length/2)];FLOORD=true;if(STATE==='live')renderHero()}}).catch(()=>{if(!RAWD){RAWD=TODAY;if(STATE!=='pending')renderView(false)}});
 loadTrend();
 $('#heroH').setAttribute('tabindex','-1');
-/* 야외 행사를 처음에 1.5초 안에 못 받았으면 기다렸다 받아서, 고르던 공연은 그대로 두고 다시 그려요 */
-if(!ONLY&&!FESTOK)getJSON('/api/shows?view=fest',15000).then(j=>{if(!(j&&j.ok&&Array.isArray(j.list)))return;const cur=P.what==='show'?SHOWS[P.show]:null;if(!mergeFest(j.list))return;if(cur)P.show=SHOWS.indexOf(cur);derive();renderHero();renderView(false);renderQ();renderPass(false)}).catch(()=>{});
+/* 늦게 들어온 야외 행사: 보던 날과 고르던 공연은 그대로 두고 다시 그려요 */
+if(!ONLY&&!FESTOK)FESTP.then(j=>{if(!(j&&j.ok&&Array.isArray(j.list)))return;const cur=P.what==='show'?SHOWS[P.show]:null,v=VIEW;if(!mergeFest(j.list))return;if(cur)P.show=SHOWS.indexOf(cur);derive();if(v>TODAY)setView(v);renderHero();renderView(false);renderQ();renderPass(false)}).catch(()=>{});
 await load();
 })();
 </script>
