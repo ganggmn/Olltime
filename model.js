@@ -74,7 +74,9 @@ const num=n=>Math.round(n).toLocaleString('ko-KR');
 const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:null};
 /* 큰 공연(KSPO DOME)이 있는 날인지, 날의 종류(평일·금·토·일, 공연 유무) */
 const bigShow=d=>!!(EVT[d]&&EVT[d].some(e=>e[0]==='KSPO DOME'));
-const clsOf=d=>{const wd=new Date(d+'T12:00:00+09:00').getUTCDay(),base=wd===0?'hol':wd===6?'sat':wd===5?'fri':'wk';return bigShow(d)&&base!=='wk'?base+'_show':base};
+/* 공휴일(월일). 2025·2026년은 특일 정보(한국천문연구원), 2027년은 src/data/walkplaces.json의 목록. 평일·토요일이 공휴일이면 일요일과 같은 '일·공휴일'로 봐요 */
+const HOLI={2025:'0101 0127 0128 0129 0130 0301 0303 0505 0506 0603 0606 0815 1003 1005 1006 1007 1008 1009 1225',2026:'0101 0216 0217 0218 0301 0302 0501 0505 0524 0525 0603 0606 0717 0815 0817 0924 0925 0926 1003 1005 1009 1225',2027:'0101 0206 0207 0208 0209 0301 0501 0503 0505 0513 0606 0717 0719 0815 0816 0914 0915 0916 1003 1004 1009 1011 1225 1227'},isHoli=d=>(' '+(HOLI[d.slice(0,4)]||'')+' ').includes(' '+d.slice(5,7)+d.slice(8,10)+' ');
+const clsOf=d=>{const wd=new Date(d+'T12:00:00+09:00').getUTCDay(),base=wd===0||isHoli(d)?'hol':wd===6?'sat':wd===5?'fri':'wk';return bigShow(d)&&base!=='wk'?base+'_show':base};
 /* 서울시 범위만 있을 때: 범위가 바뀌는 순간들을 이어서 한 숫자로 */
 function estimate(rows){const mid=rows.map(r=>(r[1]+r[2])/2),kt=[],kv=[];
   for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i];if(a[1]!==b[1]){const w=a[2]-a[1];if(Math.abs(b[1]-a[1])<=w*1.5||Math.abs(b[2]-a[2])<=w*1.5){kt.push((a[0]+b[0])/2);kv.push(b[1]>a[1]?b[1]:b[2])}else{kt.push(b[0]);kv.push(mid[i])}}}
@@ -251,5 +253,5 @@ function alertRuns(slots){const out=[],open=new Map(),rk=l=>l==='hot'?2:l==='war
   return out.sort((a,b)=>a.from-b.from).map(r=>({...r,from:hm(r.from),to:hm(r.to)}))}
 /* 출차 혼잡 시작(N2, 11/28 전에 고정한 규칙): 시작 + max(60, 공연 시간 − 45)분 뒤부터 주차 대수가 10분 전보다 78대 넘게 줄어든 칸이 두 번 연속이면 그 시각. 기관 주차 자료만 써요 */
 const n2Fire=(P,st,run)=>{const e0=st+Math.max(60,run-45),Q=P.filter(r=>r[0]>=st&&r[1]!=null);let c=0;for(const [m,v] of Q){const pv=Q.find(r=>r[0]>=m-12&&r[0]<=m-8),hit=!!pv&&pv[1]-v>=78;if(m<e0){c=0;continue}c=hit?c+1:0;if(c>=2)return m}return null};
-globalThis.OLL={n2Fire,BETA,BETAP,PP,PPA,RIMB,FLOOR,LIVE,learnLive,useLive,carBase,AHEAD,CARRY,carryPrev,OPS,opsShows,opsAlerts,opsText,alertRuns,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
+globalThis.OLL={n2Fire,isHoli,BETA,BETAP,PP,PPA,RIMB,FLOOR,LIVE,learnLive,useLive,carBase,AHEAD,CARRY,carryPrev,OPS,opsShows,opsAlerts,opsText,alertRuns,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
 })();

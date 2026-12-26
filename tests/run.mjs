@@ -448,6 +448,12 @@ await test('작은 공연장 일정과 위치: 이름 맞추기, 뮤지컬 제�
   const kw = app.match(/const KWT=[^\n]*/)[0]; for (const [v, k] of [['우리금융아트홀', 'art'], ['88잔디마당', 'lawn'], ['뮤즈라이브', 'hall']]) ok(kw.includes(`'${v}':'${k}'`) && WK.WALK_VENUES[k], v + ' 걷는 길');
   ok(walk.includes('big=todayShows.filter(s=>!s.small)') && app.includes("shows=SHOWS.filter(s=>s.d===P.day&&!s.small)"), '작은 공연장만으로는 혼잡 문구를 쓰지 않음');
 });
+await test('공휴일 구분(model.js): 평일·토요일 공휴일은 일·공휴일로, 보통 날은 요일대로. 첫 화면은 서울시 예보 뒤 칸을 하루 전 예상으로 채움', () => {
+  ok(OLL.isHoli('2026-12-25') && OLL.isHoli('2027-01-01') && !OLL.isHoli('2026-12-24') && !OLL.isHoli('2030-01-01'), '목록');
+  ok(/^hol/.test(OLL.clsOf('2027-01-01')) && /^hol/.test(OLL.clsOf('2026-12-25')) && OLL.clsOf('2027-05-05') === 'hol' && OLL.clsOf('2027-06-07') === 'wk' && OLL.clsOf('2027-06-11') === 'fri' && OLL.clsOf('2027-06-12') === 'sat' && OLL.clsOf('2027-06-13') === 'hol', '종류');
+  const L = JSON.parse(rd('src/data/walkplaces.json')).hol.list; ok(L.every(d => OLL.isHoli(d)), '첫 화면 예비 목록과 같음');
+  const app = rd('src/app.js'); ok(app.includes("pp.none==='after')aft=true") && app.includes("AT=STATE==='live'?aheadOf(TODAY):null") && app.includes('그 뒤는 ${domeOn(TODAY)'), '빈칸 채우기');
+});
 await test('야외 행사: KOPIS 시각 문장·공연 시간 읽기, 물어볼 공연 고르기, 일대·잔디마당은 88잔디마당으로, 큰 공연장은 누리집이 시각을 못 읽은 것만', async () => {
   const M = await import(path.join(ROOT, 'api/_fest.js')), G = '금요일(12:00), 토요일 ~ 일요일(11:00)';
   ok(M.guideTime(G, '2026-05-22') === '12:00' && M.guideTime(G, '2026-05-23') === '11:00' && M.guideTime(G, '2026-05-24') === '11:00' && M.guideTime(G, '2026-05-21') === null, '요일');

@@ -230,8 +230,8 @@ const drawMetrics=()=>{const pp=people(T),row=refAt(TREF,T),sh=showAt(T),p=sh?pr
  let ppl,cong;if(!pp.none){cong=`<p class="v big ${LVC(pp.lvl)}">${pp.lvl}</p><p class="cap">서울시 ${hmT(pp.at)} ${pp.src}</p>`;ppl=`<p class="v">${num(pp.lo)}~<wbr>${num(pp.hi)}명</p><p class="cap">서울시 발표 범위</p>`}
  else{const M=NONE[pp.none]||(pp.none==='before'?['기록 없음',`서울시 실측은 ${hm(pp.at)}부터 있어요`]:['예보 없음',CITY.fcst.length?`서울시 예보는 ${hmT(pp.at)}까지예요`:'서울시가 예보를 내지 않았어요']);cong=`<p class="v big" style="color:var(--ink-2)">${M[0]}</p><p class="cap">${M[1]}</p>`;ppl=`<p class="v">-</p><p class="cap">서울시 값이 없어요</p>`}
  $('#metrics').innerHTML=`<div class="mt wide"><p class="lbl">출구별 출차 (대/10분, 예상) · ${VIEW!==TODAY?mdLabel(VIEW)+' ':''}${hmT(T)}${st?' · '+esc(st):''}</p><div class="gts">${gs.map(([n,v])=>`<div><span>${n}</span><span class="bar"><i style="width:${Math.min(1,v/(GQ[n]?GQ[n][2]:124))*100}%;background:${gateC(n,v)==='#A1A1AA'?'':gateC(n,v)}"></i><b></b></span><span>${Math.round(v)}</span></div>`).join('')}</div></div>`};
-const sayT=()=>{const pp=people(T),sh=showAt(T),st=venueState(sh?pred(sh):null,T),row=refAt(TREF,T),AH=VIEW===TODAY?null:aheadOf(VIEW),nw=nowC(),CT=VIEW===TODAY?carToday(nw):null,PN=VIEW===TODAY&&T<=nw?PT.filter(r=>r[0]<=T).pop():null,ix=Math.max(0,Math.min(126,Math.round((T-X0)/10)));
- $('#srT').textContent=`${VIEW!==TODAY?mdLabel(VIEW)+' ':''}${hmT(T)}. `+(st?`${sh.venue} ${st}. `:'')+(AH?`공원 안 ${['여유','보통','약간 혼잡','혼잡'][AHD.lv(AH.ppl[ix])]} 예상. `:pp.none?'':`공원 안 ${num(pp.lo)}에서 ${num(pp.hi)}명, ${pp.lvl}. `)+`주차장 안 차량 약 ${num(AH?AH.car[ix]:PN?PN[1]:CT?CT(T):row[1])}대${PN?'':' 예상'}.`};
+const sayT=()=>{const pp=people(T),sh=showAt(T),st=venueState(sh?pred(sh):null,T),row=refAt(TREF,T),AH=VIEW===TODAY?null:aheadOf(VIEW),AT=VIEW===TODAY&&pp.none==='after'?aheadOf(TODAY):null,nw=nowC(),CT=VIEW===TODAY?carToday(nw):null,PN=VIEW===TODAY&&T<=nw?PT.filter(r=>r[0]<=T).pop():null,ix=Math.max(0,Math.min(126,Math.round((T-X0)/10)));
+ $('#srT').textContent=`${VIEW!==TODAY?mdLabel(VIEW)+' ':''}${hmT(T)}. `+(st?`${sh.venue} ${st}. `:'')+(AH?`공원 안 ${['여유','보통','약간 혼잡','혼잡'][AHD.lv(AH.ppl[ix])]} 예상. `:AT?`공원 안 ${['여유','보통','약간 혼잡','혼잡'][AHD.lv(AT.ppl[ix])]} 예상. `:pp.none?'':`공원 안 ${num(pp.lo)}에서 ${num(pp.hi)}명, ${pp.lvl}. `)+`주차장 안 차량 약 ${num(AH?AH.car[ix]:PN?PN[1]:CT?CT(T):row[1])}대${PN?'':' 예상'}.`};
 
 /* 시간 막대 */
 const tr=$('#tr'),X0=300,X1=1560,pct=m=>(m-X0)/(X1-X0)*100;
@@ -248,9 +248,11 @@ const renderView=reset=>{
  const st=$('#strip'),AH=VIEW===TODAY?null:aheadOf(VIEW);
  if(VIEW===TODAY){
   /* 1시간 = 1칸. 칸 색 = 그 1시간 안 서울시 값 중 가장 높은 단계 */
-  const cells=[];for(let h=X0;h<X1;h+=60){let v=-1;for(let t=h+5;t<h+60;t+=10){const pp=people(t);if(!pp.none)v=Math.max(v,LVN[pp.lvl])}cells.push(v)}
+  const cells=[],own=[];const AT=STATE==='live'?aheadOf(TODAY):null;for(let h=X0;h<X1;h+=60){let v=-1,aft=false;for(let t=h+5;t<h+60;t+=10){const pp=people(t);if(!pp.none)v=Math.max(v,LVN[pp.lvl]);else if(pp.none==='after')aft=true}
+   /* 서울시 예보(12시간 앞까지)가 아직 안 나온 뒤쪽 칸은 하루 전 예상(src/ahead.js)으로 채우고, 예보가 나오면 바꿔요 */
+   if(v<0&&aft&&AT){let m=0;for(let t=h+10;t<h+60;t+=10)m=Math.max(m,AT.ppl[(t-X0)/10]);own.push(cells.length);cells.push(AHD.lv(m))}else cells.push(v)}
   const LVK=['여유','보통','약간 혼잡','혼잡'];
-  st.className='strip cells';st.innerHTML=cells.map((v,k)=>`<span${v<0?' class="na"':` style="background:${LVG[LVK[v]]}"`} title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} ${v<0?'자료 없음':LVK[v]}"></span>`).join('');
+  st.className='strip cells';st.innerHTML=cells.map((v,k)=>`<span${v<0?' class="na"':own.includes(k)?` class="pd p${v}"`:` style="background:${LVG[LVK[v]]}"`} title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} ${v<0?'자료 없음':LVK[v]+(own.includes(k)?' (예상)':'')}"></span>`).join('');
   const used=new Set(cells);
   /* 만차 괄호 (주차 2,200대의 90% 이상 = 주차장 칸의 '만차'와 같은 기준)
      실선 = 실측(오늘 5분 기록), 점선·오른쪽 열림 = 예상(carToday) */
@@ -265,7 +267,7 @@ const renderView=reset=>{
   $('#strip2').innerHTML=PC.map(([v,e],k)=>`<span class="${v<0?'na':e?'pd p'+v:'p'+v}" title="${hmT(X0+k*60)}–${hm(X0+k*60+60)} 주차 ${v<0?'자료 없음':PNM[v]+(e?' (예상)':'')}"></span>`).join('');
   if(PC.some(([v])=>v<0))used.add(-1);
   PKB=IV.filter(([a,b])=>b-a>=10).map(([a,b])=>[a,b,0,`만차 ${hm(a)}–${hm(b)}`]).concat(PI?[[PI[0],PI[1],1,`만차 예상 ${PI[0]<=nw+5?'~':hm(PI[0])+'–'}${hmX(PI[1])}`]]:[]);paintMood();
-  $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(used.has(-1)?'<span><i class="na"></i>자료 없음</span>':'')+'<span><i class="pd"></i>예상</span><span>'+(STATE==='live'?'사람 수: 지금까지 서울시 실측 · 이후는 서울시 예보':'사람 수: 서울시 자료를 받지 못해 비어 있어요')+'</span>';
+  $('#sleg').innerHTML=`<span class="lh">인원 및 주차</span>`+SW(LVG['여유'],'여유')+SW(LVG['보통'],'보통')+SW(LVG['약간 혼잡'],'약간 혼잡')+SW(LVG['혼잡'],'혼잡·만차')+(used.has(-1)?'<span><i class="na"></i>자료 없음</span>':'')+'<span><i class="pd"></i>예상</span><span>'+(STATE==='live'?'사람 수: 지금까지 서울시 실측 · 이후는 서울시 예보'+(own.length?` · 그 뒤는 ${domeOn(TODAY)?'최근 공연 날':'지난'} 기록으로 예상`:''):'사람 수: 서울시 자료를 받지 못해 비어 있어요')+'</span>';
   $('#mapleg').innerHTML=MAPLEG}
  else{/* 미리 보기도 오늘과 같은 모양: 1시간 = 1칸, 인원·주차 두 줄, 모두 예상이라 점선 칸.
      인원과 주차 모두 src/ahead.js로 예상(1시간 안 가장 높은 단계). 돔 공연이 하루 두 번인 날만 인원은 자료 없음, 주차는 2025 공연 날 기록 */
