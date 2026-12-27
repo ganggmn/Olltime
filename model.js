@@ -87,6 +87,16 @@ function estimate3(rows,base){let off=null;
   return rows.map((r,i)=>{const model=base(r[0]);if(off===null)off=(r[1]+r[2])/2-model;
     if(i>0){const a=rows[i-1];if(a[1]!==r[1]){const w=a[2]-a[1];off=(Math.abs(r[1]-a[1])<=w*1.5||Math.abs(r[2]-a[2])<=w*1.5)?(r[1]>a[1]?r[1]:r[2])-model:(r[1]+r[2])/2-model}}
     return Math.min(r[2],Math.max(r[1],model+off))})}
+/* 같은 공연 둘째 날부터는 안내된 공연 시간 대신 전날 실제로 사람이 빠져나간 시각을 사람 수 예상의 끝으로 써요(주차 예상과 알림은 그대로).
+   exitLen: 전날 기록에서 사람 수가 30분 동안 가장 많이 준 때의 가운데가 시작 몇 분 뒤인지. 공연 중 사람 수의 30%(drop) 넘게 줄지 않았거나
+   시작 뒤 210분(need)까지의 기록이 없으면(늦게 시작해 자정을 넘길 수 있는 공연) null이고, 그때는 안내된 시간을 그대로 써요.
+   off: 그 시각에서 예상 끝까지의 분(서울시 값 30분 늦음 + 빠지기 시작부터 반이 빠질 때까지 20분). gate: 출차 알림을 그 시각 몇 분 전부터 믿을지.
+   2026-12-27 공연 전에 고정한 규칙(analysis/exit_prevday.mjs) */
+const EXITP={off:50,gate:75,drop:.3,need:210};
+const exitLen=(list,st)=>{const P=list.filter(r=>r[2]!=null&&r[3]!=null).map(r=>[r[0],(r[2]+r[3])/2]);if(!P.length||P[P.length-1][0]<st+EXITP.need)return null;
+  const at=t=>{const a=P.filter(x=>Math.abs(x[0]-t)<=5);return a.length?a.reduce((s,x)=>s+x[1],0)/a.length:null};let b=0,m=null;
+  for(let t=st+90;t<=1405;t+=5){const u=at(t),v=at(t+30);if(u!=null&&v!=null&&u-v>b){b=u-v;m=t+15}}
+  const on=m==null?[]:P.filter(x=>x[0]>=st+60&&x[0]<=m-40).map(x=>x[1]);return on.length&&b>=EXITP.drop*med(on)?m-st:null};
 /* 하루 기록 [[분, 주차, 인원 아래, 인원 위, 단계], ...]에서 추정과 예상을 모두 계산.
    단계: ①기록 정리 → ②사람 수 추정 → ③주차 예상 → ④사람 수 예상 */
 function run(list,o){const day=o.day,isToday=!!o.isToday,isShow=bigShow(day),k=clsOf(day),bt=BETA[isShow?'show':'noshow'],btp=k==='wk'?BETAP.wk:isShow?BETAP.show:BETAP.noshow;
@@ -104,9 +114,9 @@ function run(list,o){const day=o.day,isToday=!!o.isToday,isShow=bigShow(day),k=c
   const est=cellBase&&ppl.length?estimate3(ppl,cellBase):estimate(ppl);
   /* 전날 보정: 추정(est)은 그대로 두고 예상의 바탕(fBase)만 고쳐요 */
   /* 공연 없는 월~목은 저장된 실측에서 배운 차이(LIVE.ppl.wk)를 예상의 바탕에 더해요. 추정(est)은 그대로 둬요 */
-  let carry=null,fBase=cellBase&&k==='wk'&&!isShow&&LIVE.ppl.wk.a.length?m=>cellBase(m)+liveAt(LIVE.ppl.wk,m/20):cellBase;
+  let carry=null,xLen=null,fBase=cellBase&&k==='wk'&&!isShow&&LIVE.ppl.wk.a.length?m=>cellBase(m)+liveAt(LIVE.ppl.wk,m/20):cellBase;
   const pd=pa&&o.prev&&o.prev.length?carryPrev(day):null;
-  if(pd){const P=run(o.prev,{day:pd}),pev=(EVT[pd]||[]).find(e=>e[0]==='KSPO DOME');
+  if(pd){const P=run(o.prev,{day:pd}),pev=(EVT[pd]||[]).find(e=>e[0]==='KSPO DOME');xLen=exitLen(o.prev,pev[1]);
     const pts=P.base?P.pe.map(p=>({t:(p.m-pev[1])/60,e:p.v-P.base(p.m)})).filter(x=>x.t>=CARRY.lo&&x.t<CARRY.hi).sort((a,b)=>a.t-b.t):[];
     if(pts.length>=CARRY.min){const eAt=t=>{if(t<=pts[0].t)return pts[0].e;const l=pts[pts.length-1];if(t>=l.t)return l.e;let i=1;while(pts[i].t<t)i++;const a=pts[i-1],b=pts[i];return a.e+(b.e-a.e)*(t-a.t)/(b.t-a.t)};
       fBase=m=>{const t=(m-ev[1])/60;return cellBase(m)+(t>=CARRY.lo&&t<CARRY.hi?CARRY.a*eAt(t):0)};
@@ -118,27 +128,30 @@ function run(list,o){const day=o.day,isToday=!!o.isToday,isShow=bigShow(day),k=c
   const fcCar=(m,c0)=>{const b=CB.upto(c0.m);return Math.max(0,b(m)+bAt(bt,m-c0.m)*(c0.v-b(c0.m)))};
   /* ⑤ 공연이 끝나 출차 알림(N2)이 울린 뒤: 저장된 공연 날에서 배운 '실제로 빠지는 모양'(LIVE.drain)으로 앞을 그려요.
      기준 시각이 알림 뒤일 때만 쓰고, 가까운 앞(60분 안)은 지금 식과 섞어요. 끝 값은 바탕의 '시작 뒤 270분' 값이에요 */
-  const fire=ev&&car.length>=6?n2Fire(car.map(c=>[c.m,c.v]),ev[1],ev[2]||150):null,DR=LIVE.drain;
+  const fire=ev&&car.length>=6?n2Fire(car.map(c=>[c.m,c.v]),ev[1],ev[2]||150):null,DR=LIVE.drain,
+    pFire=xLen!=null&&car.length>=6?n2Fire(car.map(c=>[c.m,c.v]),ev[1],ev[2]||150,xLen-EXITP.gate):fire;
   const dAt=(F,x)=>{if(x<=0)return 0;const i=Math.min(F.length-1,Math.floor(x/10)),j=Math.min(F.length-1,i+1);return F[i]+(F[j]-F[i])*(x/10-i)};
-  const drained=(F,vE,now,vNow,t,orig)=>{if(fire==null||now<fire||!DR||!F||F.length<2||vE==null)return orig;const on=fire-DR.lag,a=dAt(F,now-on);if(a>=.999)return orig;
+  const drained=(F,vE,now,vNow,t,orig,fr)=>{if(fr==null||now<fr||!DR||!F||F.length<2||vE==null)return orig;const on=fr-DR.lag,a=dAt(F,now-on);if(a>=.999)return orig;
     const dv=vNow-(vNow-vE)*(dAt(F,t-on)-a)/(1-a),w=Math.min(1,Math.max(0,(t-now)/60));return Math.max(0,w*dv+(1-w)*orig)};
   const lastCar=car[car.length-1],slots=GP.slots_min.concat([1440]),carPast=[],carFut=[];
-  const fcCarX=(m,c0)=>drained(DR&&DR.car,fire==null?null:pAt(Math.min(1435,fire-DR.lag+270)),c0.m,c0.v,m,fcCar(m,c0));
+  const fcCarX=(m,c0)=>drained(DR&&DR.car,fire==null?null:pAt(Math.min(1435,fire-DR.lag+270)),c0.m,c0.v,m,fcCar(m,c0),fire);
   if(car.length>=6){slots.forEach(m=>{if(m<=lastCar.m){const c0=before(car,m-AHEAD);if(c0)carPast.push({m,v:fcCarX(m,c0)})}else if(isToday&&lastCar.m<1400)carFut.push({m,v:fcCarX(m,lastCar)})});if(carFut.length)carFut.unshift({m:lastCar.m,v:lastCar.v})}
   /* ④ 사람 수 예상: 사람 수 자료 자체를 기준으로 삼음. 2025년 같은 종류 날의 모양(+월~목은 테두리 주민의 오르내림)에서 출발해,
      기준 시각의 추정값과의 차이를 남는 비율(btp)만큼 더함. 걸어서 드나드는 사람과 테두리 주민은 주차 대수에 안 잡혀서 차 대수는 쓰지 않아요 */
   const pe=ppl.map((r,i)=>({m:r[0],v:est[i]})),lastP=pe[pe.length-1],pmode=cellBase&&lastP?'cell':null;
-  const E=pa?ev[1]+(ev[2]?ev[2]+POST.lag:POST.onset):null;
+  const E0=pa?ev[1]+(ev[2]?ev[2]+POST.lag:POST.onset):null;
+  /* 전날 퇴장 시각을 쓰는 날: 그 시각이 지났는데 출차 알림이 없으면 아직 안 끝난 것으로 보고 지금 값을 이어 가요 */
+  const endAt=now=>{if(xLen==null)return E0;const x=ev[1]+xLen-EXITP.off;return pFire!=null&&now>=pFire?x:Math.max(x,now)};
   /* 공연 중에는 늘지 않음: 2025년 61개 공연에서 공연 중 최고점은 56번이 시작 직후였고, 그 뒤 1시간 변화 77번 중 76번이 감소,
      10% 넘게 는 공연 0번(99% 상한 7.3%). 그래서 기준 시각이 공연 중(시작+30분 뒤)이면 예상 끝 전까지는 지금 값을 넘지 않게 해요 */
-  const fcCell=(m,e0)=>{const f=Math.max(0,fBase(m)+bAt(btp,m-e0.m)*(e0.v-fBase(e0.m)));if(!pa)return f;
+  const fcCell=(m,e0)=>{const E=endAt(e0.m),f=Math.max(0,fBase(m)+bAt(btp,m-e0.m)*(e0.v-fBase(e0.m)));if(!pa)return f;
     if(m-SLAG<=E){const t0=e0.m-SLAG;return t0>=ev[1]+30&&t0<=E?Math.min(f,e0.v):f}
     /* 예상 끝 뒤: 기준 시각이 공연 중이면 그 값을, 아니면 그 시각 모양으로 낸 끝 직전 값을 공연 중 수준으로 */
     const t0=e0.m-SLAG,inShow=t0>=ev[1]+30&&t0<=E,plat=inShow?e0.v:Math.max(0,fBase(E+SLAG-15)+bAt(btp,E+SLAG-15-e0.m)*(e0.v-fBase(e0.m)));
     return Math.max(0,plat*(1-(1-POST.ratio)*gAt(m-SLAG-E)))};
-  const pPast=[],pFut=[],fcCellX=(m,e0)=>drained(DR&&DR.ppl,fire==null||!fBase?null:fBase(Math.min(1435,fire-DR.lag+270)),e0.m,e0.v,m,fcCell(m,e0));
+  const pPast=[],pFut=[],fcCellX=(m,e0)=>drained(DR&&DR.ppl,pFire==null||!fBase?null:fBase(Math.min(1435,pFire-DR.lag+270)),e0.m,e0.v,m,fcCell(m,e0),pFire);
   if(pmode){slots.forEach(m=>{if(m<=lastP.m){const e0=before(pe,m-AHEAD);if(e0)pPast.push({m,v:fcCellX(m,e0)})}else if(isToday&&lastP.m<1400)pFut.push({m,v:fcCellX(m,lastP)})});if(pFut.length)pFut.unshift({m:lastP.m,v:lastP.v})}
-  return{day,k,isShow,nd:GP.n[k]||0,bt,btp,ppl,odd,car,carMap,est,pn,pe,profAll,pAt,fl:CB.fl,flOwn:CB.own,fire,fcCar,carPast,carFut,pPast,pFut,pmode,base:cellBase,fbase:fBase,carry}}
+  return{day,k,isShow,nd:GP.n[k]||0,bt,btp,ppl,odd,car,carMap,est,pn,pe,profAll,pAt,fl:CB.fl,flOwn:CB.own,fire,fcCar,carPast,carFut,pPast,pFut,pmode,base:cellBase,fbase:fBase,carry,exitLen:xLen}}
 /* LIVE 표 다시 만들기: D={날짜:[[분, 주차, 인원 아래, 인원 위, 단계], ...]}. scripts/learn_live.mjs와 자동 점검이 씀.
    그날 새벽 기록(02:00~04:30)이 있는 날만 쓰고, 합계가 하루 중간에 바뀐 날(LIVE_SKIP)은 뺌. 차이는 같은 칸의 평균, n은 날수 */
 const LIVE_SKIP=['2026-12-01'];
@@ -252,6 +265,6 @@ function alertRuns(slots){const out=[],open=new Map(),rk=l=>l==='hot'?2:l==='war
     const f=a.src==='f'?1:0;if(c&&m-c.to<=15){c.to=m;c.n++;c.rec+=f;c.last=txt;if(rk(a.lv)>rk(c.lv))c.lv=a.lv}else{const r={k:a.k,v:a.v||'',lv:a.lv,from:m,to:m,n:1,rec:f,first:txt,last:txt};out.push(r);open.set(key,r)}}
   return out.sort((a,b)=>a.from-b.from).map(r=>({...r,from:hm(r.from),to:hm(r.to)}))}
 /* 출차 혼잡 시작(N2, 11/28 전에 고정한 규칙): 시작 + max(60, 공연 시간 − 45)분 뒤부터 주차 대수가 10분 전보다 78대 넘게 줄어든 칸이 두 번 연속이면 그 시각. 기관 주차 자료만 써요 */
-const n2Fire=(P,st,run)=>{const e0=st+Math.max(60,run-45),Q=P.filter(r=>r[0]>=st&&r[1]!=null);let c=0;for(const [m,v] of Q){const pv=Q.find(r=>r[0]>=m-12&&r[0]<=m-8),hit=!!pv&&pv[1]-v>=78;if(m<e0){c=0;continue}c=hit?c+1:0;if(c>=2)return m}return null};
-globalThis.OLL={n2Fire,isHoli,BETA,BETAP,PP,PPA,RIMB,FLOOR,LIVE,learnLive,useLive,carBase,AHEAD,CARRY,carryPrev,OPS,opsShows,opsAlerts,opsText,alertRuns,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
+const n2Fire=(P,st,run,from)=>{const e0=st+Math.max(60,run-45,from||0),Q=P.filter(r=>r[0]>=st&&r[1]!=null);let c=0;for(const [m,v] of Q){const pv=Q.find(r=>r[0]>=m-12&&r[0]<=m-8),hit=!!pv&&pv[1]-v>=78;if(m<e0){c=0;continue}c=hit?c+1:0;if(c>=2)return m}return null};
+globalThis.OLL={n2Fire,exitLen,EXITP,isHoli,BETA,BETAP,PP,PPA,RIMB,FLOOR,LIVE,learnLive,useLive,carBase,AHEAD,CARRY,carryPrev,OPS,opsShows,opsAlerts,opsText,alertRuns,EVT,addShows,bAt,hAt,hm,num,med,bigShow,clsOf,estimate,estimate3,run,errors,anomalies,board,score,scoreDays,cleanRules,DENS,densOf,FB,fbStage,fillRun};
 })();

@@ -44,6 +44,7 @@
 | small_shows_2025.py |  | 올림픽홀·티켓링크 라이브 아레나 공연이 주차와 사람 수를 얼마나 늘리는지 2025년 기록으로 배우고 시험 → small_shows_2025.txt, 사이트에 쓰는 표는 small_shows_2025.json |
 | outdoor_events.mjs |  | 야외 행사(88잔디마당) 날의 하루 전 예상을 앞 해 기록만 배워 다음 해로 시험하고, --write로 사이트에 쓰는 표(src/data/fest.json)를 새로 만듦. 준비는 outdoor_events_prep.py, 2026년 인원은 grid_park_hourly.py → outdoor_events_20261224.txt |
 | outdoor_spring.mjs |  | 2024년~2025년 2월만 배워 2025년 3~6월 122일을 맞힌 시험(하루 전, 2시간 뒤). 준비는 outdoor_spring_prep.py → outdoor_spring_20261224.txt |
+| exit_prevday.mjs |  | 같은 공연 둘째 날부터 사람 수 예상의 끝을 전날 실제 퇴장 시각(model.js exitLen)으로 바꾼 전과 후를 비교 → exit_prevday_20261228.txt. 규칙의 값은 11/27~12/26을 보고 골랐고 12/27은 공연 전에 고정한 뒤 채점 |
 | sales_vs_subway_2025.py | - | 운영판 관객 수 기본값의 근거: 끝난 뒤 3시간 주변 역 승차 증가를 고정값·KOPIS 판매 매수·공연 중 늘어난 사람으로 맞혀 봄 → sales_vs_subway_2025.json |
 
 알아 둘 점: 대화하며 그때그때 만든 스크립트라 한 줄이 길고 주석이 적어요. 정확도는 `100 × (1 − Σ|예측−실제| ÷ Σ실제)`로 계산해요(아침 7시 이후 시간대). 지난 7일 기록은 예측하는 날보다 앞선 날만 써요(`val3.py`의 `days[max(0,i-7):i]`).
